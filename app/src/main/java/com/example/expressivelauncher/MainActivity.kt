@@ -542,6 +542,9 @@ class MainActivity : ComponentActivity(), HomeActions {
 
     override fun onResume() {
         super.onResume()
+        com.example.expressivelauncher.data.Updater.autoCheck(this) {
+            lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) && !showLockScreen
+        }
         homeWasVisible = true
         val lockEnabled = usesLauncherLockScreen()
         setShowWhenLocked(lockEnabled)

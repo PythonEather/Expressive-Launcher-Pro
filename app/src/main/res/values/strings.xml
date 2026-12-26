@@ -727,4 +727,12 @@
     <string name="lock_style_swipe_only">Swipe up only</string>
     <string name="diag_title">Diagnostics</string>
     <string name="diag_hint">Crashes, memory, smoothness</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_latest">You have the newest version</string>
+    <string name="update_downloading">Downloading %s…</string>
+    <string name="update_tap">Tap to install</string>
+    <string name="update_install">Install %s</string>
+    <string name="update_failed">Update failed. Tap to try again</string>
+    <string name="update_ready_toast">Update %s is ready: Settings → About</string>
 </resources>

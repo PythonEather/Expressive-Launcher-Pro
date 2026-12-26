@@ -731,4 +731,12 @@
     <string name="lock_style_swipe_only">Без кнопки · свайп вверх</string>
     <string name="diag_title">Diagnostics</string>
     <string name="diag_hint">Crashes, memory, smoothness</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_checking">Проверка…</string>
+    <string name="update_latest">У вас последняя версия</string>
+    <string name="update_downloading">Загрузка %s…</string>
+    <string name="update_tap">Нажмите, чтобы установить</string>
+    <string name="update_install">Установить %s</string>
+    <string name="update_failed">Не удалось обновить. Нажмите, чтобы повторить</string>
+    <string name="update_ready_toast">Обновление %s готово: Настройки → О приложении</string>
 </resources>

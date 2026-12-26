@@ -695,4 +695,12 @@
     <string name="lock_style_swipe_only">Nur nach oben wischen</string>
     <string name="diag_title">Diagnostics</string>
     <string name="diag_hint">Crashes, memory, smoothness</string>
+    <string name="update_check">Nach Updates suchen</string>
+    <string name="update_checking">Suche läuft…</string>
+    <string name="update_latest">Du hast die neueste Version</string>
+    <string name="update_downloading">%s wird geladen…</string>
+    <string name="update_tap">Zum Installieren tippen</string>
+    <string name="update_install">%s installieren</string>
+    <string name="update_failed">Update fehlgeschlagen. Tippe, um es erneut zu versuchen</string>
+    <string name="update_ready_toast">Update %s ist bereit: Einstellungen → Info</string>
 </resources>

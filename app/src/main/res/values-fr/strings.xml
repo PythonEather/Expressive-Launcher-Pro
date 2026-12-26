@@ -695,4 +695,12 @@
     <string name="lock_style_swipe_only">Balayage vers le haut uniquement</string>
     <string name="diag_title">Diagnostics</string>
     <string name="diag_hint">Crashes, memory, smoothness</string>
+    <string name="update_check">Rechercher des mises à jour</string>
+    <string name="update_checking">Recherche…</string>
+    <string name="update_latest">Vous avez la dernière version</string>
+    <string name="update_downloading">Téléchargement de %s…</string>
+    <string name="update_tap">Touchez pour installer</string>
+    <string name="update_install">Installer %s</string>
+    <string name="update_failed">Échec de la mise à jour. Touchez pour réessayer</string>
+    <string name="update_ready_toast">La mise à jour %s est prête : Paramètres → À propos</string>
 </resources>

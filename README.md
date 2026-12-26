@@ -13,7 +13,7 @@ built with Kotlin and Jetpack Compose. Every panel, icon and animation follows t
 
 ## Download
 
-Get the latest APK from [Releases](https://github.com/kotlalipopus/expressive-launcher/releases/latest).
+Get the latest APK from [Releases](https://github.com/PythonEather/Expressive-Launcher-Pro/releases).
 
 Requires Android 8.1 or newer. Liquid Glass refraction needs Android 13+.
 
@@ -38,7 +38,7 @@ Requires Android 8.1 or newer. Liquid Glass refraction needs Android 13+.
 
 ## Installation
 
-1. Download and install the APK from [Releases](https://github.com/kotlalipopus/expressive-launcher/releases/latest).
+1. Download and install the APK from [Releases](https://github.com/PythonEather/Expressive-Launcher-Pro/releases).
 2. Open the app and follow the first-run setup.
 3. Choose Expressive Launcher as your default home app when asked (or in **Settings → Apps → Default apps → Home app**).
 

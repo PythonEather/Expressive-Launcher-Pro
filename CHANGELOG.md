@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0beta21
+
+- The launcher now updates itself from GitHub: it checks every 6 hours, downloads the new version and asks you to install it.
+- About has a "Check for updates" button.
+- About shows the new author and channel.
+- New app icon.
+
 ## 1.0beta20
 
 - Liquid Glass is now the Frosted glass option of the Expressive theme.

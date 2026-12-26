@@ -1480,6 +1480,7 @@ private fun BackupPage(actions: HomeActions) {
 @Composable
 private fun AboutPage(actions: HomeActions) {
     AboutCard()
+    UpdateSection()
     StorageSection()
     CrashSection()
     PermissionsSection(actions)
@@ -1490,6 +1491,29 @@ private fun AboutPage(actions: HomeActions) {
                 Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun UpdateSection() {
+    val context = LocalContext.current
+    val u = com.example.expressivelauncher.data.Updater
+    val ready = u.step == com.example.expressivelauncher.data.Updater.Step.READY
+    val status = when (u.step) {
+        com.example.expressivelauncher.data.Updater.Step.IDLE -> null
+        com.example.expressivelauncher.data.Updater.Step.CHECKING -> stringResource(R.string.update_checking)
+        com.example.expressivelauncher.data.Updater.Step.LATEST -> stringResource(R.string.update_latest)
+        com.example.expressivelauncher.data.Updater.Step.DOWNLOADING -> stringResource(R.string.update_downloading, u.version)
+        com.example.expressivelauncher.data.Updater.Step.READY -> stringResource(R.string.update_tap)
+        com.example.expressivelauncher.data.Updater.Step.FAILED -> stringResource(R.string.update_failed)
+    }
+    SettingsSection(null) {
+        ActionItem(
+            Icons.Rounded.Download,
+            if (ready) stringResource(R.string.update_install, u.version) else stringResource(R.string.update_check),
+            status,
+            onClick = { u.tap(context) },
+        )
     }
 }
 
@@ -1600,20 +1624,20 @@ private fun AboutCard() {
             style = style.bodyMedium, color = cs.onPrimaryContainer.copy(alpha = 0.84f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        AboutLink(stringResource(R.string.author), "Shahedeer")
-        AboutLink(stringResource(R.string.channel), "materialyouboss")
+        AboutLink(stringResource(R.string.author), "PythonEather", "https://github.com/PythonEather")
+        AboutLink(stringResource(R.string.channel), "PythonEather", "https://t.me/PythonEather")
     }
 }
 
 @Composable
-private fun AboutLink(label: String, handle: String) {
+private fun AboutLink(label: String, handle: String, url: String) {
     val cs = MaterialTheme.colorScheme
     val dark = cs.primaryContainer.luminance() < 0.40f
     val linkColor = if (dark) Color(0xFFA8CCFF) else Color(0xFF174E9B)
     val context = LocalContext.current
     Row(
         Modifier.clip(RoundedCornerShape(12.dp)).clickable {
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/$handle"))) }
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
         }.padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
