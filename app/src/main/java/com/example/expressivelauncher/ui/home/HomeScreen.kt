@@ -276,6 +276,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     // Приложения, отмеченные в шторке, чтобы вынести их на стол разом
     var drawerPicked by remember { mutableStateOf<Set<String>>(emptySet()) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
+    // The tile stays hidden while its folder is open or still closing
+    var folderCover by remember { mutableStateOf<String?>(null) }
     var showHomeMenu by remember { mutableStateOf<Offset?>(null) }
     var editMode by remember { mutableStateOf(false) }
     var showPlusMenu by remember { mutableStateOf(false) }
@@ -640,6 +642,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 onDispose { homeBackdrop.detach() }
             }
             LaunchedEffect(homeBackdrop) { if (!homeBackdrop.isFresh()) homeBackdrop.captureFresh() }
+            // A new picture without the folder tile, so it does not show through the blur
+            LaunchedEffect(openFolderId) { if (openFolderId != null) homeBackdrop.captureFresh() }
         }
 
         val wallScreen = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
@@ -1065,7 +1069,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                     HomeCell(
                                         item = item, appMap = appMap, vm = vm,
                                         cellW = cellW, cellH = cellH,
-                                        hidden = { drag.contains(item.id) },
+                                        hidden = { drag.contains(item.id) || item.id == openFolderId || item.id == folderCover },
                                         selection = selection,
                                         pressedState = pressedState,
                                         wave = wave,
@@ -1482,6 +1486,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         var closingFolder by remember { mutableStateOf<HomeItem?>(null) }
         if (folder != null) closingFolder = null
         val shownFolder = folder ?: closingFolder
+        LaunchedEffect(shownFolder?.id, folder != null) {
+            if (shownFolder == null) folderCover = null else if (folder != null) folderCover = shownFolder.id
+        }
         if (shownFolder != null) {
             val open = folder != null
             CompositionLocalProvider(LocalBackdrop provides homeBackdrop) {
@@ -1490,7 +1497,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     folder = shownFolder, appMap = appMap, vm = vm,
                     source = folderTile(geometry, shownFolder, density),
                     open = open,
-                    onClosed = { closingFolder = null },
+                    onClosed = { closingFolder = null; folderCover = null },
+                    onUncover = { folderCover = null },
                     onDismiss = { if (open) { closingFolder = shownFolder; openFolderId = null } },
                     onLaunch = { app, rect ->
                         closingFolder = shownFolder

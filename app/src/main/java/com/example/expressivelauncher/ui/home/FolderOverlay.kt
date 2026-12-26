@@ -83,6 +83,7 @@ import com.example.expressivelauncher.ui.components.staggerIn
 import com.example.expressivelauncher.ui.theme.LocalThemeSpec
 import com.example.expressivelauncher.ui.theme.accentColors
 import kotlin.math.min
+import kotlinx.coroutines.flow.first
 
 /**
  * Папка «вытекает» из своей плитки ([source] в координатах окна) и втягивается в неё при закрытии:
@@ -101,6 +102,7 @@ fun FolderOverlay(
     onLaunch: (AppInfo, Rect?) -> Unit,
     onAppInfo: (AppInfo) -> Unit,
     onDropOutside: (AppInfo, Offset) -> Unit,
+    onUncover: () -> Unit = {},
 ) {
     val settings = LocalSettings.current
     val spec = LocalThemeSpec.current
@@ -157,8 +159,15 @@ fun FolderOverlay(
 
     // Прогресс формы: 0 — папка совпадает со своей плиткой, 1 — раскрыта (физика motionScheme M3 Expressive)
     val progress = remember { androidx.compose.animation.core.Animatable(0f) }
-    val openSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    val closeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    // "The panel is the control" springs from miuix: damping 0.8, response 0.4 s in and 0.28 s out
+    val openSpec = androidx.compose.animation.core.spring(0.8f, 246.7f, 0.001f)
+    val closeSpec = androidx.compose.animation.core.spring(0.8f, 503.6f, 0.001f)
+    LaunchedEffect(open) {
+        if (!open) {
+            androidx.compose.runtime.snapshotFlow { progress.value }.first { it < 0.08f }
+            onUncover()
+        }
+    }
     LaunchedEffect(open) {
         progress.animateTo(
             if (open) 1f else 0f,
@@ -169,16 +178,10 @@ fun FolderOverlay(
     }
     // Куда панель встанет при раскрытии — измеряем, раскладка от анимации не зависит
     var target by remember { mutableStateOf<Rect?>(null) }
-    val panelColor = accent?.panel ?: cs.surfaceContainerHigh
     val targetRadius = with(density) { (spec.uniformCorner ?: 44.dp).toPx() }
     // У плитки своё, более круглое скругление; по ходу роста форма переходит к скруглению панели
     val sourceRadius = min(source.width, source.height) * 0.3f
     val scrim = if (lite) 0f else if (blur) 0.18f else 0.28f
-    // У темы со сплошной плиткой и панелью из-под неё можно «вытягивать» форму: цвета совпадают
-    val solidTile = spec.accentChrome || spec.lite
-    // Liquid Glass: панель растягивается сама (и остаётся стеклом на всём пути), а не подменяется
-    // сплошной заливкой на время раскрытия — раньше папка первые ~250 мс выглядела плоской
-    val glassPanel = spec.glass
 
     // Папка только что открылась: касание, которым её открыли (и случайный второй палец),
     // не должно сразу закрыть её новым полноэкранным слоем
@@ -194,33 +197,6 @@ fun FolderOverlay(
             val p = progress.value
             val dim = smoothStep(0.15f, 0.8f, p)
             if (scrim > 0f && dim > 0f) drawRect(Color.Black.copy(alpha = scrim * dim))
-            val to = target
-            // Форма тянется от прямоугольника плитки к прямоугольнику панели: растёт из папки, а не из центра экрана
-            val rect = if (to != null && to.width > 0f && to.height > 0f) morphRect(source, to, p) else source
-            // У самой плитки форма гаснет: её место занимает настоящая плитка папки, стык незаметен
-            val blob = smoothStep(0f, 0.04f, p) * (1f - smoothStep(0.92f, 1f, p))
-            if (!glassPanel && blob > 0.001f) {
-                drawRoundRect(
-                    color = panelColor,
-                    topLeft = rect.topLeft,
-                    size = rect.size,
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(
-                        (sourceRadius + (targetRadius - sourceRadius) * p.coerceIn(0f, 1f)).coerceAtLeast(0f),
-                    ),
-                    alpha = blob,
-                )
-                // Сама плитка папки остаётся на месте: панель вытекает из-под неё, как в референсе.
-                // Только там, где плитка и панель одного цвета: у стеклянной плитки подложка другая
-                if (solidTile) {
-                    drawRoundRect(
-                        color = panelColor,
-                        topLeft = source.topLeft,
-                        size = source.size,
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(sourceRadius),
-                        alpha = blob,
-                    )
-                }
-            }
         }
         Box(
             Modifier.fillMaxSize(),
@@ -237,32 +213,51 @@ fun FolderOverlay(
                 overBlur = blur,
                 modifier = Modifier.padding(20.dp).widthIn(max = if (large) 640.dp else 480.dp).fillMaxWidth()
                     .onGloballyPositioned { target = it.boundsInParent(); panelBounds = it.boundsInRoot() }
-                    // Стекло растягивается из плитки целиком: на всём пути виден настоящий Liquid Glass,
-                    // а не сплошная заливка, которая потом подменялась панелью
+                    // The panel itself grows out of the folder tile and changes shape on the way
                     .graphicsLayer {
-                        if (glassPanel) {
-                            val t = target
-                            if (t != null && t.width > 0f && t.height > 0f) {
-                                val r = morphRect(source, t, progress.value)
-                                transformOrigin = TransformOrigin(0f, 0f)
-                                scaleX = r.width / t.width
-                                scaleY = r.height / t.height
-                                translationX = r.left - t.left
-                                translationY = r.top - t.top
+                        val to = target
+                        val p = progress.value
+                        if (to != null && to.width > 0f && to.height > 0f) {
+                            val r = morphRect(source, to, p)
+                            val sx = (r.width / to.width).coerceAtLeast(0.01f)
+                            val sy = (r.height / to.height).coerceAtLeast(0.01f)
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            scaleX = sx
+                            scaleY = sy
+                            translationX = r.left - to.left
+                            translationY = r.top - to.top
+                            // Divided by the scale, so the corners stay round while the layer is squeezed
+                            val radius = (sourceRadius + (targetRadius - sourceRadius) * p.coerceIn(0f, 1f)).coerceAtLeast(0f)
+                            clip = p < 0.995f
+                            shape = androidx.compose.foundation.shape.GenericShape { size, _ ->
+                                addRoundRect(
+                                    androidx.compose.ui.geometry.RoundRect(
+                                        0f, 0f, size.width, size.height,
+                                        androidx.compose.ui.geometry.CornerRadius(radius / sx, radius / sy),
+                                    ),
+                                )
                             }
-                            // Панель не прячем, даже если размер ещё не измерен: иначе папка
-                            // открывалась бы пустым затемнением без стекла. В самом начале она
-                            // гаснет, чтобы не мигнуть сразу во весь размер
-                            alpha = smoothStep(0f, 0.06f, progress.value)
-                        } else {
-                            alpha = smoothStep(0.65f, 0.95f, progress.value)
                         }
+                        alpha = smoothStep(0f, 0.08f, p)
                     }
                     .clickable(interactionSource = null, indication = null) { },
             ) {
                 Column(
                     Modifier
-                        .graphicsLayer { alpha = if (glassPanel) smoothStep(0.6f, 0.95f, progress.value) else 1f }
+                        .graphicsLayer {
+                            val p = progress.value
+                            alpha = smoothStep(0.25f, 0.75f, p)
+                            // Undo the uneven stretch, so icons and text are never distorted
+                            val to = target
+                            if (to != null && to.width > 0f && to.height > 0f) {
+                                val r = morphRect(source, to, p)
+                                val sx = (r.width / to.width).coerceAtLeast(0.01f)
+                                val sy = (r.height / to.height).coerceAtLeast(0.01f)
+                                val s = min(sx, sy)
+                                scaleX = s / sx
+                                scaleY = s / sy
+                            }
+                        }
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

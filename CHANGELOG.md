@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0beta22
+
+- HyperOS launch and close animation reworked: less bounce, no pop, width and height move together. It is now the default for new installs.
+- Folders grow out of their tile and change shape; the tile no longer shows behind the open folder.
+- Settings pop-up menus morph open.
+- Frosted glass now blurs the wallpaper on Android 8.1 to 11, using a GPU shader.
+
 ## 1.0beta21
 
 - The launcher now updates itself from GitHub: it checks every 6 hours, downloads the new version and asks you to install it.

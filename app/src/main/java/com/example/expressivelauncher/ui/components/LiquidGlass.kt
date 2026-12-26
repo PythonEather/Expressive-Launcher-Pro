@@ -138,7 +138,7 @@ object WallpaperBlur {
         }
     }
 
-    private fun build(context: Context, screen: IntSize, strength: Float): Pair<Frame, Frame?> {
+    private suspend fun build(context: Context, screen: IntSize, strength: Float): Pair<Frame, Frame?> {
         val wm = WallpaperManager.getInstance(context)
         // Картинку обоев система отдаёт только с доступом ко всем файлам и только у статичных обоев.
         // У живых обоев её нет: тогда стекло видит размытый градиент из цветов обоев
@@ -193,10 +193,13 @@ object WallpaperBlur {
             })
         }
         val radius = (11f * strength).roundToInt().coerceIn(1, 28)
-        if (radius > 0) BoxBlur.blur(small, radius)
-        val ready = small.copy(Bitmap.Config.HARDWARE, false) ?: small
+        // Before Android 12 the GPU shader blurs; the CPU blur is the fallback
+        val gpu = if (android.os.Build.VERSION.SDK_INT < 31) GpuBlur.blur(small, (2f * strength).roundToInt().coerceIn(1, 4)) else null
+        if (gpu == null && radius > 0) BoxBlur.blur(small, radius)
+        val result = gpu ?: small
+        val ready = result.copy(Bitmap.Config.HARDWARE, false) ?: result
         android.util.Log.i("LiquidGlass", "wallpaper blurred: ${sw}x$sh r=$radius source=${if (drawable != null) "image" else "colors"}")
-        return Frame(ready.asImageBitmap(), scale = sw / wallWidth, wallWidth = wallWidth) to sharp
+        return Frame(ready.asImageBitmap(), scale = result.width / wallWidth, wallWidth = wallWidth) to sharp
     }
 
     /** Разрешение обоев под жидким стеклом: половина экрана — чётко, а памяти вчетверо меньше. */

@@ -424,7 +424,9 @@ fun Modifier.glassIconEdge(shape: Shape): Modifier {
 @Composable
 fun glassEnabled(): Boolean {
     val s = LocalSettings.current
-    return s.blurBackground && LocalFx.current.blur && s.blurStrength > 0f && Build.VERSION.SDK_INT >= 31
+    return s.blurBackground && LocalFx.current.blur && s.blurStrength > 0f &&
+        // Before Android 12 panels draw the wallpaper blurred once on the GPU
+        (Build.VERSION.SDK_INT >= 31 || WallpaperBlur.frame != null)
 }
 /**
  * Панель в стиле темы (меню, папка, панели режима редактирования): Liquid Glass — жидкое стекло,

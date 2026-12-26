@@ -531,26 +531,26 @@ fun launchSpecs(
         // iOS: шелковистое критическое затухание без лишней тряски
         LaunchAnimStyle.IOS -> if (expressive) tunedDamping(0.90f, fx.bounce) else 1f
         // HyperOS: энергичный хлёсткий старт и упругая посадка
-        LaunchAnimStyle.HYPEROS -> if (expressive) tunedDamping(0.68f, fx.bounce) else 1f
+        LaunchAnimStyle.HYPEROS -> if (expressive) tunedDamping(0.86f, fx.bounce) else 1f
         // One UI: максимально спокойная, тягучая и солидная кривая без отскока
         LaunchAnimStyle.ONE_UI -> if (expressive) tunedDamping(0.96f, fx.bounce) else 1f
     }
     val openStiff = when (style) {
         LaunchAnimStyle.EXPRESSIVE -> 250f
         LaunchAnimStyle.IOS -> 285f
-        LaunchAnimStyle.HYPEROS -> 320f
+        LaunchAnimStyle.HYPEROS -> 420f
         LaunchAnimStyle.ONE_UI -> 225f
     }
     val closeDamp = when (style) {
         LaunchAnimStyle.EXPRESSIVE -> if (expressive) tunedDamping(0.78f, fx.bounce) else 1f
         LaunchAnimStyle.IOS -> if (expressive) tunedDamping(0.94f, fx.bounce) else 1f
-        LaunchAnimStyle.HYPEROS -> if (expressive) tunedDamping(0.76f, fx.bounce) else 1f
+        LaunchAnimStyle.HYPEROS -> if (expressive) tunedDamping(0.84f, fx.bounce) else 1f
         LaunchAnimStyle.ONE_UI -> if (expressive) tunedDamping(0.98f, fx.bounce) else 1f
     }
     val closeStiff = when (style) {
         LaunchAnimStyle.EXPRESSIVE -> 175f
         LaunchAnimStyle.IOS -> 195f
-        LaunchAnimStyle.HYPEROS -> 210f
+        LaunchAnimStyle.HYPEROS -> 280f
         LaunchAnimStyle.ONE_UI -> 160f
     }
     return LaunchSpecs(
@@ -772,7 +772,7 @@ private fun DrawScope.drawFlight(
     val grow = if (isClosing) 1f else when (style) {
         LaunchAnimStyle.EXPRESSIVE -> 1f + 0.18f * smooth(0f, 0.24f, p)
         LaunchAnimStyle.IOS -> 1f + 0.06f * smooth(0f, 0.24f, p)
-        LaunchAnimStyle.HYPEROS -> 1f + 0.14f * smooth(0f, 0.20f, p)
+        LaunchAnimStyle.HYPEROS -> 1f
         LaunchAnimStyle.ONE_UI -> 1f + 0.04f * smooth(0f, 0.28f, p)
     }
     val halfW = anchor.width / 2f * grow
@@ -795,14 +795,14 @@ private fun DrawScope.drawFlight(
             }
         }
         LaunchAnimStyle.HYPEROS -> {
-            // HyperOS: карточка летит компактным квадратом по дуге, затем стремительно раскрывается по высоте
+            // HyperOS: width and height move together, so the card never stalls and then snaps
             if (isClosing) {
-                tX = pc.pow(0.82f)
-                tY = pc.pow(1.42f)
+                tX = pc.pow(0.90f)
+                tY = pc.pow(1.15f)
             } else {
                 val inv = 1f - pc
-                tX = 1f - inv.pow(1.45f)
-                tY = pc.pow(1.55f)
+                tX = 1f - inv.pow(1.60f)
+                tY = 1f - inv.pow(1.30f)
             }
         }
         LaunchAnimStyle.ONE_UI -> {
@@ -831,12 +831,12 @@ private fun DrawScope.drawFlight(
     val arcOffsetX = when (style) {
         LaunchAnimStyle.IOS -> normIconX * size.width * 0.016f * arcBell
         // HyperOS: хорошо читаемая дуга полёта к центру экрана
-        LaunchAnimStyle.HYPEROS -> -normIconX * size.width * 0.085f * arcBell
+        LaunchAnimStyle.HYPEROS -> -normIconX * size.width * 0.03f * arcBell
         else -> 0f
     }
     val arcOffsetY = when (style) {
         LaunchAnimStyle.IOS -> normIconY * size.height * 0.012f * arcBell
-        LaunchAnimStyle.HYPEROS -> -size.height * 0.045f * arcBell
+        LaunchAnimStyle.HYPEROS -> -size.height * 0.015f * arcBell
         LaunchAnimStyle.ONE_UI -> -size.height * 0.025f * arcBell
         else -> 0f
     }

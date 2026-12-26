@@ -206,7 +206,7 @@ data class Settings(
     val cornerScale: Float = 1f,
     val motion: MotionStyle = MotionStyle.EXPRESSIVE,
     val launchAnimation: Boolean = true,
-    val launchAnimStyle: LaunchAnimStyle = LaunchAnimStyle.IOS,
+    val launchAnimStyle: LaunchAnimStyle = LaunchAnimStyle.HYPEROS,
     val launchCornerPreset: LaunchCornerPreset = LaunchCornerPreset.DEFAULT,
     val ignoreSystemAnimSpeed: Boolean = false,
     val animSpeed: Float = 1f, // множитель скорости всех анимаций

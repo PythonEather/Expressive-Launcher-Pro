@@ -46,7 +46,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -739,13 +738,7 @@ fun <T> ChoiceItem(icon: ImageVector, title: String, subtitle: String?, options:
                     Box(Modifier.weight(1f)) { ItemTitle(icon, title, listOfNotNull(subtitle, value).joinToString("\n")) }
                     Icon(Icons.Rounded.UnfoldMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    shape = RoundedCornerShape(20.dp),
-                    containerColor = panelColor(MaterialTheme.colorScheme.surfaceBright),
-                    tonalElevation = 0.dp,
-                ) {
+                MorphMenu(expanded, { expanded = false }, panelColor(MaterialTheme.colorScheme.surfaceBright)) {
                     options.forEach { (id, label) ->
                         DropdownMenuItem(
                             text = { Text(label) },
