@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta8
+
+- Diagnostics counts a frame as slow when it takes longer than one screen refresh (16.7 ms at 60 Hz) instead of 32 ms, so the slow share will read higher.
+- Each release now includes a mapping file, used to decode the code names in a Diagnostics report.
+
 ## 1.0beta7
 
 - Liquid Glass before Android 13: the dock and search bar now use a frosted copy of a still wallpaper.

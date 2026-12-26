@@ -65,11 +65,13 @@ jobs:
           ./gradlew assembleRelease --stacktrace
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/ExpressiveLauncherPro-${{ steps.ver.outputs.version }}.apk"
+          # The mapping file turns the names in a Diagnostics report back into real code
+          gzip -c app/build/outputs/mapping/release/mapping.txt > "out/mapping-${{ steps.ver.outputs.version }}.txt.gz"
 
       - uses: actions/upload-artifact@v4
         with:
           name: release-apk
-          path: out/*.apk
+          path: out/*
           if-no-files-found: error
 
       - name: Release it if the version is new
@@ -85,5 +87,5 @@ jobs:
           if [ ! -f "$NOTES" ]; then echo "Expressive Launcher Pro $VER" > /tmp/notes.md; NOTES=/tmp/notes.md; fi
           FLAG="--latest"
           case "$VER" in *alpha*|*beta*) FLAG="--prerelease" ;; esac
-          gh release create "v$VER" "out/ExpressiveLauncherPro-$VER.apk" --repo "$GITHUB_REPOSITORY" \
+          gh release create "v$VER" "out/ExpressiveLauncherPro-$VER.apk" "out/mapping-$VER.txt.gz" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Expressive Launcher Pro $VER" --notes-file "$NOTES" $FLAG

@@ -67,6 +67,8 @@ object Diagnostics {
     @Volatile private var themeUntil = 0L
     @Volatile private var activity = "MainActivity"
     @Volatile private var began = 0L
+    /** One refresh of the screen: 16.7 ms at 60 Hz. A frame that takes longer counts as slow. */
+    @Volatile private var budgetNs = 16_666_667L
     private var resumed = 0
     private var finding = true
 
@@ -124,7 +126,7 @@ object Diagnostics {
         val own = stack.firstOrNull { it.className.startsWith(PACKAGE) }
         val kind = kindOf(stack)
         val key = if (own != null) {
-            "${own.className.substringAfterLast('.')}.${own.methodName} (${own.fileName}:${own.lineNumber}), $kind"
+            "${own.className.removePrefix("$PACKAGE.")}.${own.methodName} (${own.fileName}:${own.lineNumber}), $kind"
         } else {
             "$kind, in Android or a library: ${top.className.substringAfterLast('.')}.${top.methodName}"
         }
@@ -173,7 +175,7 @@ object Diagnostics {
             val here = screens.getOrPut(screen()) { Screen() }
             frames++
             here.frames++
-            if (ms > 32) {
+            if (ns > budgetNs) {
                 slow++
                 here.slow++
                 here.slowNs += ns
@@ -190,6 +192,9 @@ object Diagnostics {
             override fun onActivityResumed(a: Activity) {
                 resumed++
                 activity = a.javaClass.simpleName
+                @Suppress("DEPRECATION")
+                val hz = a.windowManager.defaultDisplay.refreshRate
+                if (hz > 1f) budgetNs = (1_000_000_000L / hz).toLong()
             }
             override fun onActivityPaused(a: Activity) {
                 resumed = (resumed - 1).coerceAtLeast(0)
@@ -252,7 +257,7 @@ object Diagnostics {
             |App memory (PSS): ${Debug.getPss() / 1024} MB
             |Java heap: ${(heap.totalMemory() - heap.freeMemory()) shr 20} of ${heap.maxMemory() shr 20} MB
             |Power saver: ${power.isPowerSaveMode}, heat level (0 is normal): $heat
-            |Frames: $frames, slow (>32 ms): $slow ($percent%), frozen (>700 ms): $frozen, worst: $worstMs ms
+            |Frames: $frames, slow (over ${String.format(java.util.Locale.US, "%.1f", budgetNs / 1e6)} ms): $slow ($percent%), frozen (>700 ms): $frozen, worst: $worstMs ms
         """.trimMargin()
         return head + "\n\n" + causes() + "\n\nLast crash:\n" + crash
     }
