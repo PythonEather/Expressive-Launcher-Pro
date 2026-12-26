@@ -310,7 +310,7 @@ fun ItemMenu(
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val shortcuts = if (item.type == ItemType.APP && app != null) shortcutEntries(app, onLaunchShortcut, onDismiss) else emptyList()
 
-    if (spec.glass) {
+    if (false) {
         val entries = buildList {
             when (item.type) {
                 ItemType.APP -> if (app != null) {
@@ -438,7 +438,7 @@ fun DrawerAppMenu(
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val shortcuts = shortcutEntries(app, onShortcut, onDismiss)
 
-    if (spec.glass) {
+    if (false) {
         val entries = buildList {
             if (!alreadyOnHome) add(MenuEntry(stringResource(R.string.menu_add_home), Icons.Rounded.Home) { vm.addApp(app); onAdded() })
             add(MenuEntry(stringResource(R.string.menu_customize), Icons.Rounded.Tune) { AppCustomize.app = app; onDismiss() })
@@ -731,7 +731,7 @@ fun AnimatedVisibilityScope.HomeMenu(
             modifier = Modifier.padding(16.dp).fillMaxWidth().then(slide),
         ) {
             // Liquid Glass: три одинаковые стеклянные плитки, как в iOS; в Lite главная — крупнее и залита цветом
-            val glassTheme = spec.glass
+            val glassTheme = false
             Row(Modifier.padding(12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HomeMenuTile(
                     Icons.Rounded.Widgets, stringResource(R.string.home_widgets), cs.primary, cs.onPrimary,

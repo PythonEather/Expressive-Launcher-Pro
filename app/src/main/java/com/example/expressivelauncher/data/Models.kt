@@ -316,13 +316,13 @@ data class Settings(
 
 /** Форма значков выбранной темы: у Liquid Glass и Lite она своя, у Expressive — общая [Settings.iconShape]. */
 fun Settings.iconShapeFor(style: LauncherStyle): IconShape = when (style) {
-    LauncherStyle.LIQUID_GLASS -> glassIconShape
+    LauncherStyle.LIQUID_GLASS -> iconShape
     LauncherStyle.LITE -> liteIconShape
     LauncherStyle.EXPRESSIVE -> iconShape
 }
 
 fun Settings.withIconShape(style: LauncherStyle, shape: IconShape): Settings = when (style) {
-    LauncherStyle.LIQUID_GLASS -> copy(glassIconShape = shape)
+    LauncherStyle.LIQUID_GLASS -> copy(iconShape = shape)
     LauncherStyle.LITE -> copy(liteIconShape = shape)
     LauncherStyle.EXPRESSIVE -> copy(iconShape = shape)
 }

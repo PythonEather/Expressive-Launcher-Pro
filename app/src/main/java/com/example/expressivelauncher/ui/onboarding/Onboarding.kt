@@ -364,7 +364,7 @@ private fun ColumnScope.ThemeStep(vm: LauncherViewModel) {
     // Выбор применяется сразу: следующие шаги уже в выбранной теме
     ThemeCarousel(LauncherThemes.of(s.style)) { spec -> vm.updateSettings { it.copy(style = spec.style) } }
     // Liquid Glass лучше всего выглядит со значками в стиле iOS 26: подсказка и выбор установленного набора
-    if (s.style == com.example.expressivelauncher.data.LauncherStyle.LIQUID_GLASS) {
+    if (false) {
         SettingsSection(stringResource(R.string.onb_icon_pack_title)) {
             GroupItem {
                 Text(

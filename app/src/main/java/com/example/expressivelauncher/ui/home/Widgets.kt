@@ -342,7 +342,7 @@ fun WidgetPicker(vm: LauncherViewModel, onDismiss: () -> Unit, onPick: (AppWidge
         }
     }
 
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val motion = MaterialTheme.motionScheme
     val sheetBg = if (glass) (if (dark) Color(0xFF1C1C1E) else Color.White) else cs.surfaceContainerLow
     val fg = if (glass) (if (dark) Color.White else Color(0xFF1C1C1E)) else cs.onSurface

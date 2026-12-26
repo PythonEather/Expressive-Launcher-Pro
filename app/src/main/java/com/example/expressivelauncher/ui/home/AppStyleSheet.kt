@@ -141,7 +141,7 @@ fun AnimatedVisibilityScope.AppStyleSheet(app: AppInfo, vm: LauncherViewModel, o
             if (android.os.SystemClock.uptimeMillis() - openedAt > MENU_GUARD_MS) onDismiss()
         },
     )
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val dark = cs.surface.luminance() < 0.5f
     Box(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),

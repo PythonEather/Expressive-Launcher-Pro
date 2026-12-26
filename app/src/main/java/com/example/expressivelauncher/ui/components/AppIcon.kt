@@ -640,3 +640,36 @@ fun AppLabel(text: String, modifier: Modifier = Modifier, onWallpaper: Boolean =
         textAlign = TextAlign.Center,
     )
 }
+
+/** Draws the drawer's icon pictures ahead of time, so the first scroll does not have to. */
+@Composable
+internal fun WarmAppIcons(apps: List<AppInfo>, size: Dp) {
+    val settings = LocalSettings.current
+    val repo = LocalRepo.current
+    val colors = MaterialTheme.colorScheme
+    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val shape = settings.iconShape.toComposeShape()
+    val epoch = repo.iconEpoch
+    LaunchedEffect(apps, size, settings, colors, glass, epoch) {
+        // A clear glass icon is drawn without its background, under another cache key.
+        if (glass && settings.glassIconStyle == GlassIconStyle.CLEAR && !settings.themedIcons) return@LaunchedEffect
+        kotlinx.coroutines.delay(600)
+        val px = with(density) { size.toPx() }
+        val stroke = with(density) { 1.dp.toPx() }
+        for (app in apps.take(200)) {
+            val style = AppStyles.of(app.key)
+            if (style?.shape != null) continue
+            val icon = repo.cachedIcon(app) ?: repo.icon(app) ?: continue
+            val look = iconLook(icon, settings, colors, glass, style) ?: continue
+            val key = "${look.cacheKey}|${settings.iconShape}|${px.toInt()}x${px.toInt()}|true"
+            if (IconBitmaps.get(key) != null) continue
+            val outline = shape.createOutline(androidx.compose.ui.geometry.Size(px, px), androidx.compose.ui.unit.LayoutDirection.Ltr, density)
+            val path = Path().apply { addOutline(outline) }.asAndroidPath()
+            kotlinx.coroutines.withContext(IconBitmaps.renderDispatcher) {
+                val painter = IconPainter(look, px, px, stroke, true)
+                IconBitmaps.render(px.toInt(), px.toInt()) { painter.draw(it, path) }?.also { IconBitmaps.put(key, it) }
+            }
+        }
+    }
+}

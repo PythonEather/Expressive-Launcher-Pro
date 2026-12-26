@@ -1430,12 +1430,12 @@ private fun LockScreenViewStage(
                 // ---------- Контекстное меню по удержанию уведомления ----------
                 AnimatedVisibility(
                     visible = actionNotif != null,
-                    enter = if (theme.glass) {
+                    enter = if (false) {
                         fadeIn(tween(180)) + scaleIn(spring(0.84f, 400f), initialScale = 0.90f)
                     } else {
                         fadeIn(motion.fastEffectsSpec()) + scaleIn(motion.defaultSpatialSpec(), initialScale = 0.90f)
                     },
-                    exit = if (theme.glass) {
+                    exit = if (false) {
                         fadeOut(tween(140)) + scaleOut(tween(140), targetScale = 0.92f)
                     } else {
                         fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = 0.92f)
@@ -1449,15 +1449,15 @@ private fun LockScreenViewStage(
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { actionNotif = null },
                         contentAlignment = Alignment.Center,
                     ) {
-                        val menuShape = if (theme.glass) RoundedCornerShape(28.dp) else MaterialTheme.shapes.extraLarge
+                        val menuShape = if (false) RoundedCornerShape(28.dp) else MaterialTheme.shapes.extraLarge
                         val dark = com.example.expressivelauncher.ui.theme.isDarkFor(settings)
-                        val ink = if (theme.glass) {
+                        val ink = if (false) {
                             if (dark) Color.White else Color(0xFF1C1C1E)
                         } else cs.onSurface
-                        val menuBg = if (theme.glass) {
+                        val menuBg = if (false) {
                             if (dark) LiquidDarkMenuColor else Color(0xFFF6F7FB)
                         } else cs.surfaceContainerHigh
-                        val danger = if (theme.glass) {
+                        val danger = if (false) {
                             if (dark) Color(0xFFFF6961) else Color(0xFFFF3B30)
                         } else cs.error
                         val menuContent: @Composable () -> Unit = {
@@ -1465,11 +1465,11 @@ private fun LockScreenViewStage(
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
-                                        .then(if (theme.glass) Modifier.liquidPress(subtle = true) else Modifier)
+                                        .then(if (false) Modifier.liquidPress(subtle = true) else Modifier)
                                         .clip(RoundedCornerShape(18.dp))
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
-                                            indication = if (theme.glass) null else ripple(),
+                                            indication = if (false) null else ripple(),
                                         ) {
                                             haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                                             LockNotifications.dismiss(target.key)
@@ -1487,15 +1487,15 @@ private fun LockScreenViewStage(
                                         fontWeight = FontWeight.Medium,
                                     )
                                 }
-                                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.6.dp).background(if (theme.glass) ink.copy(alpha = 0.12f) else cs.outlineVariant))
+                                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.6.dp).background(if (false) ink.copy(alpha = 0.12f) else cs.outlineVariant))
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
-                                        .then(if (theme.glass) Modifier.liquidPress(subtle = true) else Modifier)
+                                        .then(if (false) Modifier.liquidPress(subtle = true) else Modifier)
                                         .clip(RoundedCornerShape(18.dp))
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
-                                            indication = if (theme.glass) null else ripple(),
+                                            indication = if (false) null else ripple(),
                                         ) {
                                             haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                                             LockNotifications.clearAll()
@@ -1515,7 +1515,7 @@ private fun LockScreenViewStage(
                                 }
                             }
                         }
-                        if (theme.glass) {
+                        if (false) {
                             LiquidSurface(
                                 shape = menuShape,
                                 color = menuBg,
@@ -2753,12 +2753,12 @@ private fun LockCustomizeStage(
                 }
             }
 
-            val sheetEnter = if (theme.glass) {
+            val sheetEnter = if (false) {
                 fadeIn(tween(180)) + slideInVertically(spring(0.84f, 340f)) { it / 2 }
             } else {
                 fadeIn(motion.fastEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it }
             }
-            val sheetExit = if (theme.glass) {
+            val sheetExit = if (false) {
                 fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 }
             } else {
                 fadeOut(motion.fastEffectsSpec()) + slideOutVertically(motion.fastSpatialSpec()) { it }
@@ -2946,7 +2946,7 @@ private fun rememberLockSheetStyle(): LockSheetStyle {
     val cs = MaterialTheme.colorScheme
     val dark = com.example.expressivelauncher.ui.theme.isDarkFor(LocalSettings.current)
     return when {
-        theme.glass && dark -> LockSheetStyle(
+        false && dark -> LockSheetStyle(
             ink = Color.White,
             mutedInk = Color.White.copy(alpha = 0.65f),
             accent = Color(0xFF65A8FF),
@@ -2958,7 +2958,7 @@ private fun rememberLockSheetStyle(): LockSheetStyle {
             chipShape = CircleShape,
             isGlass = true,
         )
-        theme.glass -> LockSheetStyle(
+        false -> LockSheetStyle(
             ink = Color(0xFF1C1C1E),
             mutedInk = Color(0xFF1C1C1E).copy(alpha = 0.65f),
             accent = Color(0xFF0067D9),
@@ -3014,7 +3014,7 @@ private fun LockEditorSheetShell(
         Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.statusBars)
-            .then(if (!theme.glass) Modifier.background(cs.scrim.copy(alpha = 0.32f)) else Modifier)
+            .then(if (!false) Modifier.background(cs.scrim.copy(alpha = 0.32f)) else Modifier)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismiss() },
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -3025,12 +3025,12 @@ private fun LockEditorSheetShell(
                     .padding(
                         start = 20.dp,
                         end = 20.dp,
-                        top = if (theme.glass) 18.dp else 12.dp,
+                        top = if (false) 18.dp else 12.dp,
                         bottom = 20.dp,
                     ),
                 verticalArrangement = Arrangement.spacedBy(spacing),
             ) {
-                if (!theme.glass) {
+                if (!false) {
                     // Стандартный M3 Expressive Drag Handle
                     Box(Modifier.fillMaxWidth().then(drag.handle).padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
                         Box(
@@ -3047,10 +3047,10 @@ private fun LockEditorSheetShell(
                         title,
                         modifier = Modifier.weight(1f),
                         color = style.ink,
-                        style = if (theme.glass) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLargeEmphasized,
-                        fontWeight = if (theme.glass) FontWeight.Bold else null,
+                        style = if (false) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLargeEmphasized,
+                        fontWeight = if (false) FontWeight.Bold else null,
                     )
-                    if (theme.glass) {
+                    if (false) {
                         Box(
                             Modifier
                                 .size(32.dp)
@@ -3078,7 +3078,7 @@ private fun LockEditorSheetShell(
                 ) { content(style) }
             }
         }
-        if (theme.glass) {
+        if (false) {
             LiquidSurface(
                 shape = RoundedCornerShape(32.dp),
                 color = if (com.example.expressivelauncher.ui.theme.isDarkFor(LocalSettings.current)) LiquidDarkMenuColor else Color.White,

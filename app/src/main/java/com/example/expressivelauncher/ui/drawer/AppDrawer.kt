@@ -186,7 +186,7 @@ fun AppDrawer(
     val motion = MaterialTheme.motionScheme
     val spatial = motion.defaultSpatialSpec<Float>()
     val keyboard = LocalSoftwareKeyboardController.current
-    val isGlassTheme = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val isGlassTheme = false // no iOS App Library; glass uses the Android drawer
     val focus = remember { FocusRequester() }
     var query by remember { mutableStateOf("") }
     var overflow by remember { mutableStateOf(false) }
@@ -297,7 +297,7 @@ fun AppDrawer(
 
     val cs = MaterialTheme.colorScheme
     // Личные / рабочие приложения: переключатель появляется, только если включён в настройках и есть рабочий профиль
-    val hasWork = (accent || isGlassTheme) && settings.showWorkTabs && remember(apps) { apps.any { it.isWork } }
+    val hasWork = (accent || com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass) && settings.showWorkTabs && remember(apps) { apps.any { it.isWork } }
     var workTab by remember(hasWork) { mutableStateOf(false) }
     val shownApps = remember(apps, hasWork, workTab) { if (hasWork) apps.filter { it.isWork == workTab } else apps }
     if (isGlassTheme) {
@@ -805,6 +805,7 @@ private fun AppsContent(apps: List<AppInfo>, drawer: DrawerState, onLaunch: (App
     }
     val letters = remember(firstByLetter) { firstByLetter.keys.toList() }
     val isGrid = settings.drawerStyle == DrawerStyle.GRID
+    if (isGrid) com.example.expressivelauncher.ui.components.WarmAppIcons(list, (56 * settings.iconScale).dp)
     val columns = if (isGrid) settings.drawerColumns else 1
     val state = rememberLazyGridState()
     val scope = rememberCoroutineScope()
@@ -830,7 +831,7 @@ private fun AppsContent(apps: List<AppInfo>, drawer: DrawerState, onLaunch: (App
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             itemsIndexed(list, key = { _, app -> app.key }) { _, app ->
-                val motion = Modifier.animateItem()
+                val motion: Modifier = Modifier // no per-tile move animation: it cost frames while scrolling
                 if (isGrid) AppTile(app, onLaunch, onMenu, motion) else AppRow(app, onLaunch, onMenu, motion)
             }
         }

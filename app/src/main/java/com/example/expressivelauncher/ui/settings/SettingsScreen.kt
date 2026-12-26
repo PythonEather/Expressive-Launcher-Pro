@@ -232,7 +232,7 @@ fun SettingsScreen(vm: LauncherViewModel, actions: HomeActions, onClose: () -> U
     BackHandler { page.parent?.let { page = it } ?: onClose() }
     val cs = MaterialTheme.colorScheme
     val fx = LocalFx.current
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val dark = cs.surface.luminance() < 0.5f
     val ripplePreviewWave = remember { com.example.expressivelauncher.ui.components.WakeWave() }
     var ripplePreviewTick by remember { mutableIntStateOf(0) }
@@ -448,7 +448,7 @@ private fun MainPage(vm: LauncherViewModel, actions: HomeActions, onClose: () ->
     var query by rememberSaveable { mutableStateOf("") }
 
     // Поле поиска в стиле поисковой строки M3: заполненная «таблетка» без рамки
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val searchBg = panelColor(MaterialTheme.colorScheme.surfaceContainerHigh)
     TextField(
         value = query,
@@ -1319,7 +1319,7 @@ private fun HomeScreenPage(vm: LauncherViewModel, onSearchBar: () -> Unit) {
         ToggleItem(Icons.Rounded.CalendarToday, stringResource(R.string.show_date), null, s.showDate) { v -> upd { it.copy(showDate = v) } }
         ToggleItem(Icons.Rounded.BatteryFull, stringResource(R.string.show_battery), null, s.showBattery) { v -> upd { it.copy(showBattery = v) } }
         ToggleItem(Icons.Rounded.Tune, stringResource(R.string.page_indicator), null, s.showPageIndicator) { v -> upd { it.copy(showPageIndicator = v) } }
-        if (!LocalThemeSpec.current.glass) {
+        if (true) {
             ChoiceItem(
                 Icons.Rounded.Dashboard,
                 stringResource(R.string.home_menu_style),
@@ -1354,24 +1354,24 @@ private fun DrawerPage(vm: LauncherViewModel, openHidden: () -> Unit) {
     val s by vm.settings.collectAsState()
     fun upd(f: (Settings) -> Settings) = vm.updateSettings(f)
     val spec = LocalThemeSpec.current
-    SettingsSection(stringResource(if (spec.glass) R.string.app_library_title else R.string.layout)) {
-        if (!spec.glass) ChoiceItem(
+    SettingsSection(stringResource(R.string.layout)) {
+        ChoiceItem(
             Icons.AutoMirrored.Rounded.ViewList, stringResource(R.string.drawer_style), null,
             listOf(DrawerStyle.GRID to stringResource(R.string.style_grid), DrawerStyle.LIST to stringResource(R.string.style_list)),
             s.drawerStyle,
         ) { v -> upd { it.copy(drawerStyle = v) } }
-        if (!spec.glass && s.drawerStyle == DrawerStyle.GRID) SliderItem(Icons.Rounded.ViewColumn, stringResource(R.string.columns), s.drawerColumns.toFloat(), 3f..6f, { it.roundToInt().toString() }, steps = 2) { v -> upd { it.copy(drawerColumns = v.roundToInt()) } }
+        if (s.drawerStyle == DrawerStyle.GRID) SliderItem(Icons.Rounded.ViewColumn, stringResource(R.string.columns), s.drawerColumns.toFloat(), 3f..6f, { it.roundToInt().toString() }, steps = 2) { v -> upd { it.copy(drawerColumns = v.roundToInt()) } }
         ChoiceItem(
             Icons.Rounded.SortByAlpha, stringResource(R.string.sort), null,
             listOf(DrawerSort.ALPHABETICAL to stringResource(R.string.sort_alpha), DrawerSort.RECENT to stringResource(R.string.sort_recent)),
             s.drawerSort,
         ) { v -> upd { it.copy(drawerSort = v) } }
-        if (!spec.glass && s.drawerSort == DrawerSort.ALPHABETICAL) ToggleItem(Icons.Rounded.Swipe, stringResource(R.string.fast_scroller), null, s.fastScroller) { v -> upd { it.copy(fastScroller = v) } }
+        if (s.drawerSort == DrawerSort.ALPHABETICAL) ToggleItem(Icons.Rounded.Swipe, stringResource(R.string.fast_scroller), null, s.fastScroller) { v -> upd { it.copy(fastScroller = v) } }
         if (!spec.lite) ToggleItem(Icons.Rounded.Work, stringResource(R.string.drawer_work_tabs), stringResource(R.string.drawer_work_tabs_hint), s.showWorkTabs) { v -> upd { it.copy(showWorkTabs = v) } }
         ActionItem(Icons.Rounded.VisibilityOff, stringResource(R.string.set_hidden), pluralStringResource(R.plurals.hidden_count, s.hiddenApps.size, s.hiddenApps.size), openHidden)
     }
     SettingsSection(stringResource(R.string.search)) {
-        if (!spec.glass) ChoiceItem(
+        ChoiceItem(
             Icons.Rounded.Search, stringResource(R.string.search_position), null,
             listOf(SearchPosition.BOTTOM to stringResource(R.string.pos_bottom), SearchPosition.TOP to stringResource(R.string.pos_top)),
             s.searchPosition,

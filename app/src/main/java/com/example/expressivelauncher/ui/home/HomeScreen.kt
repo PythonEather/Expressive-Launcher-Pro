@@ -1062,7 +1062,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             // в Expressive и Lite — классическая рамка с 4 ручками по сторонам
             val resizing = resizeId?.let { id -> items.firstOrNull { it.id == id } }
             if (resizing != null && !drag.active && resizing.page == pagerState.currentPage) {
-                if (themeSpec.glass) {
+                if (false) {
                     LiquidCornerResizeOverlay(
                         item = resizing,
                         geometry = geometry,
@@ -2114,7 +2114,7 @@ private fun BottomDeck(
     }
 
     // Liquid Glass (iOS 26): компактная стеклянная капсула «Поиск» (с жидким нажатием и без сплошной обводки) парит над настоящим стеклянным доком
-    if (spec.glass) {
+    if (false) {
         Column(
             Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -2829,7 +2829,7 @@ private fun HomeEditOverlay(
     }
 
     // ---------- Material 3 Expressive и Material You Lite: родной стиль темы без белого Liquid Glass и без Cookie на кнопках ----------
-    if (!spec.glass) {
+    if (true) {
         val isExpr = spec.accentChrome
         val menuShape = if (isExpr) MaterialTheme.shapes.extraLarge else RoundedCornerShape(16.dp)
         val menuBg = if (isExpr) cs.surfaceContainerLow else cs.surfaceContainerHigh

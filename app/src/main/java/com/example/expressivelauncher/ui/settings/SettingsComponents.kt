@@ -354,7 +354,7 @@ private fun LiquidGlassSlider(
  */
 @Composable
 fun panelColor(base: Color): Color {
-    if (!com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass) return base
+    return base
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     return if (base.isNeutralSurface()) {
         if (dark) Color(0xFF1C1C1E) else Color.White
@@ -393,7 +393,7 @@ val LocalSectionCounter = compositionLocalOf { intArrayOf(0) }
 fun SettingsSection(title: String?, content: @Composable ColumnScope.() -> Unit) {
     val counter = LocalSectionCounter.current
     val order = remember { counter[0]++ }
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     Column(if (glass) Modifier else Modifier.staggerIn(order, stepMs = 40L), verticalArrangement = Arrangement.spacedBy(if (glass) 6.dp else 8.dp)) {
         if (title != null) {
@@ -422,7 +422,7 @@ fun GroupItem(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val haptics = LocalHaptics.current
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val corner = if (glass || onClick == null) 4.dp else pressCorner(pressed, "itemCorner")
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val divider = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.07f)
@@ -448,7 +448,7 @@ fun IconBadge(
     container: Color = MaterialTheme.colorScheme.secondaryContainer,
     tint: Color = MaterialTheme.colorScheme.onSecondaryContainer,
 ) {
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     if (glass) {
         Box(
@@ -484,7 +484,7 @@ fun ItemTitle(icon: ImageVector, title: String, subtitle: String?) {
 @Composable
 fun ToggleItem(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val haptics = LocalHaptics.current
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val update: (Boolean) -> Unit = {
         haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
         onChange(it)
@@ -560,7 +560,7 @@ fun SliderItem(
     // Пока ползунок тянут, запоздавшее значение из настроек не должно отбрасывать его назад
     LaunchedEffect(value) { if (!dragging) state.value = value.coerceIn(range) }
     val local = state.value
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     GroupItem {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)) {
@@ -644,7 +644,7 @@ private fun <T> InlineButtonGroup(options: List<Pair<T, String>>, selected: T, o
     val haptics = LocalHaptics.current
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     // Liquid Glass (iOS 26): стеклянный сегментированный переключатель с жидким нажатием и угловыми бликами
-    if (spec.glass) {
+    if (false) {
         val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
         val trackBg = if (dark) Color.White.copy(alpha = 0.10f) else Color(0xFF767680).copy(alpha = 0.12f)
         val selBg = if (dark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.92f)
@@ -724,7 +724,7 @@ private fun <T> InlineButtonGroup(options: List<Pair<T, String>>, selected: T, o
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> ChoiceItem(icon: ImageVector, title: String, subtitle: String?, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    val glass = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass
+    val glass = false
     val haptics = LocalHaptics.current
     if (options.size >= 6 || (glass && options.size > 3)) {
         var expanded by remember { mutableStateOf(false) }
@@ -816,7 +816,7 @@ fun CategoryTile(page: SettingsPage, onClick: () -> Unit) {
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val title = stringResource(page.title)
     val icon = page.icon
-    if (spec.glass) {
+    if (false) {
         GroupItem(onClick = onClick) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),

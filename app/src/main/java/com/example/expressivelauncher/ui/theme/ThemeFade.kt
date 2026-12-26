@@ -28,6 +28,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** True while the old picture is fading out: colours snap underneath instead of animating a second time. */
+private var themeFading by mutableStateOf(false)
+
 /**
  * Кросс-фейд при смене темы: перед применением снимается кадр со старой темой, затем тема меняется,
  * а снимок поверх растворяется. Так плавно меняется всё сразу — цвета, стекло, формы, шрифты, —
@@ -59,6 +62,7 @@ class ThemeFade internal constructor(private val scope: CoroutineScope, internal
                     shot = runCatching { layer.toImageBitmap() }.getOrNull()
                 } finally {
                     capture = false
+                    if (shot != null && durationMs > 0) themeFading = true
                     apply()
                 }
                 if (shot == null || durationMs <= 0) return@withLock
@@ -70,7 +74,10 @@ class ThemeFade internal constructor(private val scope: CoroutineScope, internal
                         alpha.animateTo(0f, tween(durationMs))
                     } finally {
                         // Снимок убирается и при отмене: следующий уже лежит в overlay
-                        if (overlay === shot) overlay = null
+                        if (overlay === shot) {
+                            overlay = null
+                            themeFading = false
+                        }
                     }
                 }
             }
@@ -121,8 +128,12 @@ fun animatedScheme(target: ColorScheme, durationMs: Int): ColorScheme {
         // Начинаем с того, что на экране сейчас, даже если прошлый переход не закончился
         from.value = lerpScheme(from.value, to.value, progress.value)
         to.value = target
-        progress.snapTo(0f)
-        progress.animateTo(1f, tween(durationMs))
+        if (themeFading) {
+            progress.snapTo(1f)
+        } else {
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(durationMs))
+        }
     }
     val p = progress.value
     return if (p >= 1f) to.value else lerpScheme(from.value, to.value, p)
