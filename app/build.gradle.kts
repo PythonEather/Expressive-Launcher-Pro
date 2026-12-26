@@ -16,7 +16,7 @@ val aiWorkerUrl = (localProps.getProperty("ai.worker.url")
 android {
     namespace = "com.example.expressivelauncher"
     compileSdk {
-        version = release(37) { minorApiLevel = 1 }
+        version = release(37) { minorApiLevel = 2 }
     }
     ndkVersion = "28.2.13676358"
     externalNativeBuild {
