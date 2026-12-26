@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta26
+
+- Blur now shows through the app drawer and app menus, and the screen behind an app menu is blurred.
+- Two new sliders next to Blur strength: drawer opacity over blur, and app menu opacity.
+
 ## 1.0beta25
 
 - New: video wallpaper. Pick a clip and the launcher plays it behind the home screen with live blur, on Android 8.1 and newer. Set how blurred it is, or turn the blur down to zero.

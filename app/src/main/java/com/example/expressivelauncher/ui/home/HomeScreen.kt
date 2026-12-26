@@ -295,6 +295,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         settings.homeMenuStyle == com.example.expressivelauncher.data.HomeMenuStyle.LAWNCHAIR
     val overlayTarget = when {
         openFolderId != null -> 1f
+        // Android 12+: the home screen is blurred behind an app menu (older Android already does it)
+        android.os.Build.VERSION.SDK_INT >= 31 && menu != null && !themeSpec.glass &&
+            settings.blurBackground && settings.blurStrength > 0f && fx.blur -> 1f
         themeSpec.accentChrome && (showWidgets || showWallpaperSheet) -> 1f
         accentBlurAll && ((showHomeMenu != null && !isCompactHomeMenu) || AppCustomize.app != null) -> 1f
         else -> 0f

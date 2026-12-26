@@ -917,6 +917,7 @@ private fun MotionPage(
         }
         ToggleItem(Icons.Rounded.BlurOn, stringResource(R.string.blur), stringResource(R.string.blur_hint), s.blurBackground) { v -> upd { it.copy(blurBackground = v) } }
         SliderItem(Icons.Rounded.BlurOn, stringResource(R.string.blur_strength), s.blurStrength, 0.25f..2f, { "${(it * 100).roundToInt()}%" }, steps = 6) { v -> upd { it.copy(blurStrength = v) } }
+        if (!com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass && s.blurBackground) SeeThroughSliders(s) { upd(it) }
         if (com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.accentChrome) {
             ToggleItem(Icons.Rounded.BlurOn, stringResource(R.string.blur_everywhere), stringResource(R.string.blur_everywhere_hint), s.blurEverywhere) { v -> upd { it.copy(blurEverywhere = v) } }
         }

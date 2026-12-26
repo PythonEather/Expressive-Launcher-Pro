@@ -2,6 +2,7 @@
 
 package com.example.expressivelauncher.ui.drawer
 
+import com.example.expressivelauncher.ui.components.stillBlur
 import com.example.expressivelauncher.ui.theme.accentColors
 import com.example.expressivelauncher.data.displayLabel
 import com.example.expressivelauncher.ui.settings.panelColor
@@ -340,6 +341,19 @@ fun AppDrawer(
     val ac = accentColors()
     val surface = if (accent) ac.sheet else cs.surface
     val onDrawer = if (accent) ac.onSheet else cs.onSurface
+    // The sheet turns see-through only when something behind it really is blurred
+    val drawerFx = LocalFx.current
+    val blurredBehind = !com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.glass &&
+        settings.blurBackground && settings.blurStrength > 0f && drawerFx.blur && !drawerFx.lite &&
+        (com.example.expressivelauncher.ui.components.VideoWallpaper.active || com.example.expressivelauncher.ui.components.CustomWallpaper.active ||
+            (android.os.Build.VERSION.SDK_INT >= 31 && actions.crossWindowBlur) ||
+            (android.os.Build.VERSION.SDK_INT < 33 && com.example.expressivelauncher.ui.components.WallpaperBlur.frame != null))
+    // While an app menu is open the drawer under it is blurred too
+    val menuBlur = androidx.compose.animation.core.animateFloatAsState(
+        if (menuOpen && settings.blurBackground && settings.blurStrength > 0f && drawerFx.blur) 1f else 0f,
+        androidx.compose.animation.core.tween(180),
+        label = "drawerMenuBlur",
+    )
     val results = remember(query, shownApps) { SearchLogic.searchApps(shownApps, query) }
     LaunchedEffect(Unit) { com.example.expressivelauncher.data.RecentApps.load(context) }
     val recentKeys = com.example.expressivelauncher.data.RecentApps.keys
@@ -364,6 +378,7 @@ fun AppDrawer(
             .background(
                 surface.copy(
                     alpha = when {
+                        blurredBehind -> settings.drawerBlurOpacity
                         accent && settings.blurBackground && !LocalFx.current.lite -> minOf(settings.drawerOpacity, 0.86f)
                         settings.blurBackground && !LocalFx.current.lite -> minOf(settings.drawerOpacity, 0.72f)
                         else -> settings.drawerOpacity
@@ -378,6 +393,7 @@ fun AppDrawer(
             Modifier
                 .fillMaxSize()
                 // Панель отмеченных приложений размывает список под собой
+                .stillBlur { menuBlur.value }
                 .backdropSource(drawerBackdrop)
                 .windowInsetsPadding(WindowInsets.statusBars),
         ) {

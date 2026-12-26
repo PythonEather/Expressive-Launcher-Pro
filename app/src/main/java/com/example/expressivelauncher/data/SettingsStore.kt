@@ -168,6 +168,8 @@ class SettingsStore(context: Context) {
             fastScroller = prefs.getBoolean("fastScroller", d.fastScroller),
             searchPosition = enumOf("searchPosition", d.searchPosition),
             drawerOpacity = prefs.getFloat("drawerOpacity", d.drawerOpacity),
+            drawerBlurOpacity = prefs.getFloat("drawerBlurOpacity", d.drawerBlurOpacity),
+            menuOpacity = prefs.getFloat("menuOpacity", d.menuOpacity),
             blurBackground = prefs.getBoolean("blurBackground", d.blurBackground),
             blurEverywhere = prefs.getBoolean("blurEverywhere", d.blurEverywhere),
             glowStrength = prefs.getFloat("glowStrength", d.glowStrength),
@@ -320,6 +322,8 @@ class SettingsStore(context: Context) {
             .putBoolean("fastScroller", s.fastScroller)
             .putString("searchPosition", s.searchPosition.name)
             .putFloat("drawerOpacity", s.drawerOpacity)
+            .putFloat("drawerBlurOpacity", s.drawerBlurOpacity)
+            .putFloat("menuOpacity", s.menuOpacity)
             .putBoolean("blurBackground", s.blurBackground)
             .putBoolean("blurEverywhere", s.blurEverywhere)
             .putFloat("glowStrength", s.glowStrength)

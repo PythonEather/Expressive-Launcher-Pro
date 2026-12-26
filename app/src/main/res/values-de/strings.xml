@@ -710,4 +710,6 @@
     <string name="video_wallpaper_pick_hint">Kurzen Clip vom Handy wählen, bis 150 MB</string>
     <string name="video_wallpaper_blur">Video-Unschärfe</string>
     <string name="video_wallpaper_failed">Dieses Video kann nicht verwendet werden</string>
+    <string name="drawer_blur_opacity">Deckkraft der App-Übersicht über Unschärfe</string>
+    <string name="menu_opacity">Deckkraft der App-Menüs</string>
 </resources>

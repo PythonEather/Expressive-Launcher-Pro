@@ -742,4 +742,6 @@
     <string name="video_wallpaper_pick_hint">Pick a short clip from your phone, up to 150 MB</string>
     <string name="video_wallpaper_blur">Video blur</string>
     <string name="video_wallpaper_failed">Could not use this video</string>
+    <string name="drawer_blur_opacity">Drawer opacity over blur</string>
+    <string name="menu_opacity">App menu opacity</string>
 </resources>

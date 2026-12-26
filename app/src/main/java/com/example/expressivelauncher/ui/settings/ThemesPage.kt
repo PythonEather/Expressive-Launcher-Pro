@@ -307,6 +307,7 @@ fun ThemeOptionsSection(vm: LauncherViewModel, spec: ThemeSpec) {
                 upd { it.copy(blurStrength = v) }
             }
             if (Build.VERSION.SDK_INT < 33) InfoItem(stringResource(R.string.glass_no_blur_old_android))
+            if (!spec.glass && s.blurBackground) SeeThroughSliders(s, ::upd)
         }
         if (ThemeOption.GLASS_OPACITY in spec.options) {
             SliderItem(
@@ -554,5 +555,16 @@ private fun VideoWallpaperItems(vm: LauncherViewModel) {
         SliderItem(Icons.Rounded.Opacity, stringResource(R.string.wallpaper_dim), s.wallpaperDim, 0f..0.7f, { "${(it * 100).roundToInt()}%" }) { v ->
             vm.updateSettings { it.copy(wallpaperDim = v) }
         }
+    }
+}
+
+/** How solid the drawer and the app menus are over the blur. */
+@Composable
+fun SeeThroughSliders(s: Settings, upd: ((Settings) -> Settings) -> Unit) {
+    SliderItem(Icons.Rounded.Opacity, stringResource(R.string.drawer_blur_opacity), s.drawerBlurOpacity, 0.1f..1f, { "${(it * 100).roundToInt()}%" }, steps = 17) { v ->
+        upd { it.copy(drawerBlurOpacity = v) }
+    }
+    SliderItem(Icons.Rounded.Opacity, stringResource(R.string.menu_opacity), s.menuOpacity, 0.3f..1f, { "${(it * 100).roundToInt()}%" }, steps = 13) { v ->
+        upd { it.copy(menuOpacity = v) }
     }
 }

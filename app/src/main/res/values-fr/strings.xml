@@ -710,4 +710,6 @@
     <string name="video_wallpaper_pick_hint">Choisissez un court clip du téléphone, 150 Mo maximum</string>
     <string name="video_wallpaper_blur">Flou de la vidéo</string>
     <string name="video_wallpaper_failed">Impossible d’utiliser cette vidéo</string>
+    <string name="drawer_blur_opacity">Opacité du tiroir sur le flou</string>
+    <string name="menu_opacity">Opacité des menus d’applis</string>
 </resources>

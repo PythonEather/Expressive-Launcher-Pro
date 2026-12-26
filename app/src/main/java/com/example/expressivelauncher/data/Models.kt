@@ -279,6 +279,8 @@ data class Settings(
     val fastScroller: Boolean = true,
     val searchPosition: SearchPosition = SearchPosition.BOTTOM,
     val drawerOpacity: Float = 0.94f,
+    val drawerBlurOpacity: Float = 0.45f, // drawer sheet when something blurred is behind it
+    val menuOpacity: Float = 0.66f, // app menus while blur is on
     val blurBackground: Boolean = true,
     // Expressive: размытие и под меню стола, доком и т.п.; без него — только под меню приложений, виджетами, обоями
     val blurEverywhere: Boolean = false,

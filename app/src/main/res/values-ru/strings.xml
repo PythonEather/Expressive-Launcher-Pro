@@ -746,4 +746,6 @@
     <string name="video_wallpaper_pick_hint">Короткий ролик с телефона, до 150 МБ</string>
     <string name="video_wallpaper_blur">Размытие видео</string>
     <string name="video_wallpaper_failed">Не удалось использовать это видео</string>
+    <string name="drawer_blur_opacity">Непрозрачность списка приложений над размытием</string>
+    <string name="menu_opacity">Непрозрачность меню приложений</string>
 </resources>

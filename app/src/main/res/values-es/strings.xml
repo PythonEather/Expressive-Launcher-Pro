@@ -710,4 +710,6 @@
     <string name="video_wallpaper_pick_hint">Elige un clip corto del teléfono, hasta 150 MB</string>
     <string name="video_wallpaper_blur">Desenfoque del vídeo</string>
     <string name="video_wallpaper_failed">No se pudo usar este vídeo</string>
+    <string name="drawer_blur_opacity">Opacidad del cajón sobre el desenfoque</string>
+    <string name="menu_opacity">Opacidad de los menús de apps</string>
 </resources>

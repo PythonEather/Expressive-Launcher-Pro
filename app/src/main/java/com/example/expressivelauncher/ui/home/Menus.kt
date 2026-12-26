@@ -223,16 +223,20 @@ private fun ExpressiveMenu(groups: List<List<MenuEntry>>) {
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val frosted = spec.accentChrome && s.blurEverywhere && s.blurBackground && LocalFx.current.blur
     val outline = Color.White.copy(alpha = if (cs.surface.luminance() < 0.5f) 0.30f else 0.80f)
+    // With blur on, the screen behind an app menu is blurred, so the menu lets it show
+    val seeThrough = !spec.glass && s.blurBackground && s.blurStrength > 0f && LocalFx.current.blur && !LocalFx.current.lite
     Column(Modifier.width(IntrinsicSize.Max).widthIn(min = 200.dp, max = 300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MenuGroupGap)) {
         filled.forEachIndexed { gi, entries ->
             // Liquid Glass — стеклянные группы меню; Expressive с «Размытие везде» — размытие прямо на самой панели меню
             ThemedSurface(
                 shape = menuGroupShape(gi, filled.size),
-                color = if (frosted) cs.surfaceContainerLow.copy(alpha = 0.84f) else cs.surfaceContainerLow,
+                color = if (seeThrough) cs.surfaceContainerLow.copy(alpha = s.menuOpacity) else cs.surfaceContainerLow,
                 contentColor = cs.onSurface,
-                shadowElevation = if (frosted) 0.dp else 3.dp,
-                modifier = Modifier.fillMaxWidth().accentGlow(menuGroupShape(gi, filled.size))
-                    .then(if (frosted) Modifier.border(1.5.dp, outline, menuGroupShape(gi, filled.size)) else Modifier),
+                shadowElevation = if (frosted || seeThrough) 0.dp else 3.dp,
+                modifier = Modifier.fillMaxWidth()
+                    // The glow is a filled shape: under a see-through menu it would tint the whole panel
+                    .then(if (seeThrough) Modifier else Modifier.accentGlow(menuGroupShape(gi, filled.size)))
+                    .then(if (frosted || seeThrough) Modifier.border(1.5.dp, outline, menuGroupShape(gi, filled.size)) else Modifier),
             ) {
                 Column(Modifier.padding(vertical = 4.dp, horizontal = 4.dp)) {
                     entries.forEachIndexed { i, e ->
