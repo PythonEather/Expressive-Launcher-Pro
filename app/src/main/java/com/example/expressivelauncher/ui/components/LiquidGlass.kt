@@ -486,6 +486,8 @@ fun Modifier.liquidGlass(
         }
     } else if (glass && !overlay) WallpaperBlur.clear else null
     val realWallpaper = clearFrame != null
+    // Before Android 13 there is no lens to bend a clear wallpaper, so glass uses the blurred copy (made once, not per frame)
+    val frostFrame = if (glass && Build.VERSION.SDK_INT < 33 && settings.blurBackground && clearFrame != null) WallpaperBlur.frame else null
     val liquid = glass && Build.VERSION.SDK_INT >= 33
     // Над столом (меню, папка, меню обоев): стекло преломляет сам стол — его снимок делается один раз при
     // открытии панели и дальше рисуется как обычная картинка. Раньше каждая панель на каждом кадре заново
@@ -541,9 +543,9 @@ fun Modifier.liquidGlass(
     val frame: WallpaperBlur.Frame? = when {
         spec.lite || overlay -> null
         !glass -> if (overBlur) null else WallpaperBlur.frame
-        overHome -> if (frosted) (WallpaperBlur.frame ?: clearFrame) else clearFrame
+        overHome -> if (frosted) (WallpaperBlur.frame ?: clearFrame) else frostFrame ?: clearFrame
         frosted && overBlur -> null
-        else -> clearFrame
+        else -> frostFrame ?: clearFrame
     }
     val zoom = when {
         frosted && homeBackdrop != null -> 0.94f

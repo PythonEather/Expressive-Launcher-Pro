@@ -373,7 +373,7 @@
     <string name="theme_settings_of">Настройки темы %1$s</string>
     <string name="dynamic_colors">Динамические цвета из обоев</string>
     <string name="dynamic_colors_hint">Цвета подстраиваются под обои (Android 12+)</string>
-    <string name="glass_no_blur_old_android">Размытие доступно с Android 12: здесь стекло — полупрозрачная панель без размытия</string>
+    <string name="glass_no_blur_old_android">До Android 13 стекло использует неподвижную размытую копию обоев. Живые обои не размываются</string>
     <string name="glass_transparency">Прозрачность стекла</string>
     <string name="custom_wallpaper">Обои лаунчера</string>
     <string name="custom_wallpaper_hint">Лаунчер сам рисует эту картинку, поэтому жидкое стекло может её преломлять. Живые обои стеклу не видны</string>

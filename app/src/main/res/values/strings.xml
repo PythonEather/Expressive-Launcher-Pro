@@ -369,7 +369,7 @@
     <string name="theme_settings_of">%1$s settings</string>
     <string name="dynamic_colors">Dynamic colors from wallpaper</string>
     <string name="dynamic_colors_hint">Colors follow your wallpaper (Android 12+)</string>
-    <string name="glass_no_blur_old_android">Blur needs Android 12 or newer: here glass is a translucent panel without blur</string>
+    <string name="glass_no_blur_old_android">Before Android 13, glass uses a still blurred copy of your wallpaper. Live wallpapers are not blurred</string>
     <string name="glass_transparency">Glass transparency</string>
     <string name="custom_wallpaper">Launcher wallpaper</string>
     <string name="custom_wallpaper_hint">The launcher draws this picture itself, so Liquid Glass can refract it. The glass cannot see live wallpapers</string>

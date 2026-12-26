@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta7
+
+- Liquid Glass before Android 13: the dock and search bar now use a frosted copy of a still wallpaper.
+- Android 8.1 to 10: the launcher asks once for storage access, so it can read and blur the system wallpaper.
+
 ## 1.0beta6
 
 - Less stutter expected after the launcher starts: only the first 48 drawer icons are drawn ahead of time, one at a time with short pauses. The rest are drawn as you scroll to them.

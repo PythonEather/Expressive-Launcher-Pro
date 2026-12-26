@@ -340,7 +340,7 @@
     <string name="theme_settings_of">Ajustes de %1$s</string>
     <string name="dynamic_colors">Colores dinámicos del fondo</string>
     <string name="dynamic_colors_hint">Colores según el fondo (Android 12+)</string>
-    <string name="glass_no_blur_old_android">El desenfoque requiere Android 12 o posterior. Aquí el cristal es translúcido sin desenfoque</string>
+    <string name="glass_no_blur_old_android">Antes de Android 13, el cristal usa una copia desenfocada fija del fondo. Los fondos animados no se desenfocan</string>
     <string name="glass_transparency">Transparencia del cristal</string>
     <string name="custom_wallpaper">Fondo del lanzador</string>
     <string name="custom_wallpaper_hint">El lanzador dibuja la imagen para que Liquid Glass pueda refractarla. Los fondos animados no son compatibles</string>

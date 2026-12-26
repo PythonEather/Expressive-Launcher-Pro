@@ -204,6 +204,23 @@ class MainActivity : ComponentActivity(), HomeActions {
         applySystemBars()
     }
 
+    private val wallpaperPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) WallpaperGlass.invalidate()
+    }
+
+    /** Android 8.1–10 give out the system wallpaper picture only with the storage permission. Asked once. */
+    private fun askWallpaperPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 30) return
+        val permission = android.Manifest.permission.READ_EXTERNAL_STORAGE
+        if (checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        // A live wallpaper has no picture to read
+        if (android.app.WallpaperManager.getInstance(this).wallpaperInfo != null) return
+        val prefs = getSharedPreferences("wallpaper_permission", MODE_PRIVATE)
+        if (prefs.getBoolean("asked", false)) return
+        prefs.edit().putBoolean("asked", true).apply()
+        wallpaperPermission.launch(permission)
+    }
+
     private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) lifecycleScope.launch(Dispatchers.IO) {
             val ok = runCatching {
@@ -366,6 +383,9 @@ class MainActivity : ComponentActivity(), HomeActions {
                 }
             }
             val customReady = customOn && customImage != null
+            androidx.compose.runtime.LaunchedEffect(spec.glass, customOn, onboarding, settings.blurBackground) {
+                if (spec.glass && !customOn && !onboarding && settings.blurBackground) askWallpaperPermission()
+            }
             com.example.expressivelauncher.ui.components.CustomWallpaper.parallaxOn = settings.wallpaperParallax
             androidx.compose.runtime.LaunchedEffect(settings.wallpaperBlur) {
                 // Ползунок двигают — пересобираем картинку, когда он остановился

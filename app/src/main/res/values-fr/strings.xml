@@ -340,7 +340,7 @@
     <string name="theme_settings_of">Paramètres de %1$s</string>
     <string name="dynamic_colors">Couleurs dynamiques du fond</string>
     <string name="dynamic_colors_hint">Couleurs adaptées au fond (Android 12+)</string>
-    <string name="glass_no_blur_old_android">Le flou nécessite Android 12 ou ultérieur. Ici le verre est translucide sans flou</string>
+    <string name="glass_no_blur_old_android">Avant Android 13, le verre utilise une copie floutée fixe du fond. Les fonds animés ne sont pas floutés</string>
     <string name="glass_transparency">Transparence du verre</string>
     <string name="custom_wallpaper">Fond du lanceur</string>
     <string name="custom_wallpaper_hint">Le lanceur affiche l’image pour permettre la réfraction de Liquid Glass. Les fonds animés ne sont pas pris en charge</string>
