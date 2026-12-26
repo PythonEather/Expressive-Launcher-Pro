@@ -106,7 +106,7 @@ data class LockScreenOptions(
 )
 
 enum class GestureAction { NONE, NOTIFICATIONS, DRAWER, LOCK, SETTINGS, SEARCH, RECENTS, ASSISTANT }
-enum class ClockStyle { BIG, COMPACT, OFF }
+enum class ClockStyle { BIG, COMPACT, OFF, COOKIE }
 enum class ClockAlign { START, CENTER, END }
 enum class MotionStyle { EXPRESSIVE, STANDARD }
 enum class PageTransition { DEPTH, SLIDE, CUBE, FADE }
@@ -254,6 +254,7 @@ data class Settings(
     val dockCount: Int = 5,
     val showDock: Boolean = true,
     val dockBackground: Boolean = true,
+    val pixelLook: Boolean = true, // Pixel-style home and drawer: no dock panel, slim search pill
     val dockOpacity: Float = 0.82f,
     val dockRadius: Int = 36,
     val dockHeight: Int = 84,

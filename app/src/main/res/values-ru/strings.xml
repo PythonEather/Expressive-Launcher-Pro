@@ -748,4 +748,7 @@
     <string name="video_wallpaper_failed">Не удалось использовать это видео</string>
     <string name="drawer_blur_opacity">Непрозрачность списка приложений над размытием</string>
     <string name="menu_opacity">Непрозрачность меню приложений</string>
+    <string name="pixel_look">Макет Pixel</string>
+    <string name="pixel_look_hint">Без подложки дока, тонкий поиск и чистый список приложений</string>
+    <string name="clock_cookie">Печенька</string>
 </resources>

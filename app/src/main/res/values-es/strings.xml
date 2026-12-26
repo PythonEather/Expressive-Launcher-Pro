@@ -712,4 +712,7 @@
     <string name="video_wallpaper_failed">No se pudo usar este vídeo</string>
     <string name="drawer_blur_opacity">Opacidad del cajón sobre el desenfoque</string>
     <string name="menu_opacity">Opacidad de los menús de apps</string>
+    <string name="pixel_look">Diseño Pixel</string>
+    <string name="pixel_look_hint">Sin panel en el dock, búsqueda fina y cajón limpio</string>
+    <string name="clock_cookie">Galleta</string>
 </resources>

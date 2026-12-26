@@ -1303,6 +1303,7 @@ private fun HomeScreenPage(vm: LauncherViewModel, onSearchBar: () -> Unit) {
             listOf(
                 ClockStyle.BIG to stringResource(R.string.clock_big),
                 ClockStyle.COMPACT to stringResource(R.string.clock_compact),
+                ClockStyle.COOKIE to stringResource(R.string.clock_cookie),
                 ClockStyle.OFF to stringResource(R.string.clock_off),
             ),
             s.clockStyle,

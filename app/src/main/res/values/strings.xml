@@ -744,4 +744,7 @@
     <string name="video_wallpaper_failed">Could not use this video</string>
     <string name="drawer_blur_opacity">Drawer opacity over blur</string>
     <string name="menu_opacity">App menu opacity</string>
+    <string name="pixel_look">Pixel layout</string>
+    <string name="pixel_look_hint">No dock panel, a slim search pill and a clean app drawer</string>
+    <string name="clock_cookie">Cookie</string>
 </resources>

@@ -302,6 +302,11 @@ fun ThemeOptionsSection(vm: LauncherViewModel, spec: ThemeSpec) {
     fun upd(f: (Settings) -> Settings) = vm.updateSettings(f)
     SettingsSection(stringResource(R.string.theme_preferences)) {
         LauncherWallpaperItems(vm)
+        if (spec.accentChrome) {
+            ToggleItem(Icons.Rounded.Palette, stringResource(R.string.pixel_look), stringResource(R.string.pixel_look_hint), s.pixelLook) { v ->
+                upd { it.copy(pixelLook = v) }
+            }
+        }
         if (ThemeOption.BLUR_STRENGTH in spec.options) {
             SliderItem(Icons.Rounded.BlurOn, stringResource(R.string.blur_strength), s.blurStrength, 0.25f..2f, { "${(it * 100).roundToInt()}%" }, steps = 6) { v ->
                 upd { it.copy(blurStrength = v) }

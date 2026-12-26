@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta27
+
+- New Pixel layout, on by default: no panel behind the dock, a slim search pill, and a clean app drawer without the big search card. Turn it off in Themes.
+- New Cookie clock: a scalloped Material You analog clock with the date. Pick it in the home screen clock setting.
+- App names stay readable over a very see-through drawer.
+
 ## 1.0beta26
 
 - Blur now shows through the app drawer and app menus, and the screen behind an app menu is blurred.

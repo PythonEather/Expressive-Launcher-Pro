@@ -712,4 +712,7 @@
     <string name="video_wallpaper_failed">Dieses Video kann nicht verwendet werden</string>
     <string name="drawer_blur_opacity">Deckkraft der App-Übersicht über Unschärfe</string>
     <string name="menu_opacity">Deckkraft der App-Menüs</string>
+    <string name="pixel_look">Pixel-Layout</string>
+    <string name="pixel_look_hint">Kein Dock-Feld, schmale Suchleiste und aufgeräumte App-Übersicht</string>
+    <string name="clock_cookie">Keks</string>
 </resources>

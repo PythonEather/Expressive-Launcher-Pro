@@ -151,6 +151,7 @@ class SettingsStore(context: Context) {
             dockCount = prefs.getInt("dockCount", d.dockCount),
             showDock = prefs.getBoolean("showDock", d.showDock),
             dockBackground = prefs.getBoolean("dockBackground", d.dockBackground),
+            pixelLook = prefs.getBoolean("pixelLook", d.pixelLook),
             dockOpacity = prefs.getFloat("dockOpacity", d.dockOpacity),
             dockRadius = prefs.getInt("dockRadius", d.dockRadius),
             clockStyle = enumOf("clockStyle", d.clockStyle),
@@ -305,6 +306,7 @@ class SettingsStore(context: Context) {
             .putInt("dockCount", s.dockCount)
             .putBoolean("showDock", s.showDock)
             .putBoolean("dockBackground", s.dockBackground)
+            .putBoolean("pixelLook", s.pixelLook)
             .putFloat("dockOpacity", s.dockOpacity)
             .putInt("dockRadius", s.dockRadius)
             .putString("clockStyle", s.clockStyle.name)

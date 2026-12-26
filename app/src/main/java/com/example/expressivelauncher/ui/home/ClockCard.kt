@@ -2,6 +2,8 @@
 
 package com.example.expressivelauncher.ui.home
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.toShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
@@ -161,6 +163,11 @@ private fun ClockContent(style: ClockStyle, refreshKey: Int, ink: Color, glass: 
         else -> FontWeight.Medium
     }
 
+    if (style == ClockStyle.COOKIE) {
+        CookieClock(now, horizontal, modifier)
+        return
+    }
+
     BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
         val info: @Composable () -> Unit = {
             if (s.showDate || showBattery) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -217,6 +224,52 @@ private fun ClockContent(style: ClockStyle, refreshKey: Int, ink: Color, glass: 
                 )
                 info()
             }
+        }
+    }
+}
+
+/** The scalloped Material You analog clock. */
+@Composable
+private fun CookieClock(now: java.util.Date, align: Alignment.Horizontal, modifier: Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val scale = LocalSettings.current.clockScale
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val day = remember(now, locale) { SimpleDateFormat("EEE d", locale).format(now) }
+    val time = java.util.Calendar.getInstance().apply { this.time = now }
+    val minute = time.get(java.util.Calendar.MINUTE)
+    val hour = time.get(java.util.Calendar.HOUR)
+    val face = androidx.compose.material3.MaterialShapes.Cookie12Sided.toShape()
+    val where = when (align) {
+        Alignment.Start -> Alignment.CenterStart
+        Alignment.End -> Alignment.CenterEnd
+        else -> Alignment.Center
+    }
+    BoxWithConstraints(modifier.fillMaxSize().padding(4.dp), contentAlignment = where) {
+        val size = min(min(maxWidth, maxHeight) * scale, min(maxWidth, maxHeight))
+        Box(Modifier.size(size).clip(face).background(cs.primaryContainer)) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val radius = this.size.minDimension / 2f
+                fun hand(turn: Float, length: Float, width: Float, color: Color) {
+                    val angle = (turn * 2.0 * Math.PI - Math.PI / 2.0)
+                    val end = Offset(
+                        center.x + (kotlin.math.cos(angle) * radius * length).toFloat(),
+                        center.y + (kotlin.math.sin(angle) * radius * length).toFloat(),
+                    )
+                    drawLine(color, center, end, strokeWidth = radius * width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                hand((hour + minute / 60f) / 12f, 0.42f, 0.15f, cs.primary)
+                hand(minute / 60f, 0.66f, 0.09f, cs.tertiary)
+                drawCircle(cs.primaryContainer, radius * 0.035f, center)
+            }
+            Text(
+                day,
+                style = MaterialTheme.typography.labelMedium,
+                color = cs.onPrimaryContainer,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .padding(top = size * 0.2f, end = size * 0.08f)
+                    .graphicsLayer { rotationZ = 38f },
+            )
         }
     }
 }

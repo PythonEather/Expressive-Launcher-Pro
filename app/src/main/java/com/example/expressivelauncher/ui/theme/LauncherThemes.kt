@@ -85,6 +85,7 @@ data class ThemeSpec(
                 cornerScale = s.cornerScale.coerceAtLeast(1.15f),
                 // Frosted glass lets the blurred wallpaper show through the app drawer
                 drawerOpacity = if (s.blurEverywhere && s.blurBackground) s.drawerOpacity.coerceAtMost(0.72f) else s.drawerOpacity,
+                dockBackground = s.dockBackground && !s.pixelLook,
             )
             LauncherStyle.LITE -> s.copy(
                 iconShape = s.liteIconShape,

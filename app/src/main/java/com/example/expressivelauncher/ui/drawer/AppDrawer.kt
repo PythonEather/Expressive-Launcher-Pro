@@ -354,6 +354,10 @@ fun AppDrawer(
         androidx.compose.animation.core.tween(180),
         label = "drawerMenuBlur",
     )
+    // Over a very see-through sheet the wallpaper decides what is readable, not the sheet color
+    val labelInk = if (blurredBehind && settings.drawerBlurOpacity < 0.6f) {
+        if (com.example.expressivelauncher.ui.LocalWallpaperLight.current) Color(0xFF1B1B1F) else Color.White
+    } else null
     val results = remember(query, shownApps) { SearchLogic.searchApps(shownApps, query) }
     LaunchedEffect(Unit) { com.example.expressivelauncher.data.RecentApps.load(context) }
     val recentKeys = com.example.expressivelauncher.data.RecentApps.keys
@@ -388,7 +392,7 @@ fun AppDrawer(
             .then(releaseGuard)
             .nestedScroll(connection),
     ) {
-        CompositionLocalProvider(LocalContentColor provides onDrawer, LocalPicked provides picked, LocalDrawerLabel provides if (accent) onDrawer else Color.Unspecified) {
+        CompositionLocalProvider(LocalContentColor provides onDrawer, LocalPicked provides picked, LocalDrawerLabel provides (labelInk ?: if (accent) onDrawer else Color.Unspecified)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -426,13 +430,19 @@ fun AppDrawer(
                 if (hasWork) AnimatedVisibility(query.isBlank()) { ProfileTabs(workTab) { workTab = it } }
             }
             if (settings.searchPosition == SearchPosition.TOP) {
-                if (accent) {
+                if (accent && !settings.pixelLook) {
                     AccentSearchBlock(
                         top = true, query, { query = it }, focus, overflow, { overflow = it }, vm, actions, onGo,
                         suggestions, launchApp, holdApp,
                     )
                     profileTabs()
-                } else SearchField(query, { query = it }, focus, overflow, { overflow = it }, vm, actions, onGo = onGo)
+                } else {
+                    SearchField(query, { query = it }, focus, overflow, { overflow = it }, vm, actions, onGo = onGo)
+                    if (accent) {
+                        profileTabs()
+                        PlainSuggestions(query, suggestions, launchApp, holdApp)
+                    }
+                }
             }
             val topSearch = settings.searchPosition == SearchPosition.TOP
             val navInset = if (topSearch) WindowInsets.navigationBars.exclude(WindowInsets.ime)
@@ -455,7 +465,15 @@ fun AppDrawer(
                 }
             }
             if (settings.searchPosition == SearchPosition.BOTTOM) {
-                if (accent) {
+                if (accent && settings.pixelLook) {
+                    profileTabs()
+                    PlainSuggestions(query, suggestions, launchApp, holdApp)
+                    SearchField(
+                        query, { query = it }, focus, overflow, { overflow = it }, vm, actions,
+                        modifier = Modifier.imePadding().windowInsetsPadding(WindowInsets.navigationBars),
+                        onGo = onGo,
+                    )
+                } else if (accent) {
                     profileTabs()
                     AccentSearchBlock(
                         top = false, query, { query = it }, focus, overflow, { overflow = it }, vm, actions, onGo,
@@ -544,6 +562,22 @@ private fun AccentSearchBlock(
         }
         if (top) { field(); row() } else { row(); field() }
     }
+    }
+}
+
+/** Suggested apps as a bare row, the Pixel way: no card around them. */
+@Composable
+private fun PlainSuggestions(
+    query: String,
+    suggestions: List<AppInfo>,
+    onLaunch: (AppInfo, Rect?) -> Unit,
+    onMenu: (AppInfo, Rect) -> Unit,
+) {
+    if (query.isNotBlank() || suggestions.isEmpty()) return
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (app in suggestions) key(app.key) {
+            SuggestedApp(app, onLaunch, onMenu, Modifier.weight(1f))
+        }
     }
 }
 

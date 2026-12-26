@@ -712,4 +712,7 @@
     <string name="video_wallpaper_failed">Impossible d’utiliser cette vidéo</string>
     <string name="drawer_blur_opacity">Opacité du tiroir sur le flou</string>
     <string name="menu_opacity">Opacité des menus d’applis</string>
+    <string name="pixel_look">Disposition Pixel</string>
+    <string name="pixel_look_hint">Sans panneau de dock, barre de recherche fine et tiroir épuré</string>
+    <string name="clock_cookie">Cookie</string>
 </resources>

@@ -174,8 +174,10 @@ fun PixelSearchBar(
     // Expressive: строка — светлый фиксированный тон акцента, текст и группа кнопок — тёмный тон
     val accent = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current.accentChrome
     val ac = accentColors()
-    val container = if (accent) ac.field else cs.surfaceContainerHigh
-    val onContainer = if (accent) ac.onField else cs.onSurface
+    // Pixel layout: a neutral slim pill with just the engine mark and the buttons
+    val pixel = accent && s.pixelLook
+    val container = if (pixel) cs.surfaceBright else if (accent) ac.field else cs.surfaceContainerHigh
+    val onContainer = if (pixel) cs.onSurface else if (accent) ac.onField else cs.onSurface
     // В Liquid Glass — стеклянная «таблетка» внутри стеклянного дока: обои второй раз не подкладываются,
     // тени нет (её обрезал край дока, и низ строки выглядел неровным)
     com.example.expressivelauncher.ui.components.ThemedSurface(
@@ -187,7 +189,7 @@ fun PixelSearchBar(
         frosted = false,
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(if (pixel) 52.dp else 56.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .combinedClickable(
@@ -214,7 +216,8 @@ fun PixelSearchBar(
             val themed = if (accent) themedGlyphs(container) else null
             if (s.searchGoogle) EngineMark(engine, Modifier.size(26.dp), themed)
             else Icon(Icons.Rounded.Search, null, Modifier.size(24.dp))
-            Text(
+            if (pixel && s.searchGoogle) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            else Text(
                 if (!s.searchGoogle) stringResource(R.string.search_hint)
                 else if (engine.name == "Google") stringResource(R.string.sb_hint_google)
                 else stringResource(R.string.sb_hint_engine, engine.name),
