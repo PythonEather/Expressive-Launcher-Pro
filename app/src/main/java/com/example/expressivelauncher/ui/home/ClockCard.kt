@@ -95,7 +95,7 @@ internal fun rememberTime(refreshKey: Int): Pair<Date, Boolean> {
 }
 
 @Composable
-private fun rememberBattery(): State<Pair<Int, Boolean>> {
+internal fun rememberBattery(): State<Pair<Int, Boolean>> {
     val context = LocalContext.current
     val state = remember { mutableStateOf(0 to false) }
     DisposableEffect(context) {
@@ -230,7 +230,7 @@ private fun ClockContent(style: ClockStyle, refreshKey: Int, ink: Color, glass: 
 
 /** The scalloped Material You analog clock. */
 @Composable
-private fun CookieClock(now: java.util.Date, align: Alignment.Horizontal, modifier: Modifier) {
+internal fun CookieClock(now: java.util.Date, align: Alignment.Horizontal, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     val scale = LocalSettings.current.clockScale
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]

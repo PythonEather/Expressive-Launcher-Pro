@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta29
+
+- New Pixel-style widgets: Cookie clock, Weather, At a Glance and Battery. Add them from the widget list.
+- Tap the weather widget to choose your city. Weather data by Open-Meteo.com.
+
 ## 1.0beta28
 
 - Updated to the newest Material 3 Expressive preview.

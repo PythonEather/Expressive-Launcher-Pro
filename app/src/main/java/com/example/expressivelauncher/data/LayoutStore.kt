@@ -62,7 +62,7 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
 
     /** Разбирает файл раскладки. Идентификаторы виджетов привязаны к устройству, поэтому их не переносим. */
     fun parseImport(json: String): List<HomeItem>? = runCatching {
-        decode(json).filter { it.type != ItemType.WIDGET }
+        decode(json).filter { it.type != ItemType.WIDGET || it.provider.startsWith("pixel:") }
     }.getOrNull()
 
     fun exportObject(): JSONObject = JSONObject(encode(_items.value))

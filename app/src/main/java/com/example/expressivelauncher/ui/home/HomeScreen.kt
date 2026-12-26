@@ -828,7 +828,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         if (outcome == 2) {
                             // Вертикальный свайп обрабатываем сами; горизонтальный отдаём пейджеру
                             val vertical = abs(moved.y) > abs(moved.x) * 1.3f &&
-                                !onControl && target?.type != ItemType.WIDGET && !pagerState.isScrollInProgress &&
+                                !onControl && (target?.type != ItemType.WIDGET || target.provider.startsWith("pixel:")) && !pagerState.isScrollInProgress &&
                                 portal.phase != LaunchPhase.Opening
                             if (!vertical || liveHeight <= 1f) return@awaitEachGesture
                             val up = moved.y < 0
@@ -1564,6 +1564,10 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             WidgetPicker(
                 vm = vm,
                 onDismiss = { showWidgets = false },
+                onPickPixel = { kind, w, h ->
+                    showWidgets = false
+                    vm.addPixelWidget(kind, w, h, pagerState.currentPage)
+                },
                 onPick = { info ->
                     showWidgets = false
                     val cellWDp = with(density) { (geometry.cellW).toDp().value }.coerceAtLeast(40f)
@@ -1771,7 +1775,8 @@ private fun HomeCell(
                 tileWidth = boxW, tileHeight = boxH,
                 concealed = { key -> portal.concealsFolderApp(item.id, key) },
             )
-            ItemType.WIDGET -> HomeWidget(item, vm.widgets, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
+            ItemType.WIDGET -> if (item.provider.startsWith("pixel:")) PixelWidget(item.provider, wakeCount, Modifier.fillMaxSize().padding(4.dp))
+                else HomeWidget(item, vm.widgets, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
             ItemType.CLOCK -> ClockCard(settings.clockStyle, wakeCount)
         }
         if (editMode && item.type != ItemType.CLOCK) {

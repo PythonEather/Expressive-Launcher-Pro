@@ -304,7 +304,12 @@ private class WidgetGroup(
  * 2) При выборе приложения — экран с каруселью предпросмотра виджетов, точками страниц и синей капсулой «⊕ Добавить виджет».
  */
 @Composable
-fun WidgetPicker(vm: LauncherViewModel, onDismiss: () -> Unit, onPick: (AppWidgetProviderInfo) -> Unit) {
+fun WidgetPicker(
+    vm: LauncherViewModel,
+    onDismiss: () -> Unit,
+    onPickPixel: (String, Int, Int) -> Unit,
+    onPick: (AppWidgetProviderInfo) -> Unit,
+) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     val cs = MaterialTheme.colorScheme
@@ -457,6 +462,7 @@ fun WidgetPicker(vm: LauncherViewModel, onDismiss: () -> Unit, onPick: (AppWidge
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(if (glass) 0.dp else 2.dp),
                             ) {
+                                if (query.isBlank()) item { PixelWidgetChooser(onPickPixel) }
                                 itemsIndexed(filtered, key = { _, g -> g.pkg }) { index, g ->
                                     if (glass) {
                                         Row(

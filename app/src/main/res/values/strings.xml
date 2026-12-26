@@ -747,4 +747,9 @@
     <string name="pixel_look">Pixel layout</string>
     <string name="pixel_look_hint">No dock panel, a slim search pill and a clean app drawer</string>
     <string name="clock_cookie">Cookie</string>
+    <string name="pw_weather">Weather</string>
+    <string name="pw_glance">At a Glance</string>
+    <string name="pw_battery">Battery</string>
+    <string name="pw_city">City</string>
+    <string name="pw_set_city">Set city</string>
 </resources>

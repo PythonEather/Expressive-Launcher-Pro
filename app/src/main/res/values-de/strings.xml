@@ -715,4 +715,9 @@
     <string name="pixel_look">Pixel-Layout</string>
     <string name="pixel_look_hint">Kein Dock-Feld, schmale Suchleiste und aufgeräumte App-Übersicht</string>
     <string name="clock_cookie">Keks</string>
+    <string name="pw_weather">Wetter</string>
+    <string name="pw_glance">Auf einen Blick</string>
+    <string name="pw_battery">Akku</string>
+    <string name="pw_city">Stadt</string>
+    <string name="pw_set_city">Stadt wählen</string>
 </resources>

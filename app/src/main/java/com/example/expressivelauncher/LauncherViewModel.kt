@@ -483,6 +483,16 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun addPixelWidget(kind: String, w: Int, h: Int, page: Int) {
+        val s = settings.value
+        layout.update { list ->
+            val cw = w.coerceIn(1, s.columns)
+            val ch = h.coerceIn(1, s.rows)
+            val (p, x, y) = GridLogic.findFree(list, s.columns, s.rows, cw, ch, startPage = page)
+            list + HomeItem(newId(), ItemType.WIDGET, p, x, y, cw, ch, provider = kind)
+        }
+    }
+
     fun resizeWidget(id: String, dw: Int, dh: Int) {
         val s = settings.value
         if (s.lockLayout) return
