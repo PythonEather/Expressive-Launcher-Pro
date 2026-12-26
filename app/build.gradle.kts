@@ -18,13 +18,13 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.example.expressivelauncher"
+        applicationId = "com.pythoneather.expressivelauncher"
         minSdk = 27
         targetSdk = 36
         // versionCode обязательно расти: иначе часть установщиков не ставит APK поверх уже
         // установленной версии и пишет «Приложение не установлено»
         versionCode = 15
-        versionName = "1.6"
+        versionName = "1.0beta1"
 
         buildConfigField("String", "AI_WORKER_URL", "\"$aiWorkerUrl\"")
 
@@ -39,6 +39,20 @@ android {
             enableV2Signing = true
             enableV3Signing = true
         }
+        // The private release key: CI writes RELEASE_* into local.properties from GitHub secrets. It is never in the repo.
+        val store = localProps.getProperty("RELEASE_STORE_FILE")
+        if (store != null) {
+            create("release") {
+                storeFile = file(store)
+                storeType = "pkcs12"
+                storePassword = localProps.getProperty("RELEASE_STORE_PASSWORD")
+                keyAlias = localProps.getProperty("RELEASE_KEY_ALIAS")
+                keyPassword = localProps.getProperty("RELEASE_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
     buildTypes {
         release {
@@ -51,7 +65,7 @@ android {
                 "proguard-rules.pro"
             )
             // Подпись отладочным ключом: оптимизированную сборку ставится поверх релизов с тем же ключом без удаления данных
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         // Отладочная сборка ставится рядом с обычной как отдельное приложение (как у Expressive Keyboard)
         debug {
