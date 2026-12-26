@@ -26,7 +26,9 @@ class HomeGeometry {
     var settings: Settings = Settings()
     var grid: Rect = Rect.Zero
     var dock: Rect = Rect.Zero
-    var page: Int = 0
+    // Asked at the moment of use, so composition never has to read the pager's page for it.
+    var pageSource: () -> Int = { 0 }
+    val page: Int get() = pageSource()
     val controls = HashMap<String, Rect>()
     var zones: List<Pair<DragAction, Rect>> = emptyList()
     /** Высота содержимого ячейки (значок и подпись) по факту измерения: подпись может занимать две строки. */

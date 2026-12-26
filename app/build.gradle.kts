@@ -29,8 +29,8 @@ android {
         targetSdk = 36
         // versionCode обязательно расти: иначе часть установщиков не ставит APK поверх уже
         // установленной версии и пишет «Приложение не установлено»
-        versionCode = 28
-        versionName = "1.0beta14"
+        versionCode = 29
+        versionName = "1.0beta15"
 
         buildConfigField("String", "AI_WORKER_URL", "\"$aiWorkerUrl\"")
 

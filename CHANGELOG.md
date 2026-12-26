@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta15
+
+- Home: crossing to another page no longer redraws the whole home screen mid-swipe.
+- Home: page swipes no longer force both pages into full-screen offscreen layers.
+- App drawer: closing it only scrolls back to the top if you had scrolled down.
+
 ## 1.0beta14
 
 - Settings: the home screen is no longer drawn underneath once Settings is open.

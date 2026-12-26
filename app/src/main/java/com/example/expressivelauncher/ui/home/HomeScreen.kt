@@ -589,7 +589,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         val zoneW = with(density) { maxWidth.toPx() } / 3f
         geometry.items = items
         geometry.settings = settings
-        geometry.page = pagerState.currentPage
+        geometry.pageSource = { pagerState.currentPage }
         // Список зон не пересоздаётся на каждую композицию: он меняется только с размером экрана или вырезом
         geometry.zones = remember(maxWidth, zoneW, topInsetPx) {
             DRAG_ACTIONS.mapIndexed { i, a ->
@@ -955,12 +955,11 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         }
                         Box(
                             Modifier.fillMaxSize().graphicsLayer {
-                                // Во время листания RenderThread сдвигает готовый слой с тенями, масками и текстом.
+                                // No forced offscreen layer: each transition keeps the compositing it sets itself.
                                 val offset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
                                 val amount = abs(offset).coerceIn(0f, 1f)
                                 if (amount == 0f) return@graphicsLayer
                                 applyPageTransition(transition, offset.coerceIn(-1f, 1f), amount)
-                                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                             },
                         ) {
                             for (item in byPage[page].orEmpty()) {
@@ -993,7 +992,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 if (showIndicatorDots) {
                     Box(Modifier.fillMaxWidth().launchRecede(portal, scaleBy = 0f)) {
                         PageIndicator(
-                            current = pagerState.currentPage,
+                            current = { pagerState.currentPage },
                             count = pageCount,
                             showDots = showIndicatorDots,
                     trailing = null,
@@ -1014,7 +1013,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         editMode = editingLayout,
                         jiggleAngle = { jiggleAngle?.value ?: 0f },
                         showDotsInPill = themeSpec.glass && settings.showPageIndicator && (pagingActive || editMode) && pageCount > 1,
-                        currentPage = pagerState.currentPage,
+                        currentPage = { pagerState.currentPage },
                         pageCount = pageCount,
                         onSearch = { openDrawer(search = true) },
                         onLongSearch = {
@@ -1189,8 +1188,12 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 onDispose { homeBackdrop.detach() }
             }
         }
-        LaunchedEffect(editMode, canRefractHome, pagerState.currentPage, items, drag.active) {
-            if (editMode && canRefractHome && !drag.active) runCatching { homeBackdrop.captureFresh() }
+        LaunchedEffect(editMode, canRefractHome, items, drag.active) {
+            if (editMode && canRefractHome && !drag.active) {
+                snapshotFlow { pagerState.currentPage }.collectLatest {
+                    runCatching { homeBackdrop.captureFresh() }
+                }
+            }
         }
         CompositionLocalProvider(LocalBackdrop provides homeBackdrop) {
             AnimatedVisibility(
@@ -1980,7 +1983,7 @@ private fun BottomDeck(
     editMode: Boolean,
     jiggleAngle: () -> Float,
     showDotsInPill: Boolean,
-    currentPage: Int,
+    currentPage: () -> Int,
     pageCount: Int,
     onSearch: () -> Unit,
     onLongSearch: () -> Unit,
@@ -2171,7 +2174,7 @@ private fun BottomDeck(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 repeat(pageCount) { i ->
-                                    val sel = i == currentPage
+                                    val sel = i == currentPage()
                                     Box(
                                         Modifier
                                             .size(if (sel) 7.dp else 6.dp)
@@ -2251,7 +2254,7 @@ private fun BottomDeck(
 
 @Composable
 private fun PageIndicator(
-    current: Int,
+    current: () -> Int,
     count: Int,
     showDots: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
@@ -2267,7 +2270,7 @@ private fun PageIndicator(
     val accentOn = com.example.expressivelauncher.ui.theme.accentInk(lightWall)
     val dots: @Composable () -> Unit = {
         repeat(count) { i ->
-            val selected = i == current
+            val selected = i == current()
             val w by animateFloatAsState(
                 if (selected) 24f else 8f,
                 MaterialTheme.motionScheme.defaultSpatialSpec(), label = "dot",

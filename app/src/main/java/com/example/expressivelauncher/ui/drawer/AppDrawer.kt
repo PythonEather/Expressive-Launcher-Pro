@@ -847,7 +847,9 @@ private fun AppsContent(apps: List<AppInfo>, drawer: DrawerState, onLaunch: (App
         }
     }
     LaunchedEffect(state) {
-        snapshotFlow { drawer.progress <= 0.001f }.distinctUntilChanged().collect { closed -> if (closed) state.scrollToItem(0) }
+        snapshotFlow { drawer.progress <= 0.001f }.distinctUntilChanged().collect { closed ->
+            if (closed && (state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0)) state.scrollToItem(0)
+        }
     }
     var active by remember { mutableStateOf<Char?>(null) }
     var bubble by remember { mutableStateOf(' ') }
