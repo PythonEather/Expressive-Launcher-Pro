@@ -255,9 +255,10 @@
     <string name="blur_strength">Intensidad del desenfoque</string>
     <string name="blur_wallpaper_access">Desenfocar también el fondo</string>
     <string name="blur_wallpaper_access_hint">Android requiere acceso a todos los archivos para leer el fondo. Sin él solo se desenfocan iconos y listas.</string>
+    <string name="blur_wallpaper_access_hint_old">Android solo entrega el fondo con el permiso de almacenamiento. Toca y permite Almacenamiento.</string>
     <string name="blur_status_full">Se desenfocan el inicio y el fondo.</string>
     <string name="blur_status_app_only">Android ha desactivado el desenfoque del fondo por ahorro de batería o límites del dispositivo. Se mantienen los efectos en iconos y widgets.</string>
-    <string name="blur_status_old">Requiere Android 12 o posterior.</string>
+    <string name="blur_status_old">Android 8 a 12 desenfoca una imagen fija detrás de menús, carpetas y paneles. Los fondos animados no se pueden desenfocar.</string>
     <string name="performance">Rendimiento</string>
     <string name="lite_power_save">Simplificar al ahorrar batería</string>
     <string name="lite_power_save_hint">Desactiva el desenfoque, la ola y las transiciones 3D y acorta las animaciones</string>

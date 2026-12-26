@@ -921,10 +921,10 @@ private fun MotionPage(
             ToggleItem(Icons.Rounded.BlurOn, stringResource(R.string.blur_everywhere), stringResource(R.string.blur_everywhere_hint), s.blurEverywhere) { v -> upd { it.copy(blurEverywhere = v) } }
         }
         // Картинку обоев Android отдаёт только с доступом ко всем файлам: без него док и панели размывают лишь значки
-        if (Build.VERSION.SDK_INT >= 31 && !com.example.expressivelauncher.ui.components.WallpaperGlass.access.value) {
+        if (Build.VERSION.SDK_INT >= 27 && !com.example.expressivelauncher.ui.components.WallpaperGlass.access.value) {
             val context = androidx.compose.ui.platform.LocalContext.current
             ActionItem(
-                Icons.Rounded.Wallpaper, stringResource(R.string.blur_wallpaper_access), stringResource(R.string.blur_wallpaper_access_hint),
+                Icons.Rounded.Wallpaper, stringResource(R.string.blur_wallpaper_access), stringResource(if (Build.VERSION.SDK_INT < 30) R.string.blur_wallpaper_access_hint_old else R.string.blur_wallpaper_access_hint),
                 onClick = { com.example.expressivelauncher.ui.components.WallpaperGlass.requestAccess(context) },
             )
         }
@@ -934,7 +934,7 @@ private fun MotionPage(
                     Icons.Rounded.Info,
                     stringResource(
                         when {
-                            Build.VERSION.SDK_INT < 31 -> R.string.blur_status_old
+                            Build.VERSION.SDK_INT < 33 -> R.string.blur_status_old
                             actions.crossWindowBlur -> R.string.blur_status_full
                             else -> R.string.blur_status_app_only
                         }

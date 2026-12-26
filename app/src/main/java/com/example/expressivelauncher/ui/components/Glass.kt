@@ -79,13 +79,19 @@ object WallpaperGlass {
     }
 
     /** Без доступа ко всем файлам система не отдаёт картинку обоев. */
-    fun hasAccess(): Boolean = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
+    fun hasAccess(context: Context): Boolean = when {
+        Build.VERSION.SDK_INT >= 30 -> Environment.isExternalStorageManager()
+        // Android 8.1-10 need the storage permission, 8.0 needs nothing
+        Build.VERSION.SDK_INT >= 27 -> context.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        else -> true
+    }
 
     /** Есть ли доступ сейчас; обновляется при возвращении в лаунчер, например из экрана разрешений. */
-    val access = mutableStateOf(hasAccess())
+    val access = mutableStateOf(true)
 
-    fun refreshAccess() {
-        val now = hasAccess()
+    fun refreshAccess(context: Context) {
+        val now = hasAccess(context)
         if (now != access.value) {
             access.value = now
             invalidate()
@@ -94,7 +100,14 @@ object WallpaperGlass {
 
     /** Экран системных настроек, где лаунчеру выдают доступ ко всем файлам. */
     fun requestAccess(context: Context) {
-        if (Build.VERSION.SDK_INT < 30) return
+        if (Build.VERSION.SDK_INT < 30) {
+            val details = android.content.Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + context.packageName),
+            )
+            runCatching { context.startActivity(details) }
+            return
+        }
         val specific = android.content.Intent(
             android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
             android.net.Uri.parse("package:" + context.packageName),
@@ -110,7 +123,7 @@ object WallpaperGlass {
     val baseColor = mutableStateOf<Color?>(null)
 
     suspend fun load(context: Context, size: IntSize) {
-        if (image.value != null || loading || size.width < 2 || size.height < 2 || !hasAccess()) return
+        if (image.value != null || loading || size.width < 2 || size.height < 2 || !hasAccess(context)) return
         loading = true
         try {
             // Под размытием детали не видны, а обои рисуются под каждой стеклянной панелью на каждом кадре:
@@ -217,7 +230,7 @@ class Backdrop internal constructor(internal val layer: GraphicsLayer) {
 }
 
 /** GPU shader blur; the CPU blur below is the fallback. Both give a picture 1/5 of the size. */
-private suspend fun softBlur(src: ImageBitmap): ImageBitmap? =
+internal suspend fun softBlur(src: ImageBitmap): ImageBitmap? =
     GpuBlur.blur(src.asAndroidBitmap(), 5)?.asImageBitmap()
         ?: withContext(Dispatchers.Default) { fastBlurSnapshot(src) }
 

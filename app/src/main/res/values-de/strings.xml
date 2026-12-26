@@ -255,9 +255,10 @@
     <string name="blur_strength">Unschärfestärke</string>
     <string name="blur_wallpaper_access">Auch Hintergrundbild weichzeichnen</string>
     <string name="blur_wallpaper_access_hint">Android gibt das Hintergrundbild nur mit Zugriff auf alle Dateien frei. Sonst werden nur Symbole und Listen weichgezeichnet.</string>
+    <string name="blur_wallpaper_access_hint_old">Android gibt das Hintergrundbild nur mit der Speicherberechtigung frei. Tippen und „Speicher“ erlauben.</string>
     <string name="blur_status_full">Startbildschirm und Hintergrundbild werden weichgezeichnet.</string>
     <string name="blur_status_app_only">Android hat die Hintergrundunschärfe wegen Energiesparen oder Gerätelimits deaktiviert. Symbole und Widgets bleiben weichgezeichnet.</string>
-    <string name="blur_status_old">Unschärfe erfordert Android 12 oder höher.</string>
+    <string name="blur_status_old">Android 8 bis 12 zeigt hinter Menüs, Ordnern und Bereichen ein unscharfes Standbild. Live-Hintergründe lassen sich nicht weichzeichnen.</string>
     <string name="performance">Leistung</string>
     <string name="lite_power_save">Im Energiesparmodus vereinfachen</string>
     <string name="lite_power_save_hint">Deaktiviert Unschärfe, Symbolwelle und 3D-Übergänge und verkürzt Animationen</string>

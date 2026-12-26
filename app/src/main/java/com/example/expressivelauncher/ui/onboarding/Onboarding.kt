@@ -2,6 +2,10 @@
 
 package com.example.expressivelauncher.ui.onboarding
 
+import com.example.expressivelauncher.ui.home.drawBlurredWallpaper
+import com.example.expressivelauncher.ui.components.WallpaperBlur
+import com.example.expressivelauncher.ui.LocalSettings
+import androidx.compose.ui.draw.drawBehind
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -189,7 +193,16 @@ private fun OnboardingScreen(vm: LauncherViewModel, actions: HomeActions, onFini
     BackHandler { if (pager.currentPage > 0) goTo(pager.currentPage - 1) }
 
     val glassBg = spec.glass
+    // Before Android 12 the window cannot blur behind itself: draw the blurred wallpaper picture
+    val wallSettings = LocalSettings.current
+    val wallScreen = LocalWindowInfo.current.containerSize
+    val wallContext = LocalContext.current
+    LaunchedEffect(glassBg, wallScreen, wallSettings.blurStrength, WallpaperGlass.key) {
+        if (glassBg && Build.VERSION.SDK_INT < 31) WallpaperBlur.ensure(wallContext, wallScreen, wallSettings.blurStrength)
+    }
+    val stillWall = glassBg && Build.VERSION.SDK_INT < 31 && wallSettings.blurBackground && WallpaperBlur.clear != null
     val bg = when {
+        stillWall -> cs.surface.copy(alpha = 0.34f)
         // Стекло: окно размывает обои под онбордингом (стол скрыт), поверх — лёгкая тонировка
         glassBg && Build.VERSION.SDK_INT >= 31 -> cs.surface.copy(alpha = 0.34f)
         glassBg -> cs.surface.copy(alpha = 0.86f)
@@ -199,6 +212,7 @@ private fun OnboardingScreen(vm: LauncherViewModel, actions: HomeActions, onFini
     Box(
         Modifier
             .fillMaxSize()
+            .then(if (stillWall) Modifier.drawBehind { drawBlurredWallpaper(1f, 0f) } else Modifier)
             .background(bg)
             // Касания не проходят на рабочий стол под онбордингом
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } },

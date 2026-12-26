@@ -146,7 +146,7 @@ object WallpaperBlur {
         val custom = if (CustomWallpaper.active) {
             CustomWallpaper.decode(CustomWallpaper.file(context), screen)?.let { android.graphics.drawable.BitmapDrawable(context.resources, it) }
         } else null
-        val drawable = custom ?: if (WallpaperGlass.hasAccess() && wm.wallpaperInfo == null) {
+        val drawable = custom ?: if (WallpaperGlass.hasAccess(context) && wm.wallpaperInfo == null) {
             runCatching { wm.drawable }.getOrNull()
         } else null
         val sw: Int
@@ -496,7 +496,9 @@ fun Modifier.liquidGlass(
     // открытии панели и дальше рисуется как обычная картинка. Раньше каждая панель на каждом кадре заново
     // рисовала весь стол в свой слой и пропускала через эффект — медиана кадра в меню доходила до 15 мс
     // Без растра обоев прозрачный снимок оставлял за преломлёнными значками их исходные копии.
-    val homeBackdrop = if (!spec.lite && !overlay && (liquid && realWallpaper || (!glass && !overBlur))) LocalBackdrop.current else null
+    // Before Android 13 a frosted glass panel over the desktop is cut from a still blurred picture of it
+    val stillPanel = glass && frosted && !overBlur && Build.VERSION.SDK_INT < 33 && settings.blurBackground
+    val homeBackdrop = if (!spec.lite && !overlay && (liquid && realWallpaper || (!glass && !overBlur) || stillPanel)) LocalBackdrop.current else null
     if (homeBackdrop != null) {
         androidx.compose.runtime.DisposableEffect(homeBackdrop) {
             homeBackdrop.attach()

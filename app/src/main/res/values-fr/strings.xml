@@ -255,9 +255,10 @@
     <string name="blur_strength">Intensité du flou</string>
     <string name="blur_wallpaper_access">Flouter aussi le fond d’écran</string>
     <string name="blur_wallpaper_access_hint">Android impose l’accès à tous les fichiers pour lire le fond. Sinon, seuls les icônes et les listes sont floutés.</string>
+    <string name="blur_wallpaper_access_hint_old">Android ne fournit le fond d’écran qu’avec l’autorisation de stockage. Touchez, puis autorisez le stockage.</string>
     <string name="blur_status_full">L’accueil et le fond sont floutés.</string>
     <string name="blur_status_app_only">Android désactive le flou du fond pour économiser la batterie ou en raison des limites de l’appareil. Les icônes et widgets restent floutés.</string>
-    <string name="blur_status_old">Le flou nécessite Android 12 ou ultérieur.</string>
+    <string name="blur_status_old">Android 8 à 12 floute une image fixe derrière les menus, dossiers et panneaux. Les fonds animés ne peuvent pas être floutés.</string>
     <string name="performance">Performances</string>
     <string name="lite_power_save">Simplifier en mode économie</string>
     <string name="lite_power_save_hint">Désactive le flou, la vague et les transitions 3D et raccourcit les animations</string>

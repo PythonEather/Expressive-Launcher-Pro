@@ -383,8 +383,8 @@ class MainActivity : ComponentActivity(), HomeActions {
                 }
             }
             val customReady = customOn && customImage != null
-            androidx.compose.runtime.LaunchedEffect(spec.glass, customOn, onboarding, settings.blurBackground) {
-                if (spec.glass && !customOn && !onboarding && settings.blurBackground) askWallpaperPermission()
+            androidx.compose.runtime.LaunchedEffect(spec.lite, customOn, onboarding, settings.blurBackground) {
+                if (!spec.lite && !customOn && !onboarding && settings.blurBackground) askWallpaperPermission()
             }
             com.example.expressivelauncher.ui.components.CustomWallpaper.parallaxOn = settings.wallpaperParallax
             androidx.compose.runtime.LaunchedEffect(settings.wallpaperBlur) {
@@ -558,7 +558,7 @@ class MainActivity : ComponentActivity(), HomeActions {
         }
         syncSystemColors()
         // Доступ к обоям и слушателю уведомлений мог обновиться или отвязаться после переустановки
-        WallpaperGlass.refreshAccess()
+        WallpaperGlass.refreshAccess(this)
         com.example.expressivelauncher.data.BadgeListenerService.ensureBound(this)
         animatorsOn = android.animation.ValueAnimator.areAnimatorsEnabled()
         requestMaxRefreshRate()

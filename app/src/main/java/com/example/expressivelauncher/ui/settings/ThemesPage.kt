@@ -306,7 +306,7 @@ fun ThemeOptionsSection(vm: LauncherViewModel, spec: ThemeSpec) {
             SliderItem(Icons.Rounded.BlurOn, stringResource(R.string.blur_strength), s.blurStrength, 0.25f..2f, { "${(it * 100).roundToInt()}%" }, steps = 6) { v ->
                 upd { it.copy(blurStrength = v) }
             }
-            if (Build.VERSION.SDK_INT < 31) InfoItem(stringResource(R.string.glass_no_blur_old_android))
+            if (Build.VERSION.SDK_INT < 33) InfoItem(stringResource(R.string.glass_no_blur_old_android))
         }
         if (ThemeOption.GLASS_OPACITY in spec.options) {
             SliderItem(

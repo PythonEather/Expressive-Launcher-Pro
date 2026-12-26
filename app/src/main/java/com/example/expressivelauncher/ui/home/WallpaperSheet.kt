@@ -2,6 +2,8 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.softBlur
+import android.os.Build
 import android.app.WallpaperManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -264,14 +266,19 @@ fun AnimatedVisibilityScope.WallpaperSheet(vm: LauncherViewModel, onDismiss: () 
                         else Modifier.border(1.dp, cs.outlineVariant.copy(alpha = 0.6f), cardShape)
                     ),
             ) {
+                // Compose blur does nothing before Android 12: the preview gets a picture blurred once
+                val stillPreview by produceState<ImageBitmap?>(null, previewBitmap, blurOn) {
+                    val source = previewBitmap
+                    value = if (blurOn && source != null && Build.VERSION.SDK_INT < 31) softBlur(source) else null
+                }
                 previewBitmap?.let { img ->
                     Image(
-                        img,
+                        stillPreview ?: img,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(if (blurOn) Modifier.blur(20.dp) else Modifier),
+                            .then(if (blurOn && Build.VERSION.SDK_INT >= 31) Modifier.blur(20.dp) else Modifier),
                     )
                 }
 

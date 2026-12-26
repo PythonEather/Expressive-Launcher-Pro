@@ -1,5 +1,8 @@
 package com.example.expressivelauncher.ui.settings
 
+import com.example.expressivelauncher.ui.components.stillBlur
+import com.example.expressivelauncher.ui.LocalSettings
+import com.example.expressivelauncher.ui.LocalFx
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -71,6 +74,7 @@ internal fun MorphMenu(expanded: Boolean, onDismiss: () -> Unit, color: Color, c
             }
         }
     }
+    val stillMorph = Build.VERSION.SDK_INT < 31 && LocalSettings.current.blurBackground && LocalFx.current.blur
     Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         // Room for the shadow
         Box(Modifier.padding(12.dp)) {
@@ -97,6 +101,7 @@ internal fun MorphMenu(expanded: Boolean, onDismiss: () -> Unit, color: Color, c
                             renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
                         }
                     }
+                    .then(if (stillMorph) Modifier.stillBlur { 1f - fade.value } else Modifier)
                     .background(color)
                     .width(IntrinsicSize.Max)
                     .widthIn(min = 180.dp, max = 300.dp)

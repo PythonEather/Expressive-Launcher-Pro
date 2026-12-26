@@ -964,7 +964,7 @@ private fun AccentHomeMenu(onWidgets: () -> Unit, onWallpaper: () -> Unit, onSet
     val ac = accentColors()
     val shape = RoundedCornerShape(36.dp)
     val s = LocalSettings.current
-    val blurUnder = s.blurEverywhere && s.blurBackground && s.blurStrength > 0f && LocalFx.current.blur && android.os.Build.VERSION.SDK_INT >= 31
+    val blurUnder = s.blurEverywhere && s.blurBackground && s.blurStrength > 0f && LocalFx.current.blur
     Box(
         modifier
             .accentGlow(shape)

@@ -283,9 +283,10 @@
     <string name="blur_strength">Blur strength</string>
     <string name="blur_wallpaper_access">Blur the wallpaper too</string>
     <string name="blur_wallpaper_access_hint">Android only gives the wallpaper image to apps with all-files access. Without it, the dock and panels blur only icons and lists.</string>
+    <string name="blur_wallpaper_access_hint_old">Android only gives the wallpaper image to apps with the Storage permission. Tap, then allow Storage.</string>
     <string name="blur_status_full">This device blurs the home screen and the wallpaper.</string>
     <string name="blur_status_app_only">Android has wallpaper blur turned off right now (battery saver or device limits). Icons and widgets behind panels are still blurred.</string>
-    <string name="blur_status_old">Blur requires Android 12 or newer.</string>
+    <string name="blur_status_old">Android 8 to 12 blurs a still picture behind menus, folders and panels. Live wallpapers can’t be blurred.</string>
     <string name="performance">Performance</string>
     <string name="lite_power_save">Simplify in battery saver</string>
     <string name="lite_power_save_hint">Turns off blur, the icon wave and 3D transitions, and shortens animations</string>

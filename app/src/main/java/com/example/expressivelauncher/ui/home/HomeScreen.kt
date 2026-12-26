@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import android.os.Build
 import com.example.expressivelauncher.ui.components.CustomWallpaper
 import com.example.expressivelauncher.ui.components.WallpaperBlur
+import com.example.expressivelauncher.ui.components.stillBlur
 import com.example.expressivelauncher.ui.theme.accentColors
 import com.example.expressivelauncher.ui.components.accentGlow
 import androidx.compose.material3.MaterialShapes
@@ -627,7 +628,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
 
         // Before Android 12 there is no live blur: a still picture of the desktop is blurred on the GPU once
         // and faded in under the item menu and an open folder
-        val softWanted = blurOn && fx.blur && Build.VERSION.SDK_INT < 31 && (menu != null || openFolderId != null)
+        val softWanted = blurOn && fx.blur && Build.VERSION.SDK_INT < 33 && !inWindowBlur &&
+            (menu != null || openFolderId != null || overlayTarget > 0f)
         val softBlur = animateFloatAsState(
             if (softWanted && homeBackdrop.blurredSnapshot != null) 1f else 0f, tween(180), label = "softBlur",
         )
@@ -635,7 +637,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         // The held icon stays sharp, also while the blur fades out
         val sharpArea = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
         menu?.let { sharpArea[0] = it.anchor }
-        if (openFolderId != null) sharpArea[0] = null
+        if (openFolderId != null || (menu == null && overlayTarget > 0f)) sharpArea[0] = null
         if (softWanted || softHeld) {
             DisposableEffect(homeBackdrop) {
                 homeBackdrop.attach()
@@ -658,10 +660,12 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             remember(overlayBlurRadius) { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(OVERLAY_BLUR_LEVELS + 1) }
         } else null
         // The app drawer gets the blurred wallpaper behind it, faded in by its own progress. Read while drawing only
-        if (blurOn && fx.blur && Build.VERSION.SDK_INT < 31) {
+        // Android 12 phones often have the system window blur switched off: they get the still picture too
+        val noWindowBlur = Build.VERSION.SDK_INT < 31 || !actions.crossWindowBlur
+        if (blurOn && fx.blur && Build.VERSION.SDK_INT < 33 && noWindowBlur) {
             Box(
                 Modifier.fillMaxSize().drawBehind {
-                    val p = (drawer.progress * 1.25f).coerceIn(0f, 1f)
+                    val p = maxOf(drawer.progress * 1.25f, if (inWindowBlur) overlayBlur else 0f).coerceIn(0f, 1f)
                     if (p > 0.01f) drawBlurredWallpaper(p, 0f)
                 },
             )
@@ -1101,7 +1105,13 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         )
                     }
                 }
-                Box(Modifier.homeDeckMotion(wave).launchDim(portal, blur = inWindowBlur)) {
+                Box(
+                    Modifier.homeDeckMotion(wave).launchDim(portal, blur = inWindowBlur).then(
+                        if (blurOn && fx.blur && Build.VERSION.SDK_INT < 31 && !themeSpec.glass) {
+                            Modifier.stillBlur { portal.desktopProgress() }
+                        } else Modifier,
+                    ),
+                ) {
                     BottomDeck(
                         items = items,
                         appMap = appMap,
@@ -1607,7 +1617,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
 }
 
 /** The blurred copy of the wallpaper, placed like the real one. Draws nothing without a real picture */
-private fun DrawScope.drawBlurredWallpaper(alpha: Float, dim: Float) {
+internal fun DrawScope.drawBlurredWallpaper(alpha: Float, dim: Float) {
     val blur = com.example.expressivelauncher.ui.components.WallpaperBlur
     val frame = blur.frame ?: return
     if (blur.clear == null) return

@@ -287,9 +287,10 @@
     <string name="blur_strength">Сила размытия</string>
     <string name="blur_wallpaper_access">Размывать и обои</string>
     <string name="blur_wallpaper_access_hint">Картинку обоев Android отдаёт только приложениям с доступом ко всем файлам. Без него док и панели размывают лишь значки и списки.</string>
+    <string name="blur_wallpaper_access_hint_old">Картинку обоев Android отдаёт только с разрешением на хранилище. Нажмите и разрешите «Память».</string>
     <string name="blur_status_full">На этом устройстве размываются и рабочий стол, и обои.</string>
     <string name="blur_status_app_only">Сейчас Android отключил размытие обоев (режим энергосбережения или ограничения устройства). Значки и виджеты за панелями размываются всё равно.</string>
-    <string name="blur_status_old">Размытие работает на Android 12 и новее.</string>
+    <string name="blur_status_old">На Android 8–12 за меню, папками и панелями размывается неподвижный снимок. Живые обои размыть нельзя.</string>
     <string name="performance">Производительность</string>
     <string name="lite_power_save">Упрощать при энергосбережении</string>
     <string name="lite_power_save_hint">Отключает размытие, волну значков и 3D-перелистывание, укорачивает анимации</string>
