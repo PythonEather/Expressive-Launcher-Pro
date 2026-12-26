@@ -824,6 +824,15 @@ private fun AppsContent(apps: List<AppInfo>, drawer: DrawerState, onLaunch: (App
         }.distinctUntilChanged().collect { com.example.expressivelauncher.data.Diagnostics.drawer = it }
     }
     val scope = rememberCoroutineScope()
+    // Each jump builds a whole screen of icons, so wait briefly and drop the ones already passed
+    val jump = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+    fun jumpTo(index: Int) {
+        jump[0]?.cancel()
+        jump[0] = scope.launch {
+            kotlinx.coroutines.delay(60)
+            state.scrollToItem(index)
+        }
+    }
     LaunchedEffect(state) {
         snapshotFlow { drawer.progress <= 0.001f }.distinctUntilChanged().collect { closed -> if (closed) state.scrollToItem(0) }
     }
@@ -857,7 +866,7 @@ private fun AppsContent(apps: List<AppInfo>, drawer: DrawerState, onLaunch: (App
                     if (c != active) {
                         active = c
                         haptics.play(HapticKind.TICK, HapticGroup.DRAWER)
-                        firstByLetter[c]?.let { idx -> scope.launch { state.scrollToItem(idx) } }
+                        firstByLetter[c]?.let { idx -> jumpTo(idx) }
                     }
                 },
                 onEnd = { active = null },
@@ -870,7 +879,7 @@ private fun AppsContent(apps: List<AppInfo>, drawer: DrawerState, onLaunch: (App
                         active = c
                         bubble = c
                         haptics.play(HapticKind.TICK, HapticGroup.DRAWER)
-                        firstByLetter[c]?.let { idx -> scope.launch { state.scrollToItem(idx) } }
+                        firstByLetter[c]?.let { idx -> jumpTo(idx) }
                     }
                 },
                 onEnd = { active = null },

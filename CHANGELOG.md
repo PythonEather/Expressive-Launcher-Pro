@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta10
+
+- Dragging the app drawer's letter strip should stutter less: the list skips letters your finger only passes over.
+
 ## 1.0beta9
 
 - Smoother app drawer scrolling expected on Android 11 and older: icons no longer fade out under the navigation bar there.
