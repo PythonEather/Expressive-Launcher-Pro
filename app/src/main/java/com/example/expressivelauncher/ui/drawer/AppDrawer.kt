@@ -814,6 +814,15 @@ private fun AppsContent(apps: List<AppInfo>, drawer: DrawerState, onLaunch: (App
     if (isGrid) com.example.expressivelauncher.ui.components.WarmAppIcons(list, (56 * settings.iconScale).dp)
     val columns = if (isGrid) settings.drawerColumns else 1
     val state = rememberLazyGridState()
+    LaunchedEffect(state) {
+        snapshotFlow {
+            when {
+                drawer.progress < 0.5f -> null
+                state.isScrollInProgress -> "App drawer, scrolling"
+                else -> "App drawer"
+            }
+        }.distinctUntilChanged().collect { com.example.expressivelauncher.data.Diagnostics.drawer = it }
+    }
     val scope = rememberCoroutineScope()
     LaunchedEffect(state) {
         snapshotFlow { drawer.progress <= 0.001f }.distinctUntilChanged().collect { closed -> if (closed) state.scrollToItem(0) }

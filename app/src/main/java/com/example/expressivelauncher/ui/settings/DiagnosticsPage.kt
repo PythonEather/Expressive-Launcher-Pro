@@ -24,6 +24,11 @@ import com.example.expressivelauncher.data.Diagnostics
 internal fun DiagnosticsPage() {
     val context = LocalContext.current
     var report by remember { mutableStateOf(Diagnostics.report(context)) }
+    var finding by remember { mutableStateOf(Diagnostics.isFinding(context)) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        Diagnostics.reading = true
+        onDispose { Diagnostics.reading = false }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
@@ -36,6 +41,17 @@ internal fun DiagnosticsPage() {
                 Diagnostics.clear(context)
                 report = Diagnostics.report(context)
             }) { Text("Clear") }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Switch(finding, onCheckedChange = {
+                finding = it
+                Diagnostics.setFinding(context, it)
+                report = Diagnostics.report(context)
+            })
+            Text("Find causes", color = MaterialTheme.colorScheme.onSurface)
         }
         SelectionContainer(Modifier) {
             Text(report, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,

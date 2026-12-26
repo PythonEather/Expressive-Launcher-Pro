@@ -51,6 +51,7 @@ class ThemeFade internal constructor(private val scope: CoroutineScope, internal
 
     /** Применяет [apply] (обычно запись настроек) с кросс-фейдом. [durationMs] — длительность растворения. */
     fun switch(durationMs: Int = 320, apply: () -> Unit) {
+        com.example.expressivelauncher.data.Diagnostics.themeSwitched()
         scope.launch {
             mutex.withLock {
                 var shot: ImageBitmap? = null

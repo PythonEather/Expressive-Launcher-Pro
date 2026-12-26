@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta5
+
+- Diagnostics now shows which screen lagged and which stage of the frame took the time.
+- It catches what was running when the UI got stuck, with the function, file and line.
+- New "Find causes" switch, on by default. Turn it off to stop the live catcher.
+
 ## 1.0beta4
 
 - Fewer frame drops when flinging the app drawer: less work per tile, and the letter strip no longer redraws the whole list.
