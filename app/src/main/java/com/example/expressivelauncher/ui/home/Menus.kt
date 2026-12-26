@@ -2,6 +2,7 @@
 
 package com.example.expressivelauncher.ui.home
 
+import androidx.compose.foundation.border
 import com.example.expressivelauncher.ui.theme.accentColors
 import android.content.pm.ShortcutInfo
 import androidx.compose.foundation.Canvas
@@ -220,17 +221,18 @@ private fun ExpressiveMenu(groups: List<List<MenuEntry>>) {
     val cs = MaterialTheme.colorScheme
     val s = LocalSettings.current
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
-    val panelBlur = spec.accentChrome && s.blurEverywhere
+    val frosted = spec.accentChrome && s.blurEverywhere && s.blurBackground && LocalFx.current.blur
+    val outline = Color.White.copy(alpha = if (cs.surface.luminance() < 0.5f) 0.30f else 0.80f)
     Column(Modifier.width(IntrinsicSize.Max).widthIn(min = 200.dp, max = 300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MenuGroupGap)) {
         filled.forEachIndexed { gi, entries ->
             // Liquid Glass — стеклянные группы меню; Expressive с «Размытие везде» — размытие прямо на самой панели меню
             ThemedSurface(
                 shape = menuGroupShape(gi, filled.size),
-                color = cs.surfaceContainerLow,
+                color = if (frosted) cs.surfaceContainerLow.copy(alpha = 0.84f) else cs.surfaceContainerLow,
                 contentColor = cs.onSurface,
-                shadowElevation = 3.dp,
-                blurPanel = panelBlur,
-                modifier = Modifier.fillMaxWidth().accentGlow(menuGroupShape(gi, filled.size)),
+                shadowElevation = if (frosted) 0.dp else 3.dp,
+                modifier = Modifier.fillMaxWidth().accentGlow(menuGroupShape(gi, filled.size))
+                    .then(if (frosted) Modifier.border(1.5.dp, outline, menuGroupShape(gi, filled.size)) else Modifier),
             ) {
                 Column(Modifier.padding(vertical = 4.dp, horizontal = 4.dp)) {
                     entries.forEachIndexed { i, e ->

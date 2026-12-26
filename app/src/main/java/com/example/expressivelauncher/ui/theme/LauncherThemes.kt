@@ -83,6 +83,8 @@ data class ThemeSpec(
             LauncherStyle.EXPRESSIVE -> s.copy(
                 motion = MotionStyle.EXPRESSIVE,
                 cornerScale = s.cornerScale.coerceAtLeast(1.15f),
+                // Frosted glass lets the blurred wallpaper show through the app drawer
+                drawerOpacity = if (s.blurEverywhere && s.blurBackground) s.drawerOpacity.coerceAtMost(0.72f) else s.drawerOpacity,
             )
             LauncherStyle.LITE -> s.copy(
                 iconShape = s.liteIconShape,
@@ -146,7 +148,7 @@ object LauncherThemes {
         lite = false,
         portalLaunch = true,
         colorOptions = true,
-        options = listOf(ThemeOption.DYNAMIC_COLOR, ThemeOption.ACCENT, ThemeOption.GLOW, ThemeOption.BLUR_EVERYWHERE, ThemeOption.ANIM_INTENSITY),
+        options = listOf(ThemeOption.DYNAMIC_COLOR, ThemeOption.ACCENT, ThemeOption.GLOW, ThemeOption.BLUR_EVERYWHERE, ThemeOption.BLUR_STRENGTH, ThemeOption.ANIM_INTENSITY),
         accentChrome = true,
     )
 
@@ -168,7 +170,7 @@ object LauncherThemes {
         options = listOf(ThemeOption.DYNAMIC_COLOR, ThemeOption.ACCENT),
     )
 
-    val all = listOf(LiquidGlass, Expressive, Lite)
+    val all = listOf(Expressive, Lite)
 
     fun of(style: LauncherStyle): ThemeSpec = all.firstOrNull { it.style == style } ?: Expressive
 }

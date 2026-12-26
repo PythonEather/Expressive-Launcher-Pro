@@ -2,6 +2,8 @@
 
 package com.example.expressivelauncher.ui.home
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import android.os.Build
 import com.example.expressivelauncher.ui.components.CustomWallpaper
 import com.example.expressivelauncher.ui.components.WallpaperBlur
@@ -127,7 +129,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -304,7 +305,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     val canRefractHome = themeSpec.glass && Build.VERSION.SDK_INT >= 33 &&
         (WallpaperBlur.clear != null || (CustomWallpaper.active && CustomWallpaper.image != null))
     val liveCanRefractHome by rememberUpdatedState(canRefractHome)
-    val liveCaptureForMenu by rememberUpdatedState(canRefractHome || (themeSpec.accentChrome && settings.blurEverywhere && blurOn))
+    val liveCaptureForMenu by rememberUpdatedState(
+        canRefractHome || (themeSpec.accentChrome && settings.blurEverywhere && blurOn) || (blurOn && fx.blur && Build.VERSION.SDK_INT < 31),
+    )
     val drawerBackdrop = rememberBackdrop()
 
     val pageCount = remember(items) { GridLogic.pageCount(items) }
@@ -636,13 +639,29 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 homeBackdrop.attach()
                 onDispose { homeBackdrop.detach() }
             }
-            LaunchedEffect(homeBackdrop) { homeBackdrop.captureFresh() }
+            LaunchedEffect(homeBackdrop) { if (!homeBackdrop.isFresh()) homeBackdrop.captureFresh() }
         }
+
+        val wallScreen = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+        LaunchedEffect(
+            wallScreen, settings.blurStrength,
+            com.example.expressivelauncher.ui.components.WallpaperGlass.key,
+            com.example.expressivelauncher.ui.components.CustomWallpaper.version,
+        ) { com.example.expressivelauncher.ui.components.WallpaperBlur.ensure(context, wallScreen, settings.blurStrength) }
 
         val overlayBlurRadius = with(density) { (30.dp * settings.blurStrength).toPx() }
         val overlayBlurEffects = if (inWindowBlur) {
             remember(overlayBlurRadius) { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(OVERLAY_BLUR_LEVELS + 1) }
         } else null
+        // The app drawer gets the blurred wallpaper behind it, faded in by its own progress. Read while drawing only
+        if (blurOn && fx.blur && Build.VERSION.SDK_INT < 31) {
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    val p = (drawer.progress * 1.25f).coerceIn(0f, 1f)
+                    if (p > 0.01f) drawBlurredWallpaper(p, 0f)
+                },
+            )
+        }
         Box(
             Modifier
                 .fillMaxSize()
@@ -696,11 +715,12 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         val slop = viewConfiguration.touchSlop
 
                         // While the finger rests on an app, load its shortcuts and take the home picture
-                        val warm = if (target?.type == ItemType.APP && !editMode && !selection.active) {
+                        val warm = if ((target?.type == ItemType.APP || target?.type == ItemType.FOLDER) && !editMode && !selection.active) {
                             scope.launch {
                                 delay(150)
-                                liveApps[target.appKey]?.let { repo.shortcuts(it) }
-                                if (liveCaptureForMenu) runCatching { homeBackdrop.captureFresh() }
+                                // Side by side, so neither one waits for the other
+                                launch { liveApps[target.appKey]?.let { repo.shortcuts(it) } }
+                                if (liveCaptureForMenu) launch { runCatching { homeBackdrop.captureFresh() } }
                             }
                         } else null
 
@@ -984,12 +1004,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                             return@drawWithContent
                         }
                         val whole = androidx.compose.ui.unit.IntSize(size.width.roundToInt(), size.height.roundToInt())
-                        if (p < 0.99f) {
-                            val paint = androidx.compose.ui.graphics.Paint().apply { alpha = 1f - p }
-                            drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(Offset.Zero, size), paint)
-                            drawContent()
-                            drawContext.canvas.restore()
-                        }
+                        // The blurred layers fade in on top, so no full-screen offscreen buffer is needed
+                        if (p < 0.99f) drawContent()
+                        drawBlurredWallpaper(p, settings.wallpaperDim)
                         val sharp = sharpArea[0]
                         if (sharp == null) {
                             drawImage(picture, dstSize = whole, alpha = p)
@@ -1579,6 +1596,25 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         )
         LaunchPortalHost(portal)
     }
+}
+
+/** The blurred copy of the wallpaper, placed like the real one. Draws nothing without a real picture */
+private fun DrawScope.drawBlurredWallpaper(alpha: Float, dim: Float) {
+    val blur = com.example.expressivelauncher.ui.components.WallpaperBlur
+    val frame = blur.frame ?: return
+    if (blur.clear == null) return
+    val extra = (frame.wallWidth - size.width).coerceAtLeast(0f)
+    val left = (extra * blur.parallax * frame.scale).roundToInt().coerceIn(0, frame.image.width - 1)
+    val w = (size.width * frame.scale).roundToInt().coerceIn(1, frame.image.width - left)
+    val h = (size.height * frame.scale).roundToInt().coerceIn(1, frame.image.height)
+    drawImage(
+        frame.image,
+        srcOffset = IntOffset(left, (frame.image.height - h) / 2),
+        srcSize = androidx.compose.ui.unit.IntSize(w, h),
+        dstSize = androidx.compose.ui.unit.IntSize(size.width.roundToInt(), size.height.roundToInt()),
+        alpha = alpha,
+    )
+    if (dim > 0f) drawRect(Color.Black, alpha = dim * alpha)
 }
 
 // ---------- Клетки ----------
@@ -2587,27 +2623,42 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
         )
     }
 
-    // A soft light on the icon or folder under the finger. It is read while drawing, so moving does not recompose
+    // Edges of the icons near the finger catch its light, brightest on the side that faces it.
+    // Everything is read while drawing, so moving does not recompose
     if (!LocalFx.current.lite) {
         Box(
             Modifier.fillMaxSize().drawWithCache {
-                val radius = 100.dp.toPx()
-                val light = androidx.compose.ui.graphics.Brush.radialGradient(
-                    0f to Color.White.copy(alpha = 0.45f),
-                    0.55f to Color.White.copy(alpha = 0.24f),
+                val reach = 150.dp.toPx()
+                fun light(center: Float, middle: Float) = androidx.compose.ui.graphics.Brush.radialGradient(
+                    0f to Color.White.copy(alpha = center),
+                    0.55f to Color.White.copy(alpha = middle),
                     1f to Color.Transparent,
                     center = Offset.Zero,
-                    radius = radius,
+                    radius = reach,
                 )
+                val rim = light(0.95f, 0.55f)
+                val shine = light(0.30f, 0.10f)
+                val line = Stroke(width = 2.dp.toPx())
+                val pad = 6.dp.toPx()
                 onDrawBehind {
-                    val hit = geometry.hitTest(drag.pointer) ?: return@onDrawBehind
-                    val lightable = hit.type == ItemType.APP || hit.type == ItemType.FOLDER
-                    if (!lightable || drag.all.any { it.id == hit.id }) return@onDrawBehind
-                    val r = geometry.itemBounds(hit)
-                    val k = maxOf(r.width, r.height) * 0.65f / radius
-                    translate(r.center.x, r.center.y) {
-                        scale(k, k, Offset.Zero) {
-                            drawCircle(light, radius, Offset.Zero, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+                    val p = drag.pointer
+                    val page = geometry.page
+                    for (other in geometry.items) {
+                        if (other.type == ItemType.CLOCK || (!other.inDock && other.page != page)) continue
+                        if (drag.all.any { it.id == other.id }) continue
+                        // Where the item is drawn now, also while neighbours make room
+                        val slot = drag.preview[other.id]
+                        val shown = if (slot == null) other else other.copy(x = slot.first, y = slot.second)
+                        val r = if (shown.type == ItemType.WIDGET) geometry.itemBounds(shown).deflate(pad)
+                        else homeLaunchBounds(shown, geometry, this@drawWithCache, s)
+                        val dx = maxOf(r.left - p.x, 0f, p.x - r.right)
+                        val dy = maxOf(r.top - p.y, 0f, p.y - r.bottom)
+                        if (dx * dx + dy * dy > reach * reach) continue
+                        val round = androidx.compose.ui.geometry.CornerRadius(minOf(r.width, r.height) * 0.28f)
+                        val at = Offset(r.left - p.x, r.top - p.y)
+                        translate(p.x, p.y) {
+                            drawRoundRect(shine, at, r.size, round, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+                            drawRoundRect(rim, at, r.size, round, style = line, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
                         }
                     }
                 }
@@ -2865,47 +2916,73 @@ private fun LiquidCornerResizeOverlay(
         geometry.grid.left + (item.x + item.w) * cellW,
         geometry.grid.top + (item.y + item.h) * cellH,
     )
-    var dragging by remember(item.id) { mutableStateOf(false) }
+    val corner = Offset(r.right, r.bottom)
+    var finger by remember(item.id) { mutableStateOf<Offset?>(null) }
+    val dragging by remember(item.id) { derivedStateOf { finger != null } }
+    val rest = remember(item.id) { androidx.compose.animation.core.Animatable(corner, Offset.VectorConverter) }
+    val settle = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(corner, dragging) {
+        if (!dragging) rest.animateTo(corner, androidx.compose.animation.core.spring(0.75f, 500f))
+    }
     val appear = remember { androidx.compose.animation.core.Animatable(0.55f) }
     LaunchedEffect(item.id) { appear.animateTo(1f, androidx.compose.animation.core.spring(0.68f, 460f)) }
     val dragScale by animateFloatAsState(if (dragging) 1.24f else 1f, androidx.compose.animation.core.spring(0.65f, 450f), label = "liqResize")
 
     val handleSize = 54.dp
     val handlePx = with(density) { handleSize.toPx() }
-    val cx = r.right - handlePx * 0.62f
-    val cy = r.bottom - handlePx * 0.62f
+
+    // The outline stretches with the finger while the item jumps between grid cells underneath
+    Canvas(Modifier.fillMaxSize()) {
+        val f = finger ?: return@Canvas
+        val inset = 4.dp.toPx()
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.75f),
+            topLeft = Offset(r.left + inset, r.top + inset),
+            size = androidx.compose.ui.geometry.Size(
+                (f.x - r.left - inset * 2f).coerceAtLeast(1f), (f.y - r.top - inset * 2f).coerceAtLeast(1f),
+            ),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(26.dp.toPx()),
+            style = Stroke(width = 2.dp.toPx()),
+        )
+    }
 
     Box(
         Modifier
-            .offset { IntOffset(cx.roundToInt(), cy.roundToInt()) }
+            .offset {
+                val c = finger ?: rest.value
+                IntOffset((c.x - handlePx * 0.62f).roundToInt(), (c.y - handlePx * 0.62f).roundToInt())
+            }
             .size(handleSize)
             .systemGestureExclusion()
             .pointerInput(item.id, cellW, cellH, columns, rows) {
-                var accX = 0f
-                var accY = 0f
-                var startW = 1
-                var startH = 1
+                fun release() {
+                    val last = finger ?: return
+                    settle.launch {
+                        rest.snapTo(last)
+                        finger = null
+                    }
+                }
                 detectDragGestures(
                     onDragStart = {
                         onStart()
-                        dragging = true
-                        accX = 0f
-                        accY = 0f
-                        startW = current.w
-                        startH = current.h
+                        finger = rest.value
                     },
-                    onDragEnd = { dragging = false },
-                    onDragCancel = { dragging = false },
+                    onDragEnd = { release() },
+                    onDragCancel = { release() },
                 ) { change, delta ->
                     change.consume()
-                    accX += delta.x
-                    accY += delta.y
+                    val from = finger ?: return@detectDragGestures
                     val it0 = current
-                    val nw = (startW + (accX / cellW).roundToInt()).coerceIn(1, (columns - it0.x).coerceAtLeast(1))
-                    val nh = (startH + (accY / cellH).roundToInt()).coerceIn(1, (rows - it0.y).coerceAtLeast(1))
-                    if (nw != it0.w || nh != it0.h) {
-                        commit(it0.x, it0.y, nw, nh)
-                    }
+                    val left = geometry.grid.left + it0.x * cellW
+                    val top = geometry.grid.top + it0.y * cellH
+                    val f = Offset(
+                        (from.x + delta.x).coerceIn(left + cellW * 0.5f, maxOf(geometry.grid.right, left + cellW)),
+                        (from.y + delta.y).coerceIn(top + cellH * 0.5f, maxOf(geometry.grid.bottom, top + cellH)),
+                    )
+                    finger = f
+                    val nw = ((f.x - left) / cellW).roundToInt().coerceIn(1, (columns - it0.x).coerceAtLeast(1))
+                    val nh = ((f.y - top) / cellH).roundToInt().coerceIn(1, (rows - it0.y).coerceAtLeast(1))
+                    if (nw != it0.w || nh != it0.h) commit(it0.x, it0.y, nw, nh)
                 }
             },
         contentAlignment = Alignment.Center,

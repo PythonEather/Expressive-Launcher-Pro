@@ -63,12 +63,17 @@ class SettingsStore(context: Context) {
         prefs.getString(key, null)?.let { n -> enumValues<E>().firstOrNull { it.name == n } } ?: default
 
     private fun load(): Settings {
+        // Turn the merged glass option on once; it can be switched off on the Themes page
+        if (!prefs.getBoolean("glassMerged", false)) {
+            prefs.edit().putBoolean("glassMerged", true).putBoolean("blurEverywhere", true).putBoolean("blurBackground", true).apply()
+        }
         val d = Settings()
         // Семантика themedIconFgColors изменилась: раньше это был тон рисунка, теперь — цвет фона.
         // Сохранённый старый выбор один раз сбрасываем на «Авто», чтобы значки не стали невидимыми.
         val fgMigrated = prefs.getBoolean("themedIconFgMigrated", false)
         return Settings(
-            style = enumOf("style", defaultStyle),
+            // The Liquid Glass theme is now the Frosted glass option of Expressive
+            style = enumOf("style", defaultStyle).let { if (it == LauncherStyle.LIQUID_GLASS) LauncherStyle.EXPRESSIVE else it },
             glassFluidity = prefs.getFloat(
                 "glassFluidityV2",
                 prefs.getFloat("glassFluidity", 1f).takeUnless { it == 1f } ?: d.glassFluidity,

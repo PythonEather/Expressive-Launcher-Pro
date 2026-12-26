@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0beta20
+
+- Liquid Glass is now the Frosted glass option of the Expressive theme.
+- App menus have a blurred background and a solid outline; the app drawer blurs the wallpaper.
+- While dragging, the edges of nearby icons catch a light.
+- The resize handle follows your finger and shows a live outline.
+
 ## 1.0beta19
 
 - The app menu gets ready while you hold an icon, to reduce the stutter when it opens.

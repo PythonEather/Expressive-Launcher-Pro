@@ -445,8 +445,8 @@
     <string name="profile_personal">Personal</string>
     <string name="profile_work">Work</string>
     <string name="glow_off">Off</string>
-    <string name="blur_everywhere">Blur everywhere</string>
-    <string name="blur_everywhere_hint">Also under the home menu, the dock and app menus. When off, only under the app drawer, widgets and wallpapers</string>
+    <string name="blur_everywhere">Frosted glass</string>
+    <string name="blur_everywhere_hint">Blur behind app menus, the app drawer and the dock, with an outline on menus</string>
     <string name="theme_lite_info">No blur, shape morphing or heavy shadows: short animations that respect the system “Remove animations” setting. Saves battery.</string>
     <string name="onboarding_section">Setup</string>
     <string name="onboarding_redo">Run initial setup again</string>
