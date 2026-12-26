@@ -615,10 +615,12 @@ fun Modifier.liquidGlass(
             val fillPaint = if (liquidPaint == null && !overlay) Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = fill.toArgb() } else null
             val rimPaint = if (glass && liquidPaint == null) Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = stroke
+                strokeWidth = stroke / 2f
                 shader = Specular.cornerRim(size.width, size.height, strength, rim = if (dark) 0.05f else 0.1f)
             } else null
-            val glossPaint = if (glass && liquidPaint == null) Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = Specular.innerGloss(size.width, size.height, strength) } else null
+            // Shrinking the outline keeps the rim inside the panel without a path clip
+            val rimScaleX = 1f - stroke / 2f / size.width
+            val rimScaleY = 1f - stroke / 2f / size.height
             var lastX = Float.NaN
             var lastY = Float.NaN
             var lastShift = Float.NaN
@@ -660,7 +662,6 @@ fun Modifier.liquidGlass(
                         imagePaint?.let { c.shape(it) }
                         snapImagePaint?.let { c.shape(it) }
                         fillPaint?.let { c.shape(it) }
-                        glossPaint?.let { c.shape(it) }
                     }
                 }
                 drawContent()
@@ -668,7 +669,7 @@ fun Modifier.liquidGlass(
                 // Кромка поверх содержимого: блики на углах ловят свет и над ним
                 if (rimPaint != null) drawIntoCanvas { cv ->
                     cv.nativeCanvas.save()
-                    cv.nativeCanvas.clipPath(path)
+                    cv.nativeCanvas.scale(rimScaleX, rimScaleY, size.width / 2f, size.height / 2f)
                     cv.nativeCanvas.drawPath(path, rimPaint)
                     cv.nativeCanvas.restore()
                 }
