@@ -38,7 +38,8 @@ fun Modifier.scrollEdgeFade(top: Dp, bottom: Dp, tint: Color): Modifier = drawWi
 
 /** Fade icon rows into the existing translucent background under the navigation handle. */
 internal fun Modifier.fadeUnderNavigationBar(inset: Dp): Modifier {
-    if (inset <= 0.dp) return this
+    // This fade needs a full-screen offscreen layer, too costly for older phone GPUs
+    if (inset <= 0.dp || android.os.Build.VERSION.SDK_INT < 31) return this
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
         val depth = (inset + 18.dp).toPx().coerceAtMost(size.height)
         val start = size.height - depth
