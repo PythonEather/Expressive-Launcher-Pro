@@ -650,7 +650,7 @@ fun AppLabel(text: String, modifier: Modifier = Modifier, onWallpaper: Boolean =
     )
 }
 
-/** Draws the drawer's icon pictures ahead of time, so the first scroll does not have to. */
+/** Draws the first screens of drawer icons ahead of time, with pauses so the render thread stays free for frames. */
 @Composable
 internal fun WarmAppIcons(apps: List<AppInfo>, size: Dp) {
     val settings = LocalSettings.current
@@ -663,10 +663,11 @@ internal fun WarmAppIcons(apps: List<AppInfo>, size: Dp) {
     LaunchedEffect(apps, size, settings, colors, glass, epoch) {
         // A clear glass icon is drawn without its background, under another cache key.
         if (glass && settings.glassIconStyle == GlassIconStyle.CLEAR && !settings.themedIcons) return@LaunchedEffect
-        kotlinx.coroutines.delay(600)
+        // Let startup finish first.
+        kotlinx.coroutines.delay(2500)
         val px = with(density) { size.toPx() }
         val stroke = with(density) { 1.dp.toPx() }
-        for (app in apps.take(400)) {
+        for (app in apps.take(48)) {
             val style = AppStyles.of(app.key)
             if (style?.shape != null) continue
             val icon = repo.cachedIcon(app) ?: repo.icon(app) ?: continue
@@ -679,6 +680,7 @@ internal fun WarmAppIcons(apps: List<AppInfo>, size: Dp) {
                 val painter = IconPainter(look, px, px, stroke, true)
                 IconBitmaps.render(px.toInt(), px.toInt()) { painter.draw(it, path) }?.also { IconBitmaps.put(key, it) }
             }
+            kotlinx.coroutines.delay(50)
         }
     }
 }

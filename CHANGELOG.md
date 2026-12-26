@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta6
+
+- Less stutter expected after the launcher starts: only the first 48 drawer icons are drawn ahead of time, one at a time with short pauses. The rest are drawn as you scroll to them.
+
 ## 1.0beta5
 
 - Diagnostics now shows which screen lagged and which stage of the frame took the time.
