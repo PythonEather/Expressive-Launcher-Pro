@@ -278,65 +278,6 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     /** Виджет, вокруг которого показана рамка изменения размера. */
     var resizeId by remember { mutableStateOf<String?>(null) }
     var searchRequest by remember { mutableIntStateOf(0) }
-    val aiBadgeBoundsRef = remember {
-        object {
-            var rect = androidx.compose.ui.geometry.Rect.Zero
-        }
-    }
-    var aiOverlayMounted by remember { mutableStateOf(false) }
-    val aiHost = remember {
-        object : com.example.expressivelauncher.ai.AiHostBridge {
-            var pageProvider: () -> Int = { 0 }
-            var drawerOpener: () -> Unit = {}
-            var widgetsOpener: () -> Unit = {}
-            var wallpaperOpener: () -> Unit = {}
-            var appLauncher: (AppInfo) -> Unit = {}
-            var pageNavigator: (Int) -> Unit = {}
-            override val currentPage: Int get() = pageProvider()
-            override fun openDrawer() = drawerOpener()
-            override fun openWidgetPicker() = widgetsOpener()
-            override fun openWallpaperSheet() = wallpaperOpener()
-            override fun launchApp(app: AppInfo) = appLauncher(app)
-            override fun navigateToPage(page: Int) = pageNavigator(page)
-        }
-    }
-    val ai = remember(vm, actions) {
-        com.example.expressivelauncher.ai.AssistantController(context, scope, vm, actions, aiHost)
-    }
-    val wakeDetector = remember(context, ai) {
-        com.example.expressivelauncher.ai.WakeWordDetector(context) { trailingCmd ->
-            haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
-            ai.openAssistant(
-                autoListen = trailingCmd.isEmpty(),
-                initialCommand = trailingCmd.ifEmpty { null },
-            )
-        }
-    }
-    fun openKumo() {
-        wakeDetector.stop()
-        ai.openAssistant()
-    }
-    DisposableEffect(ai, wakeDetector) {
-        onDispose {
-            wakeDetector.stop()
-            ai.release()
-        }
-    }
-    LaunchedEffect(settings.aiAssistantEnabled) {
-        if (!settings.aiAssistantEnabled) {
-            ai.closeAssistant()
-            geometry.controls.remove("ai_badge")
-        }
-    }
-    LaunchedEffect(actions.assistSignal) {
-        if (actions.assistSignal > 0 && liveSettings.aiAssistantEnabled) {
-            openFolderId = null
-            showHomeMenu = null
-            if (drawer.isOpen) drawer.animateTo(0f, spatial)
-            wakeDetector.stop()
-            ai.openAssistant(autoListen = true)
-        }
-    }
 
     // Стол размывается под папкой, листами, нижним меню стола и ассистентом Kumo.
     // Компактное меню рабочего стола (Lawnchair) фон и обои за собой не размывает — размывается только сама панель
@@ -526,7 +467,6 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         }
         actions.homePressHook = { fromForeground ->
             val launching = portal.active
-            ai.closeAssistant()
             menu = null; drawerMenu = null; showHomeMenu = null; showWidgets = false; openFolderId = null
             showPlusMenu = false; editMode = false; resizeId = null
             drawerPicked = emptySet()
@@ -557,17 +497,6 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         }
     }
     androidx.compose.runtime.SideEffect {
-        aiHost.pageProvider = { pagerState.currentPage }
-        aiHost.drawerOpener = { openDrawer(false) }
-        aiHost.widgetsOpener = { showWidgets = true }
-        aiHost.wallpaperOpener = { showWallpaperSheet = true }
-        aiHost.appLauncher = { app -> launch(app, null) }
-        aiHost.pageNavigator = { p ->
-            scope.launch {
-                val clamped = p.coerceIn(0, (pagerState.pageCount - 1).coerceAtLeast(0))
-                pagerState.animateScrollToPage(clamped)
-            }
-        }
     }
 
     // Соседи расступаются, если палец задержался над занятой клеткой: при быстром проносе над сеткой значки стоят на месте
@@ -688,7 +617,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        if (ai.open || drawer.progress > 0.02f || menu != null || openFolderId != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
+                        if (drawer.progress > 0.02f || menu != null || openFolderId != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
                             return@awaitEachGesture
                         }
                         val hit = geometry.hitTest(down.position)?.takeIf { it.type != ItemType.WIDGET } ?: return@awaitEachGesture
@@ -708,7 +637,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     var lastEmptyTap = 0L
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        if (ai.open || drawer.progress > 0.02f || menu != null || openFolderId != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
+                        if (drawer.progress > 0.02f || menu != null || openFolderId != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
                             return@awaitEachGesture
                         }
                         val framed = resizeId?.let { id -> geometry.items.firstOrNull { it.id == id } }
@@ -772,7 +701,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                 target == null -> {
                                     if (now - lastEmptyTap < 320) {
                                         lastEmptyTap = 0
-                                        actions.perform(liveSettings.doubleTap, { openDrawer() }, { openDrawer(true) }, ::openKumo)
+                                        actions.perform(liveSettings.doubleTap, { openDrawer() }, { openDrawer(true) }, { openDrawer(true) })
                                     } else lastEmptyTap = now
                                 }
                                 target.type == ItemType.APP -> launch(
@@ -838,7 +767,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                     settled = true
                                     drawer.settle(velocity, liveSpatial, openThreshold = 0.3f)
                                 } else if (abs(totalY) > slop * 4 && (totalY < 0) == up) {
-                                    actions.perform(action, { openDrawer() }, { openDrawer(true) }, ::openKumo)
+                                    actions.perform(action, { openDrawer() }, { openDrawer(true) }, { openDrawer(true) })
                                 }
                             } finally {
                                 // Если жест прервался (запуск приложения, потеря фокуса, смена темы), доводим шторку до края
@@ -1061,34 +990,14 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 // Размещение кнопки вызова Кумо по выбору пользователя:
                 // SEARCH_BAR (в строке поиска — по умолчанию), FLOATING_CORNER (поверх стола справа над доком — НЕ сдвигает сетку!),
                 // PAGE_INDICATOR (рядом с точками страниц, НЕ сдвигая сами точки от центра!) или HIDDEN.
-                val aiPlacement = settings.aiButtonPlacement
-                val drawerClosed by remember(drawer) { derivedStateOf { drawer.progress == 0f } }
-                val aiIdleOk = showDesktopPlugin && drawerClosed && !portal.active && openFolderId == null && !showWidgets && !showWallpaperSheet
-                val canShowInSearchBar = settings.aiAssistantEnabled && aiPlacement == com.example.expressivelauncher.data.AiButtonPlacement.SEARCH_BAR && settings.showSearchPill
                 val showIndicatorDots = settings.showPageIndicator && (!themeSpec.glass || (!settings.showSearchPill && pagingActive)) && pageCount > 1
-                val showAiBesideIndicator = settings.aiAssistantEnabled &&
-                    aiPlacement == com.example.expressivelauncher.data.AiButtonPlacement.PAGE_INDICATOR &&
-                    (!themeSpec.glass || !settings.showSearchPill)
-                if (showIndicatorDots || showAiBesideIndicator) {
+                if (showIndicatorDots) {
                     Box(Modifier.fillMaxWidth().launchRecede(portal, scaleBy = 0f)) {
                         PageIndicator(
                             current = pagerState.currentPage,
                             count = pageCount,
                             showDots = showIndicatorDots,
-                            trailing = if (showAiBesideIndicator) {
-                                {
-                                    com.example.expressivelauncher.ui.assistant.AssistantDockBadge(
-                                        controller = ai,
-                                        animateIdle = aiIdleOk,
-                                        badgeStyle = com.example.expressivelauncher.ui.assistant.AiBadgeStyle.INDICATOR,
-                                        onPositioned = {
-                                            aiBadgeBoundsRef.rect = it
-                                            geometry.controls["ai_badge"] = it
-                                        },
-                                        onClick = ::openKumo,
-                                    )
-                                }
-                            } else null,
+                    trailing = null,
                         )
                     }
                 }
@@ -1114,36 +1023,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         },
                         onApps = { openDrawer() },
                         onLaunchApp = { app, rect -> launch(app, rect) },
-                        searchBarAiBadge = if (canShowInSearchBar && !themeSpec.glass) {
-                            {
-                                com.example.expressivelauncher.ui.assistant.AssistantDockBadge(
-                                    controller = ai,
-                                    animateIdle = aiIdleOk,
-                                    badgeStyle = com.example.expressivelauncher.ui.assistant.AiBadgeStyle.SEARCH_BAR,
-                                    onPositioned = {
-                                        aiBadgeBoundsRef.rect = it
-                                        geometry.controls["ai_badge"] = it
-                                    },
-                                    onClick = ::openKumo,
-                                )
-                            }
-                        } else null,
-                        liquidAiBadge = if (themeSpec.glass && settings.showSearchPill && settings.aiAssistantEnabled &&
-                            (aiPlacement == com.example.expressivelauncher.data.AiButtonPlacement.SEARCH_BAR || aiPlacement == com.example.expressivelauncher.data.AiButtonPlacement.PAGE_INDICATOR)
-                        ) {
-                            {
-                                com.example.expressivelauncher.ui.assistant.AssistantDockBadge(
-                                    controller = ai,
-                                    animateIdle = aiIdleOk,
-                                    badgeStyle = com.example.expressivelauncher.ui.assistant.AiBadgeStyle.INDICATOR,
-                                    onPositioned = {
-                                        aiBadgeBoundsRef.rect = it
-                                        geometry.controls["ai_badge"] = it
-                                    },
-                                    onClick = ::openKumo,
-                                )
-                            }
-                        } else null,
+                    searchBarAiBadge = null,
+                    liquidAiBadge = null,
                     )
                 }
                 Spacer(Modifier.height(6.dp))
@@ -1548,7 +1429,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
 
         val desktopUnobstructed by remember {
             derivedStateOf {
-                !ai.open && drawer.progress == 0f && !portal.active && !showWidgets && !showWallpaperSheet &&
+                drawer.progress == 0f && !portal.active && !showWidgets && !showWallpaperSheet &&
                     !editMode && openFolderId == null && showHomeMenu == null && menu == null &&
                     AppCustomize.app == null && !drag.active
             }
@@ -1571,81 +1452,12 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             lifecycleOwner.lifecycle.addObserver(obs)
             onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
         }
-        val wakeActive = homeResumed && showDesktopPlugin && desktopUnobstructed &&
-            settings.aiAssistantEnabled && settings.aiWakeWordEnabled && !ai.open
-        LaunchedEffect(wakeActive) {
-            if (wakeActive) wakeDetector.start() else wakeDetector.stop()
-        }
-        LaunchedEffect(settings.aiButtonPlacement) {
-            if (settings.aiButtonPlacement == com.example.expressivelauncher.data.AiButtonPlacement.HIDDEN) {
-                aiBadgeBoundsRef.rect = androidx.compose.ui.geometry.Rect.Zero
-                geometry.controls.remove("ai_badge")
-            }
-        }
         DesktopPluginView(
             visible = showDesktopPlugin && desktopUnobstructed,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 96.dp, end = 12.dp),
         )
         // Плавающая кнопка Кумо «Справа над доком» — лежит ПОВЕРХ сетки (в overlay),
         // поэтому НИКОГДА не сдвигает рабочий стол вверх ни в Liquid Glass, ни в Lite, ни в Expressive!
-        val showAiFloatingOverlay = settings.aiAssistantEnabled && desktopUnobstructed && (
-            settings.aiButtonPlacement == com.example.expressivelauncher.data.AiButtonPlacement.FLOATING_CORNER ||
-                (settings.aiButtonPlacement == com.example.expressivelauncher.data.AiButtonPlacement.SEARCH_BAR && !settings.showSearchPill)
-            )
-        if (showAiFloatingOverlay) {
-            val dockBottomDistDp = with(density) {
-                val top = geometry.dock.top
-                if (top > screenHeightPx * 0.4f) {
-                    (screenHeightPx - top).coerceAtLeast(0f).toDp() + 10.dp
-                } else {
-                    124.dp
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = dockBottomDistDp)
-                    .launchRecede(portal, scaleBy = 0f),
-            ) {
-                com.example.expressivelauncher.ui.assistant.AssistantDockBadge(
-                    controller = ai,
-                    animateIdle = showDesktopPlugin,
-                    badgeStyle = com.example.expressivelauncher.ui.assistant.AiBadgeStyle.FLOATING,
-                    onPositioned = {
-                        aiBadgeBoundsRef.rect = it
-                        geometry.controls["ai_badge"] = it
-                    },
-                    onClick = ::openKumo,
-                )
-            }
-        }
-        // Делаем снимок стола один раз при открытии Кумо — панель «Слушаю» и карточки ИИ получают красивое мягкое размытие во всех темах!
-        val captureForAi = ai.open && (canRefractHome || (settings.blurBackground && LocalFx.current.blur))
-        if (captureForAi) {
-            DisposableEffect(homeBackdrop) {
-                homeBackdrop.attach()
-                onDispose { homeBackdrop.detach() }
-            }
-        }
-        LaunchedEffect(ai.open, captureForAi, settings.style, settings.themeMode, settings.iconShape, settings.seedColor) {
-            if (ai.open && captureForAi) {
-                kotlinx.coroutines.delay(40L)
-                homeBackdrop.captureFresh()
-            }
-        }
-        LaunchedEffect(ai.open) {
-            if (ai.open) aiOverlayMounted = true
-        }
-        if (settings.aiAssistantEnabled && (ai.open || aiOverlayMounted)) {
-            CompositionLocalProvider(LocalBackdrop provides homeBackdrop) {
-                com.example.expressivelauncher.ui.assistant.AssistantOverlay(
-                    controller = ai,
-                    badgeBoundsProvider = { aiBadgeBoundsRef.rect },
-                    dockTopPx = geometry.dock.top,
-                    onFullyClosed = { aiOverlayMounted = false },
-                )
-            }
-        }
         com.example.expressivelauncher.ui.components.PixelUnlockOverlay(
             wave = wave,
             modifier = Modifier.fillMaxSize(),

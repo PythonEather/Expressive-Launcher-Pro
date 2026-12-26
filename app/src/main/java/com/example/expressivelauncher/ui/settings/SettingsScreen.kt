@@ -216,7 +216,6 @@ enum class SettingsPage(
     LOCK_SCREEN(R.string.lock_screen_title, R.string.lock_screen_hint, Icons.Rounded.Lock, HOME),
     GESTURES(R.string.set_gestures, R.string.set_gestures_hint, Icons.Rounded.Gesture, HOME),
     HAPTICS(R.string.set_haptics, R.string.set_haptics_hint, Icons.Rounded.Vibration, HOME),
-    AI_ASSISTANT(R.string.ai_title, R.string.ai_hint, Icons.Rounded.AutoAwesome, HOME),
     BACKUP(R.string.set_backup, R.string.set_backup_hint, Icons.Rounded.Backup, HOME),
     PLUGINS(R.string.set_plugins, R.string.set_plugins_hint, Icons.Rounded.Apps, HOME),
     ABOUT(R.string.about, R.string.about_hint, Icons.Rounded.Info, HOME),
@@ -376,7 +375,6 @@ fun SettingsScreen(vm: LauncherViewModel, actions: HomeActions, onClose: () -> U
                     SettingsPage.GESTURES -> GesturesPage(vm, actions)
                     SettingsPage.LOCK_SCREEN -> LockScreenPage(vm, actions)
                     SettingsPage.HAPTICS -> HapticsPage(vm)
-                    SettingsPage.AI_ASSISTANT -> AiAssistantPage(vm)
                     SettingsPage.BACKUP -> BackupPage(actions)
                     SettingsPage.PLUGINS -> PluginsPage()
                     SettingsPage.ABOUT -> AboutPage(actions)
@@ -428,8 +426,6 @@ private val searchIndex = listOf(
     R.string.swipe_up to SettingsPage.GESTURES, R.string.swipe_down to SettingsPage.GESTURES, R.string.double_tap to SettingsPage.GESTURES,
     R.string.export_layout to SettingsPage.BACKUP, R.string.import_layout to SettingsPage.BACKUP,
     R.string.set_plugins to SettingsPage.PLUGINS,
-    R.string.ai_title to SettingsPage.AI_ASSISTANT,
-    R.string.ai_enable to SettingsPage.AI_ASSISTANT,
     R.string.permissions to SettingsPage.ABOUT, R.string.a11y to SettingsPage.GESTURES, R.string.perm_notifications to SettingsPage.ABOUT,
 ).map { SearchEntry(it.first, it.second) } +
     SettingsPage.entries.filter { it.parent == SettingsPage.HOME }.map { SearchEntry(it.title, it) }
@@ -494,7 +490,7 @@ private fun MainPage(vm: LauncherViewModel, actions: HomeActions, onClose: () ->
     }
     val groups = listOf(
         R.string.cat_look to listOf(SettingsPage.THEMES, SettingsPage.COLORS, SettingsPage.MOTION, SettingsPage.FONTS, SettingsPage.ICONS, SettingsPage.HOME_SCREEN, SettingsPage.DRAWER, SettingsPage.LOCK_SCREEN),
-        R.string.cat_behavior to listOf(SettingsPage.AI_ASSISTANT, SettingsPage.GESTURES, SettingsPage.HAPTICS),
+        R.string.cat_behavior to listOf(SettingsPage.GESTURES, SettingsPage.HAPTICS),
         R.string.cat_other to listOf(SettingsPage.PLUGINS, SettingsPage.BACKUP, SettingsPage.ABOUT),
     )
     for ((title, pages) in groups) {
@@ -1403,7 +1399,6 @@ private fun GesturesPage(vm: LauncherViewModel, actions: HomeActions) {
         GestureAction.RECENTS to stringResource(R.string.gesture_recents),
         GestureAction.LOCK to stringResource(R.string.gesture_lock),
         GestureAction.SETTINGS to stringResource(R.string.gesture_settings),
-        GestureAction.ASSISTANT to stringResource(R.string.gesture_assistant),
     )
     SettingsSection(stringResource(R.string.set_gestures)) {
         ChoiceItem(Icons.Rounded.Swipe, stringResource(R.string.swipe_up), null, options, s.swipeUp) { v -> upd { it.copy(swipeUp = v) } }

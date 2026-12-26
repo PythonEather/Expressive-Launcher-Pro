@@ -422,7 +422,6 @@ private fun ColumnScope.BehaviorStep(vm: LauncherViewModel) {
         GestureAction.RECENTS to stringResource(R.string.gesture_recents),
         GestureAction.LOCK to stringResource(R.string.gesture_lock),
         GestureAction.SETTINGS to stringResource(R.string.gesture_settings),
-        GestureAction.ASSISTANT to stringResource(R.string.gesture_assistant),
     )
     StepHeader(R.string.onb_behavior_title, R.string.onb_behavior_sub)
     SettingsSection(stringResource(R.string.onb_gestures)) {
