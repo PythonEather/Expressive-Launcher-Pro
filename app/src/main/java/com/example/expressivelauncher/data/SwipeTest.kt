@@ -18,7 +18,7 @@ import java.util.Locale
  * The switches only differ from normal while a run is on.
  */
 object SwipeTest {
-    var pageLayer by mutableStateOf(false)
+    var pageLayer by mutableStateOf(true)
         private set
     var textShadows by mutableStateOf(true)
         private set
@@ -31,7 +31,7 @@ object SwipeTest {
 
     private const val ROUNDS = 3
     private const val PAIRS = 3
-    private val NAMES = arrayOf("A as it is now", "B page layer back", "C text shadows off", "D dock glow off")
+    private val NAMES = arrayOf("A as it is now", "B page layer off", "C text shadows off", "D dock glow off")
     private val SHORT = arrayOf("wait", "touch", "anim", "layout", "record", "sync", "commands", "swap")
 
     private class Frame(val round: Int, val total: Long, val stages: LongArray)
@@ -56,7 +56,7 @@ object SwipeTest {
     }
 
     private fun apply(v: Int) {
-        pageLayer = v == 1
+        pageLayer = v != 1
         textShadows = v != 2
         dockGlow = v != 3
     }

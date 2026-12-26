@@ -972,7 +972,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         }
                         Box(
                             Modifier.fillMaxSize().graphicsLayer {
-                                // No forced offscreen layer: each transition keeps the compositing it sets itself.
+                                // Во время листания RenderThread сдвигает готовый слой с тенями, масками и текстом.
                                 val offset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
                                 val amount = abs(offset).coerceIn(0f, 1f)
                                 if (amount == 0f) return@graphicsLayer

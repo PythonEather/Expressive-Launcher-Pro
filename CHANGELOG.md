@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta17
+
+- Home: page swipes move a ready-made layer of each page again. In the swipe test on a Redmi 9C this cut slow frames from 84% to 2%.
+
 ## 1.0beta16
 
 - Diagnostics: a swipe test that swipes home pages by itself and compares one change at a time (page layer, text shadows, dock glow).
