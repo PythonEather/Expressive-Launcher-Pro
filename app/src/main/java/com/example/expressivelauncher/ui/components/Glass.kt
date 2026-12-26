@@ -157,6 +157,10 @@ class Backdrop internal constructor(internal val layer: GraphicsLayer) {
     internal var blurredSnapshot by mutableStateOf<ImageBitmap?>(null)
         private set
     private val captureMutex = Mutex()
+    private var freshAt = 0L
+
+    /** True right after a capture, so the menu does not take the same picture twice */
+    internal fun isFresh() = snapshot != null && android.os.SystemClock.uptimeMillis() - freshAt < 1500
 
     /**
      * Делает свежий снимок стола ДО показа панели или при смене страницы, не сбрасывая старый снимок в null
@@ -174,6 +178,7 @@ class Backdrop internal constructor(internal val layer: GraphicsLayer) {
                 if (bmp != null) {
                     snapshot = bmp
                     blurredSnapshot = softBlur(bmp)
+                    freshAt = android.os.SystemClock.uptimeMillis()
                 }
             }
         } finally {

@@ -127,6 +127,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -303,6 +304,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     val canRefractHome = themeSpec.glass && Build.VERSION.SDK_INT >= 33 &&
         (WallpaperBlur.clear != null || (CustomWallpaper.active && CustomWallpaper.image != null))
     val liveCanRefractHome by rememberUpdatedState(canRefractHome)
+    val liveCaptureForMenu by rememberUpdatedState(canRefractHome || (themeSpec.accentChrome && settings.blurEverywhere && blurOn))
     val drawerBackdrop = rememberBackdrop()
 
     val pageCount = remember(items) { GridLogic.pageCount(items) }
@@ -693,6 +695,15 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         val target = if (onControl) null else geometry.hitTest(down.position)
                         val slop = viewConfiguration.touchSlop
 
+                        // While the finger rests on an app, load its shortcuts and take the home picture
+                        val warm = if (target?.type == ItemType.APP && !editMode && !selection.active) {
+                            scope.launch {
+                                delay(150)
+                                liveApps[target.appKey]?.let { repo.shortcuts(it) }
+                                if (liveCaptureForMenu) runCatching { homeBackdrop.captureFresh() }
+                            }
+                        } else null
+
                         // Фаза 1: ждём долгое нажатие, отпускание или сдвиг
                         var outcome = 0 // 0 — долгое нажатие, 1 — тап, 2 — сдвиг
                         var moved = Offset.Zero
@@ -713,6 +724,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                             }
                             true
                         }
+                        // A tap or a swipe does not open the menu
+                        if (outcome != 0) warm?.cancel()
 
                         if (outcome == 1) {
                             // Касание во время активного сдвига страниц ничего не запускает; кнопки обрабатывают нажатие сами
@@ -847,8 +860,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                             }
                             val bounds = geometry.itemBounds(target)
                             menu = MenuTarget(target, bounds)
-                            // Рамку изменения размера получают виджеты и большие папки: размер тянется за края
-                            val resizable = target.type == ItemType.WIDGET || (target.type == ItemType.FOLDER && target.largeFolder)
+                            // Widgets get the frame; apps and folders get the white corner handle
+                            val resizable = target.type == ItemType.WIDGET ||
+                                (!target.inDock && (target.type == ItemType.APP || target.type == ItemType.FOLDER))
                             if (resizable && !liveSettings.lockLayout) resizeId = target.id
                             if (liveSettings.lockLayout) return@awaitEachGesture
                         }
@@ -1108,7 +1122,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 }
             }
             LaunchedEffect(m, captureForMenu) {
-                if (m != null && captureForMenu) homeBackdrop.captureFresh()
+                if (m != null && captureForMenu && !homeBackdrop.isFresh()) homeBackdrop.captureFresh()
             }
             if (m != null) {
                 val openedAt = remember(m) { android.os.SystemClock.uptimeMillis() }
@@ -1128,7 +1142,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             // в Expressive и Lite — классическая рамка с 4 ручками по сторонам
             val resizing = resizeId?.let { id -> items.firstOrNull { it.id == id } }
             if (resizing != null && !drag.active && resizing.page == pagerState.currentPage) {
-                if (false) {
+                if (resizing.type != ItemType.WIDGET) {
                     LiquidCornerResizeOverlay(
                         item = resizing,
                         geometry = geometry,
@@ -1157,12 +1171,41 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 }
             }
             LaunchedEffect(drag.active) { if (drag.active) resizeId = null }
+            // Build one hidden menu a few seconds after start
+            var warmItem by remember { mutableStateOf<HomeItem?>(null) }
+            var menuWarmed by remember { mutableStateOf(false) }
+            val liveWarmItems by rememberUpdatedState(items)
+            LaunchedEffect(appMap.isEmpty()) {
+                if (menuWarmed || appMap.isEmpty()) return@LaunchedEffect
+                delay(3000)
+                val first = liveWarmItems.firstOrNull { it.type == ItemType.APP && liveApps[it.appKey] != null }
+                    ?: return@LaunchedEffect
+                liveApps[first.appKey]?.let { repo.shortcuts(it) }
+                warmItem = first
+                repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+                warmItem = null
+                menuWarmed = true
+            }
+            val hidden = warmItem
+            if (hidden != null && menu == null && !drag.active) {
+                WarmUpMenu {
+                    ItemMenu(
+                        item = hidden,
+                        app = hidden.appKey?.let(appMap::get),
+                        vm = vm,
+                        onDismiss = {},
+                        onOpenFolder = {},
+                        onLaunchShortcut = {},
+                        onChangeIcon = {},
+                    )
+                }
+            }
             AnimatedAnchoredMenu(menu, { it.anchor }, screenSize) { t ->
                 ItemMenu(
                     item = t.item,
                     app = t.item.appKey?.let(appMap::get),
                     vm = vm,
-                    onDismiss = { menu = null },
+                    onDismiss = { menu = null; resizeId = null },
                     onOpenFolder = { openFolderId = it },
                     onLaunchShortcut = { s -> repo.startShortcut(s, null) },
                     onChangeIcon = actions::pickAppIcon,
@@ -1173,6 +1216,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     onEditHome = if (!settings.lockLayout) {
                         {
                             menu = null
+                            resizeId = null
                             scope.launch {
                                 if (canRefractHome) runCatching { homeBackdrop.captureFresh() }
                                 editMode = true
@@ -1306,7 +1350,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 showWallpaperSheet -> showWallpaperSheet = false
                 showPlusMenu -> showPlusMenu = false
                 editMode -> { editMode = false; resizeId = null }
-                menu != null -> menu = null
+                menu != null -> { menu = null; resizeId = null }
                 drawerMenu != null -> drawerMenu = null
                 drawerPicked.isNotEmpty() -> drawerPicked = emptySet()
                 showHomeMenu != null -> showHomeMenu = null
@@ -1659,7 +1703,7 @@ private fun HomeCell(
                 },
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 2.dp, top = 2.dp),
             )
-            if (item.type == ItemType.WIDGET || (item.type == ItemType.FOLDER && item.largeFolder) || (item.type == ItemType.APP && (item.w > 1 || item.h > 1))) {
+            if (item.type == ItemType.WIDGET || (!item.inDock && (item.type == ItemType.FOLDER || item.type == ItemType.APP))) {
                 EditCornerArcHandle(
                     item = item,
                     geometry = geometry,
@@ -2543,22 +2587,28 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
         )
     }
 
-    // A soft light that follows the finger. The position is read while drawing, so moving does not recompose
+    // A soft light on the icon or folder under the finger. It is read while drawing, so moving does not recompose
     if (!LocalFx.current.lite) {
         Box(
             Modifier.fillMaxSize().drawWithCache {
-                val radius = 140.dp.toPx()
+                val radius = 100.dp.toPx()
                 val light = androidx.compose.ui.graphics.Brush.radialGradient(
-                    0f to Color.White.copy(alpha = 0.30f),
-                    0.45f to Color.White.copy(alpha = 0.12f),
+                    0f to Color.White.copy(alpha = 0.45f),
+                    0.55f to Color.White.copy(alpha = 0.24f),
                     1f to Color.Transparent,
                     center = Offset.Zero,
                     radius = radius,
                 )
                 onDrawBehind {
-                    val p = drag.pointer
-                    translate(p.x, p.y) {
-                        drawCircle(light, radius, Offset.Zero, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+                    val hit = geometry.hitTest(drag.pointer) ?: return@onDrawBehind
+                    val lightable = hit.type == ItemType.APP || hit.type == ItemType.FOLDER
+                    if (!lightable || drag.all.any { it.id == hit.id }) return@onDrawBehind
+                    val r = geometry.itemBounds(hit)
+                    val k = maxOf(r.width, r.height) * 0.65f / radius
+                    translate(r.center.x, r.center.y) {
+                        scale(k, k, Offset.Zero) {
+                            drawCircle(light, radius, Offset.Zero, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+                        }
                     }
                 }
             },

@@ -154,6 +154,15 @@ fun AnchoredBox(anchor: Rect, content: @Composable () -> Unit) {
     }
 }
 
+/** Builds a menu once without placing it, so the first real opening has less work. Nothing is drawn or touchable */
+@Composable
+fun WarmUpMenu(content: @Composable () -> Unit) {
+    Layout(content = content) { measurables, constraints ->
+        measurables.forEach { it.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight)) }
+        layout(0, 0) {}
+    }
+}
+
 /** Меню вырастает из элемента, к которому привязано, и сворачивается обратно; [target] == null — закрыто. */
 @Composable
 fun <T : Any> AnimatedAnchoredMenu(target: T?, anchor: (T) -> Rect, screen: Size, content: @Composable (T) -> Unit) {
@@ -274,7 +283,9 @@ private fun menuItemShape(index: Int, count: Int): RoundedCornerShape {
 @Composable
 private fun shortcutEntries(app: AppInfo, onShortcut: (ShortcutInfo) -> Unit, onDismiss: () -> Unit): List<MenuEntry> {
     val repo = LocalRepo.current
-    val shortcuts by produceState(emptyList<ShortcutEntry>(), app.key) { value = repo.shortcuts(app) }
+    val shortcuts = androidx.compose.runtime.key(app.key) {
+        produceState(repo.cachedShortcuts(app)) { value = repo.shortcuts(app) }.value
+    }
     return shortcuts.map { s ->
         MenuEntry(s.label, icon = Icons.AutoMirrored.Rounded.OpenInNew, image = s.icon) { onShortcut(s.info); onDismiss() }
     }

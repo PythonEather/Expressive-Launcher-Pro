@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta19
+
+- The app menu gets ready while you hold an icon, to reduce the stutter when it opens.
+- A white corner handle resizes apps and all folders by dragging.
+- The drag light shows only on the icon or folder you are touching.
+
 ## 1.0beta18
 
 - Blur behind the icon menu and open folders before Android 12, made by an OpenGL ES shader.

@@ -1162,7 +1162,22 @@ class AppRepository(
         runCatching { context.startActivity(i) }
     }
 
-    suspend fun shortcuts(app: AppInfo): List<ShortcutEntry> = withContext(Dispatchers.Default) {
+    private val shortcutCache = java.util.concurrent.ConcurrentHashMap<String, List<ShortcutEntry>>()
+
+    fun cachedShortcuts(app: AppInfo): List<ShortcutEntry> = shortcutCache[app.key].orEmpty()
+
+    /** Loads the shortcuts again. An unchanged list is returned as the old object, so an open menu is not rebuilt */
+    suspend fun shortcuts(app: AppInfo): List<ShortcutEntry> {
+        val fresh = queryShortcuts(app)
+        val old = shortcutCache[app.key]
+        if (old != null && old.size == fresh.size &&
+            old.indices.all { old[it].info.id == fresh[it].info.id && old[it].label == fresh[it].label }
+        ) return old
+        shortcutCache[app.key] = fresh
+        return fresh
+    }
+
+    private suspend fun queryShortcuts(app: AppInfo): List<ShortcutEntry> = withContext(Dispatchers.Default) {
         runCatching {
             if (!launcherApps.hasShortcutHostPermission()) return@runCatching emptyList()
             val q = LauncherApps.ShortcutQuery()
