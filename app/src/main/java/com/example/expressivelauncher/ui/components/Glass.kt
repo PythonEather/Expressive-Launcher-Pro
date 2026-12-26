@@ -173,7 +173,7 @@ class Backdrop internal constructor(internal val layer: GraphicsLayer) {
                 val bmp = readLayer()
                 if (bmp != null) {
                     snapshot = bmp
-                    blurredSnapshot = withContext(Dispatchers.Default) { fastBlurSnapshot(bmp) }
+                    blurredSnapshot = softBlur(bmp)
                 }
             }
         } finally {
@@ -186,7 +186,7 @@ class Backdrop internal constructor(internal val layer: GraphicsLayer) {
         val bmp = readLayer()
         if (recorded && readers > 0 && bmp != null) {
             snapshot = bmp
-            blurredSnapshot = withContext(Dispatchers.Default) { fastBlurSnapshot(bmp) }
+            blurredSnapshot = softBlur(bmp)
         }
     }
 
@@ -210,6 +210,11 @@ class Backdrop internal constructor(internal val layer: GraphicsLayer) {
         }
     }
 }
+
+/** GPU shader blur; the CPU blur below is the fallback. Both give a picture 1/5 of the size. */
+private suspend fun softBlur(src: ImageBitmap): ImageBitmap? =
+    GpuBlur.blur(src.asAndroidBitmap(), 5)?.asImageBitmap()
+        ?: withContext(Dispatchers.Default) { fastBlurSnapshot(src) }
 
 /** Быстрое мягкое размытие снимка стола (уменьшение в 5 раз + 2 прохода box blur): ~1–2 мс один раз при открытии меню. */
 private fun fastBlurSnapshot(src: ImageBitmap): ImageBitmap? = runCatching {

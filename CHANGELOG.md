@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0beta18
+
+- Blur behind the icon menu and open folders before Android 12, made by an OpenGL ES shader.
+- Glass panels use the same GPU blur.
+- A soft light follows the icon while dragging.
+- Diagnostics shows whether the GPU blur ran.
+
 ## 1.0beta17
 
 - Home: page swipes move a ready-made layer of each page again. In the swipe test on a Redmi 9C this cut slow frames from 84% to 2%.

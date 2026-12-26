@@ -123,6 +123,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -614,6 +618,25 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             }
         }
 
+        // Before Android 12 there is no live blur: a still picture of the desktop is blurred on the GPU once
+        // and faded in under the item menu and an open folder
+        val softWanted = blurOn && fx.blur && Build.VERSION.SDK_INT < 31 && (menu != null || openFolderId != null)
+        val softBlur = animateFloatAsState(
+            if (softWanted && homeBackdrop.blurredSnapshot != null) 1f else 0f, tween(180), label = "softBlur",
+        )
+        val softHeld by remember { derivedStateOf { softBlur.value > 0.01f } }
+        // The held icon stays sharp, also while the blur fades out
+        val sharpArea = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
+        menu?.let { sharpArea[0] = it.anchor }
+        if (openFolderId != null) sharpArea[0] = null
+        if (softWanted || softHeld) {
+            DisposableEffect(homeBackdrop) {
+                homeBackdrop.attach()
+                onDispose { homeBackdrop.detach() }
+            }
+            LaunchedEffect(homeBackdrop) { homeBackdrop.captureFresh() }
+        }
+
         val overlayBlurRadius = with(density) { (30.dp * settings.blurStrength).toPx() }
         val overlayBlurEffects = if (inWindowBlur) {
             remember(overlayBlurRadius) { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(OVERLAY_BLUR_LEVELS + 1) }
@@ -939,6 +962,30 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                             }
                         }
                     )
+                    .drawWithContent {
+                        val p = softBlur.value
+                        val picture = if (p > 0.01f) homeBackdrop.blurredSnapshot else null
+                        if (picture == null) {
+                            drawContent()
+                            return@drawWithContent
+                        }
+                        val whole = androidx.compose.ui.unit.IntSize(size.width.roundToInt(), size.height.roundToInt())
+                        if (p < 0.99f) {
+                            val paint = androidx.compose.ui.graphics.Paint().apply { alpha = 1f - p }
+                            drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(Offset.Zero, size), paint)
+                            drawContent()
+                            drawContext.canvas.restore()
+                        }
+                        val sharp = sharpArea[0]
+                        if (sharp == null) {
+                            drawImage(picture, dstSize = whole, alpha = p)
+                        } else {
+                            clipRect(sharp.left, sharp.top, sharp.right, sharp.bottom, androidx.compose.ui.graphics.ClipOp.Difference) {
+                                drawImage(picture, dstSize = whole, alpha = p)
+                            }
+                            clipRect(sharp.left, sharp.top, sharp.right, sharp.bottom) { this@drawWithContent.drawContent() }
+                        }
+                    }
                     // Стеклянные панели поверх стола (выбор, зоны переноса, меню) размывают именно это содержимое
                     .backdropSource(homeBackdrop)
                     .windowInsetsPadding(WindowInsets.systemBars),
@@ -1329,7 +1376,10 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     ((showHomeMenu != null && !compactHome) || AppCustomize.app != null)
                 val sheets = !glassTheme && (showWidgets || (themeSpec.accentChrome && showWallpaperSheet))
                 if (!s.blurBackground || s.blurStrength <= 0f) 0
-                else if (under > 0.06f || sheets || menus) (40f * s.blurStrength).roundToInt() else 0
+                else if (under > 0.06f || sheets || menus ||
+                    (Build.VERSION.SDK_INT < 31 && com.example.expressivelauncher.ui.components.CustomWallpaper.active &&
+                        (menu != null || openFolderId != null))
+                ) (40f * s.blurStrength).roundToInt() else 0
             }.distinctUntilChanged().collect { step ->
                 actions.setBlur(step)
             }
@@ -2490,6 +2540,28 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                 .clip(cellShape)
                 .background(colors.primary.copy(alpha = if (folderHint) 0.34f else 0.18f))
                 .border(2.dp, colors.primary.copy(alpha = 0.7f), cellShape),
+        )
+    }
+
+    // A soft light that follows the finger. The position is read while drawing, so moving does not recompose
+    if (!LocalFx.current.lite) {
+        Box(
+            Modifier.fillMaxSize().drawWithCache {
+                val radius = 140.dp.toPx()
+                val light = androidx.compose.ui.graphics.Brush.radialGradient(
+                    0f to Color.White.copy(alpha = 0.30f),
+                    0.45f to Color.White.copy(alpha = 0.12f),
+                    1f to Color.Transparent,
+                    center = Offset.Zero,
+                    radius = radius,
+                )
+                onDrawBehind {
+                    val p = drag.pointer
+                    translate(p.x, p.y) {
+                        drawCircle(light, radius, Offset.Zero, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+                    }
+                }
+            },
         )
     }
 
