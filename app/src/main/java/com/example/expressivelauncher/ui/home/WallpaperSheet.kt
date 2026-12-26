@@ -227,6 +227,7 @@ fun AnimatedVisibilityScope.WallpaperSheet(vm: LauncherViewModel, onDismiss: () 
                             vm.updateSettings {
                                 it.copy(
                                     customWallpaper = if (applyHome) true else it.customWallpaper,
+                                    videoWallpaper = if (applyHome) false else it.videoWallpaper,
                                     wallpaperBlur = if (blurOn) 0.55f else 0f,
                                 )
                             }

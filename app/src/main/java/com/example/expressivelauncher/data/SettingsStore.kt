@@ -87,6 +87,8 @@ class SettingsStore(context: Context) {
             liteIconShape = enumOf("liteIconShape", d.liteIconShape),
             customWallpaper = prefs.getBoolean("customWallpaper", d.customWallpaper),
             wallpaperBlur = prefs.getFloat("wallpaperBlur", d.wallpaperBlur),
+            videoWallpaper = prefs.getBoolean("videoWallpaper", d.videoWallpaper),
+            videoBlur = prefs.getFloat("videoBlur", d.videoBlur),
             wallpaperParallax = prefs.getBoolean("wallpaperParallax", d.wallpaperParallax),
             onboardingVersion = prefs.getInt("onboardingVersion", d.onboardingVersion),
             onboardingStep = prefs.getInt("onboardingStep", d.onboardingStep),
@@ -239,6 +241,8 @@ class SettingsStore(context: Context) {
             .putString("liteIconShape", s.liteIconShape.name)
             .putBoolean("customWallpaper", s.customWallpaper)
             .putFloat("wallpaperBlur", s.wallpaperBlur)
+            .putBoolean("videoWallpaper", s.videoWallpaper)
+            .putFloat("videoBlur", s.videoBlur)
             .putBoolean("wallpaperParallax", s.wallpaperParallax)
             .remove("glassIcons")
             .putInt("onboardingVersion", s.onboardingVersion)

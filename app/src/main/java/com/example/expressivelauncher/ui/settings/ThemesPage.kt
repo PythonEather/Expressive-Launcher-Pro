@@ -445,7 +445,7 @@ fun LauncherWallpaperItems(vm: LauncherViewModel) {
     val handleUri: (android.net.Uri?) -> Unit = { uri ->
         if (uri != null) scope.launch {
             if (com.example.expressivelauncher.ui.components.CustomWallpaper.save(context, uri)) {
-                vm.updateSettings { it.copy(customWallpaper = true) }
+                vm.updateSettings { it.copy(customWallpaper = true, videoWallpaper = false) }
                 com.example.expressivelauncher.ui.components.CustomWallpaper.applyToSystem(context)
                 com.example.expressivelauncher.ui.components.LauncherToast.show(applied)
             } else {
@@ -471,10 +471,10 @@ fun LauncherWallpaperItems(vm: LauncherViewModel) {
     }
     ToggleItem(
         Icons.Rounded.Wallpaper, stringResource(R.string.custom_wallpaper), stringResource(R.string.custom_wallpaper_hint),
-        s.customWallpaper && hasFile,
+        s.customWallpaper && !s.videoWallpaper && hasFile,
     ) { on ->
         if (on && !hasFile) launchPicker() else {
-            vm.updateSettings { it.copy(customWallpaper = on) }
+            vm.updateSettings { it.copy(customWallpaper = on, videoWallpaper = if (on) false else it.videoWallpaper) }
             if (on) scope.launch { com.example.expressivelauncher.ui.components.CustomWallpaper.applyToSystem(context) }
         }
     }
@@ -486,7 +486,7 @@ fun LauncherWallpaperItems(vm: LauncherViewModel) {
                 scope.launch {
                     val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { preset.render(1080, 2400) }
                     if (com.example.expressivelauncher.ui.components.CustomWallpaper.saveBitmap(context, bmp)) {
-                        vm.updateSettings { it.copy(customWallpaper = true) }
+                        vm.updateSettings { it.copy(customWallpaper = true, videoWallpaper = false) }
                         com.example.expressivelauncher.ui.components.CustomWallpaper.applyToSystem(context)
                         com.example.expressivelauncher.ui.components.LauncherToast.show(applied)
                     }
@@ -494,7 +494,8 @@ fun LauncherWallpaperItems(vm: LauncherViewModel) {
             }
         }
     }
-    if (hasFile && s.customWallpaper) {
+    VideoWallpaperItems(vm)
+    if (hasFile && s.customWallpaper && !s.videoWallpaper) {
         // Правка своих обоев: затемнение, размытие (запекается в картинку — стекло видит то же), листание
         SliderItem(Icons.Rounded.Opacity, stringResource(R.string.wallpaper_dim), s.wallpaperDim, 0f..0.7f, { "${(it * 100).roundToInt()}%" }) { v ->
             vm.updateSettings { it.copy(wallpaperDim = v) }
@@ -504,6 +505,54 @@ fun LauncherWallpaperItems(vm: LauncherViewModel) {
         }
         ToggleItem(Icons.Rounded.Wallpaper, stringResource(R.string.wallpaper_parallax), stringResource(R.string.wallpaper_parallax_hint), s.wallpaperParallax) { on ->
             vm.updateSettings { it.copy(wallpaperParallax = on) }
+        }
+    }
+}
+
+@Composable
+private fun VideoWallpaperItems(vm: LauncherViewModel) {
+    val s by vm.settings.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val video = com.example.expressivelauncher.ui.components.VideoWallpaper
+    val version = video.version
+    val hasVideo = remember(version) { video.hasFile(context) }
+    val failed = stringResource(R.string.video_wallpaper_failed)
+    val handleUri: (android.net.Uri?) -> Unit = { uri ->
+        if (uri != null) scope.launch {
+            if (video.save(context, uri)) vm.updateSettings { it.copy(videoWallpaper = true) }
+            else com.example.expressivelauncher.ui.components.LauncherToast.show(failed)
+        }
+    }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+        onResult = handleUri,
+    )
+    val fallbackPick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+        onResult = handleUri,
+    )
+    val launchPicker = {
+        runCatching {
+            pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly))
+        }.onFailure {
+            runCatching { fallbackPick.launch(arrayOf("video/*")) }
+        }
+        Unit
+    }
+    ToggleItem(
+        Icons.Rounded.Wallpaper, stringResource(R.string.video_wallpaper), stringResource(R.string.video_wallpaper_hint),
+        s.videoWallpaper && hasVideo,
+    ) { on ->
+        if (on && !hasVideo) launchPicker() else vm.updateSettings { it.copy(videoWallpaper = on) }
+    }
+    ActionItem(Icons.Rounded.Palette, stringResource(R.string.video_wallpaper_pick), stringResource(R.string.video_wallpaper_pick_hint), onClick = launchPicker)
+    if (hasVideo && s.videoWallpaper) {
+        SliderItem(Icons.Rounded.BlurOn, stringResource(R.string.video_wallpaper_blur), s.videoBlur, 0f..1f, { "${(it * 100).roundToInt()}%" }, steps = 9) { v ->
+            vm.updateSettings { it.copy(videoBlur = v) }
+        }
+        SliderItem(Icons.Rounded.Opacity, stringResource(R.string.wallpaper_dim), s.wallpaperDim, 0f..0.7f, { "${(it * 100).roundToInt()}%" }) { v ->
+            vm.updateSettings { it.copy(wallpaperDim = v) }
         }
     }
 }

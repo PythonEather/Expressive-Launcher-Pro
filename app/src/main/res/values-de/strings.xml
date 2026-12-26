@@ -704,4 +704,10 @@
     <string name="update_install">%s installieren</string>
     <string name="update_failed">Update fehlgeschlagen. Tippe, um es erneut zu versuchen</string>
     <string name="update_ready_toast">Update %s ist bereit: Einstellungen → Info</string>
+    <string name="video_wallpaper">Video-Hintergrund</string>
+    <string name="video_wallpaper_hint">Ein stummes Video läuft hinter dem Startbildschirm und wird live weichgezeichnet</string>
+    <string name="video_wallpaper_pick">Video wählen</string>
+    <string name="video_wallpaper_pick_hint">Kurzen Clip vom Handy wählen, bis 150 MB</string>
+    <string name="video_wallpaper_blur">Video-Unschärfe</string>
+    <string name="video_wallpaper_failed">Dieses Video kann nicht verwendet werden</string>
 </resources>

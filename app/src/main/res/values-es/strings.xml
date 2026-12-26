@@ -704,4 +704,10 @@
     <string name="update_install">Instalar %s</string>
     <string name="update_failed">Falló la actualización. Toca para reintentar</string>
     <string name="update_ready_toast">La actualización %s está lista: Ajustes → Acerca de</string>
+    <string name="video_wallpaper">Fondo de vídeo</string>
+    <string name="video_wallpaper_hint">Un vídeo sin sonido se repite detrás del inicio y se desenfoca en vivo</string>
+    <string name="video_wallpaper_pick">Elegir vídeo</string>
+    <string name="video_wallpaper_pick_hint">Elige un clip corto del teléfono, hasta 150 MB</string>
+    <string name="video_wallpaper_blur">Desenfoque del vídeo</string>
+    <string name="video_wallpaper_failed">No se pudo usar este vídeo</string>
 </resources>

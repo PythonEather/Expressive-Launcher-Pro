@@ -704,4 +704,10 @@
     <string name="update_install">Installer %s</string>
     <string name="update_failed">Échec de la mise à jour. Touchez pour réessayer</string>
     <string name="update_ready_toast">La mise à jour %s est prête : Paramètres → À propos</string>
+    <string name="video_wallpaper">Fond vidéo</string>
+    <string name="video_wallpaper_hint">Une vidéo muette tourne derrière l’accueil et est floutée en direct</string>
+    <string name="video_wallpaper_pick">Choisir une vidéo</string>
+    <string name="video_wallpaper_pick_hint">Choisissez un court clip du téléphone, 150 Mo maximum</string>
+    <string name="video_wallpaper_blur">Flou de la vidéo</string>
+    <string name="video_wallpaper_failed">Impossible d’utiliser cette vidéo</string>
 </resources>

@@ -324,7 +324,7 @@ object Diagnostics {
             |Power saver: ${power.isPowerSaveMode}, heat level (0 is normal): $heat
             |Frames: $frames, slow (over ${String.format(java.util.Locale.US, "%.1f", budgetNs / 1e6)} ms): $slow ($percent%), frozen (>700 ms): $frozen, worst: $worstMs ms
         """.trimMargin()
-        return head + "\n" + CompileStatus.line + "\n" + com.example.expressivelauncher.ui.components.GpuBlur.report() + "\n\n" + SwipeTest.report() + "\n\n" + DeepProfile.report() +
+        return head + "\n" + CompileStatus.line + "\n" + com.example.expressivelauncher.ui.components.GpuBlur.report() + "\n" + com.example.expressivelauncher.ui.components.VideoBlurPipe.report() + "\n\n" + SwipeTest.report() + "\n\n" + DeepProfile.report() +
             "\n\n" + causes() + "\n\nLast crash:\n" + crash
     }
 }

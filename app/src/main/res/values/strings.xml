@@ -736,4 +736,10 @@
     <string name="update_install">Install %s</string>
     <string name="update_failed">Update failed. Tap to try again</string>
     <string name="update_ready_toast">Update %s is ready: Settings → About</string>
+    <string name="video_wallpaper">Video wallpaper</string>
+    <string name="video_wallpaper_hint">A muted video loops behind the home screen and is blurred live</string>
+    <string name="video_wallpaper_pick">Choose video</string>
+    <string name="video_wallpaper_pick_hint">Pick a short clip from your phone, up to 150 MB</string>
+    <string name="video_wallpaper_blur">Video blur</string>
+    <string name="video_wallpaper_failed">Could not use this video</string>
 </resources>

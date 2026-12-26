@@ -905,7 +905,7 @@ private fun LawnchairHomeMenu(
                                     scope.launch {
                                         val ok = CustomWallpaper.saveFile(context, file)
                                         if (ok) {
-                                            vm.updateSettings { it.copy(customWallpaper = true) }
+                                            vm.updateSettings { it.copy(customWallpaper = true, videoWallpaper = false) }
                                             com.example.expressivelauncher.ui.components.CustomWallpaper.applyToSystem(
                                                 context,
                                                 android.app.WallpaperManager.FLAG_SYSTEM,

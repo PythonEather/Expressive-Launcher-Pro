@@ -1468,7 +1468,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 val sheets = !glassTheme && (showWidgets || (themeSpec.accentChrome && showWallpaperSheet))
                 if (!s.blurBackground || s.blurStrength <= 0f) 0
                 else if (under > 0.06f || sheets || menus ||
-                    (Build.VERSION.SDK_INT < 31 && com.example.expressivelauncher.ui.components.CustomWallpaper.active &&
+                    ((Build.VERSION.SDK_INT < 31 && com.example.expressivelauncher.ui.components.CustomWallpaper.active ||
+                        com.example.expressivelauncher.ui.components.VideoWallpaper.active) &&
                         (menu != null || openFolderId != null))
                 ) (40f * s.blurStrength).roundToInt() else 0
             }.distinctUntilChanged().collect { step ->
@@ -1634,6 +1635,11 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
 
 /** The blurred copy of the wallpaper, placed like the real one. Draws nothing without a real picture */
 internal fun DrawScope.drawBlurredWallpaper(alpha: Float, dim: Float) {
+    // The video wallpaper is blurred live underneath: a still picture must not cover it
+    if (com.example.expressivelauncher.ui.components.VideoWallpaper.active) {
+        if (dim > 0f) drawRect(Color.Black, alpha = dim * alpha)
+        return
+    }
     val blur = com.example.expressivelauncher.ui.components.WallpaperBlur
     val frame = blur.frame ?: return
     if (blur.clear == null && !frame.thumbnail) return

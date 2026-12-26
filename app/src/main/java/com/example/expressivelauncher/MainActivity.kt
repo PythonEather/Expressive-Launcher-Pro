@@ -372,7 +372,17 @@ class MainActivity : ComponentActivity(), HomeActions {
             val overGlass = spec.glass && (showSettings || onboarding)
             // Свои обои лаунчера: рисуются в окне, системные обои за ним не нужны (живые ещё и тратят батарею)
             val context = androidx.compose.ui.platform.LocalContext.current
-            val customOn = settings.customWallpaper && remember(settings.customWallpaper, com.example.expressivelauncher.ui.components.CustomWallpaper.version) {
+            val videoOn = settings.videoWallpaper && remember(settings.videoWallpaper, com.example.expressivelauncher.ui.components.VideoWallpaper.version) {
+                com.example.expressivelauncher.ui.components.VideoWallpaper.hasFile(context)
+            }
+            androidx.compose.runtime.LaunchedEffect(videoOn) {
+                if (com.example.expressivelauncher.ui.components.VideoWallpaper.active != videoOn) {
+                    com.example.expressivelauncher.ui.components.VideoWallpaper.active = videoOn
+                    WallpaperGlass.invalidate()
+                    applyBlur()
+                }
+            }
+            val customOn = !videoOn && settings.customWallpaper && remember(settings.customWallpaper, com.example.expressivelauncher.ui.components.CustomWallpaper.version) {
                 com.example.expressivelauncher.ui.components.CustomWallpaper.hasFile(context)
             }
             val customImage = com.example.expressivelauncher.ui.components.CustomWallpaper.image
@@ -384,7 +394,7 @@ class MainActivity : ComponentActivity(), HomeActions {
             }
             val customReady = customOn && customImage != null
             androidx.compose.runtime.LaunchedEffect(spec.lite, customOn, onboarding, settings.blurBackground) {
-                if (!spec.lite && !customOn && !onboarding && settings.blurBackground) askWallpaperPermission()
+                if (!spec.lite && !customOn && !videoOn && !onboarding && settings.blurBackground) askWallpaperPermission()
             }
             com.example.expressivelauncher.ui.components.CustomWallpaper.parallaxOn = settings.wallpaperParallax
             androidx.compose.runtime.LaunchedEffect(settings.wallpaperBlur) {
@@ -397,7 +407,7 @@ class MainActivity : ComponentActivity(), HomeActions {
                 // Флаг показа системных обоев не снимаем даже со своими обоями: по нему Android считает окно
                 // рабочим столом и раскрывает приложения из значка. Без флага лаунчер для системы — обычное
                 // приложение, и запуск шёл стандартным сдвигом вбок (это и был рывок). Свою картинку рисуем поверх
-                val light = if (customReady) customLight else null
+                val light = if (videoOn) com.example.expressivelauncher.ui.components.VideoWallpaper.light else if (customReady) customLight else null
                 if (light != customWallpaperLight) {
                     customWallpaperLight = light
                     applySystemBars()
@@ -431,9 +441,15 @@ class MainActivity : ComponentActivity(), HomeActions {
                     LocalSettings provides settings,
                     LocalBadges provides badges,
                     LocalHostView provides window.decorView,
-                    LocalWallpaperLight provides (if (customReady) customLight else wallpaperLight),
+                    LocalWallpaperLight provides (if (videoOn) com.example.expressivelauncher.ui.components.VideoWallpaper.light else if (customReady) customLight else wallpaperLight),
                 ) {
                     Box(Modifier.fillMaxSize().themeFadeSource(fade)) {
+                        if (videoOn) com.example.expressivelauncher.ui.components.VideoWallpaperView(
+                            blur = if (drawerBlurred) 1f else settings.videoBlur,
+                            // Hidden under settings or the lock screen: the video holds still and costs nothing
+                            playing = !settingsCovers && !showLockScreen,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                         if (customOn) com.example.expressivelauncher.ui.components.LauncherWallpaper(
                             // Под настройками обои не размываются: стекло панелей должно преломлять чёткую картинку,
                             // а не размытое пятно. Размытие — только под меню приложений
@@ -1027,7 +1043,7 @@ class MainActivity : ComponentActivity(), HomeActions {
         drawerBlurred = homeBlurDp > 0
         // Со своими обоями за окном ничего не видно: размывать системой то, что закрыто картинкой лаунчера,
         // — лишняя работа видеокарты на каждом кадре (свои обои размываются готовой копией, см. LauncherWallpaper)
-        val radiusDp = if (com.example.expressivelauncher.ui.components.CustomWallpaper.active) 0 else wanted
+        val radiusDp = if (com.example.expressivelauncher.ui.components.CustomWallpaper.active || com.example.expressivelauncher.ui.components.VideoWallpaper.active) 0 else wanted
         if (Build.VERSION.SDK_INT >= 31) {
             val radiusPx = (radiusDp * resources.displayMetrics.density).toInt().coerceAtLeast(0)
             if (radiusPx == lastAppliedWindowBlurPx) return

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta25
+
+- New: video wallpaper. Pick a clip and the launcher plays it behind the home screen with live blur, on Android 8.1 and newer. Set how blurred it is, or turn the blur down to zero.
+- The video blurs fully behind the app drawer, folders and menus, and holds still while hidden or in battery saver.
+
 ## 1.0beta24
 
 - Android 8 to 11: live wallpapers now get blur behind folders, menus and the app drawer, made from the wallpaper's preview picture.

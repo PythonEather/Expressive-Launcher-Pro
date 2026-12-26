@@ -149,8 +149,11 @@ object WallpaperBlur {
             CustomWallpaper.decode(CustomWallpaper.file(context), screen)?.let { android.graphics.drawable.BitmapDrawable(context.resources, it) }
         } else null
         // A live wallpaper's pixels are closed to apps. Before Android 12 (no window blur) its preview picture stands in
-        val live = if (custom == null) runCatching { wm.wallpaperInfo }.getOrNull() else null
-        val preview = if (live != null && android.os.Build.VERSION.SDK_INT < 31) {
+        val video = if (VideoWallpaper.active) VideoWallpaper.still(context, screen) else null
+        val live = if (custom == null && video == null) runCatching { wm.wallpaperInfo }.getOrNull() else null
+        val preview = if (video != null) {
+            android.graphics.drawable.BitmapDrawable(context.resources, video)
+        } else if (live != null && android.os.Build.VERSION.SDK_INT < 31) {
             runCatching { live.loadThumbnail(context.packageManager) }.getOrNull()
                 ?.takeIf { it.intrinsicWidth > 0 && it.intrinsicHeight > 0 }
         } else null

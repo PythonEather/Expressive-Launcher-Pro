@@ -192,6 +192,8 @@ data class Settings(
     val glassIconShape: IconShape = IconShape.CONTINUOUS, // маска значков в Liquid Glass
     val liteIconShape: IconShape = IconShape.CIRCLE, // маска значков в Material You Lite
     val customWallpaper: Boolean = false,
+    val videoWallpaper: Boolean = false, // a looping video drawn by the launcher instead of the wallpaper
+    val videoBlur: Float = 0.6f, // how blurred that video is on the home screen, 0..1
     val wallpaperBlur: Float = 0f, // размытие своих обоев лаунчера, 0..1
     val wallpaperParallax: Boolean = true, // свои обои листаются вместе со страницами // лаунчер рисует свою картинку вместо системных обоев: её видит жидкое стекло
     val onboardingVersion: Int = 0, // какую версию первоначальной настройки пользователь прошёл; 0 — ни одну

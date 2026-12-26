@@ -740,4 +740,10 @@
     <string name="update_install">Установить %s</string>
     <string name="update_failed">Не удалось обновить. Нажмите, чтобы повторить</string>
     <string name="update_ready_toast">Обновление %s готово: Настройки → О приложении</string>
+    <string name="video_wallpaper">Видеообои</string>
+    <string name="video_wallpaper_hint">Беззвучное видео крутится за рабочим столом и размывается на лету</string>
+    <string name="video_wallpaper_pick">Выбрать видео</string>
+    <string name="video_wallpaper_pick_hint">Короткий ролик с телефона, до 150 МБ</string>
+    <string name="video_wallpaper_blur">Размытие видео</string>
+    <string name="video_wallpaper_failed">Не удалось использовать это видео</string>
 </resources>
