@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta30
+
+- Old-style app icons with gradient backgrounds now fill the whole icon shape.
+
 ## 1.0beta29
 
 - New Pixel-style widgets: Cookie clock, Weather, At a Glance and Battery. Add them from the widget list.

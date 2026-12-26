@@ -84,7 +84,7 @@ private val HEX_DIGITS = "0123456789abcdef"
  * и вырезает детали на плашке. v12: на Android 8–12 монохромный слой читается из XML значка. v11: значок, снятый
  * во время обновления приложения, больше не сохраняется.
  */
-const val ICON_CACHE_DIR = "icons_v16"
+const val ICON_CACHE_DIR = "icons_v17"
 
 class AppRepository(
     private val context: Context,
@@ -876,7 +876,7 @@ class AppRepository(
             if (dist > 60) spread++
         }
         // Пёстрый край (фото, градиент) не растягиваем
-        if (spread > 14) return@runCatching null
+        if (spread > 14 && fill < 0.9f) return@runCatching null
         val out = createBitmap(s, s)
         val c = Canvas(out)
         c.drawColor(android.graphics.Color.rgb(er, eg, eb))
