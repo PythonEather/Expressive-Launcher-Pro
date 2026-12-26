@@ -31,18 +31,20 @@ fun Modifier.bouncyClickable(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "press",
     )
-    val bounds = remember { arrayOf(Rect.Zero) }
+    // Keep the coordinates only: working out the bounds on every scroll frame, for every tile, was wasted work.
+    val place = remember { arrayOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    fun bounds(): Rect = place[0]?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero
     val haptics = com.example.expressivelauncher.ui.LocalHaptics.current
     return this
-        .onGloballyPositioned { bounds[0] = it.boundsInRoot() }
+        .onGloballyPositioned { place[0] = it }
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .combinedClickable(
             interactionSource = source,
             indication = null,
             // Вибрацией управляют настройки лаунчера, встроенная сработала бы и при выключенной
             hapticFeedbackEnabled = false,
-            onClick = { onClick(bounds[0]) },
-            onLongClick = onLongClick?.let { l -> { haptics.play(HapticKind.HEAVY, HapticGroup.TOUCH); l(bounds[0]) } },
+            onClick = { onClick(bounds()) },
+            onLongClick = onLongClick?.let { l -> { haptics.play(HapticKind.HEAVY, HapticGroup.TOUCH); l(bounds()) } },
         )
 }
 

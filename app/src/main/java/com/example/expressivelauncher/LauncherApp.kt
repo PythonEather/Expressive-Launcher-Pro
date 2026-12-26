@@ -24,4 +24,9 @@ class LauncherApp : Application() {
         com.example.expressivelauncher.data.AppStyles.load(this)
         com.example.expressivelauncher.data.BadgeListenerService.ensureBound(this)
     }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        com.example.expressivelauncher.ui.components.IconBitmaps.trim(level)
+    }
 }

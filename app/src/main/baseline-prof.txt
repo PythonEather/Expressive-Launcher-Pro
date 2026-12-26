@@ -1,0 +1,3 @@
+# Ask Android to compile the launcher ahead of time instead of while it is being used.
+HSPLcom/example/expressivelauncher/**->**(**)**
+Lcom/example/expressivelauncher/**;

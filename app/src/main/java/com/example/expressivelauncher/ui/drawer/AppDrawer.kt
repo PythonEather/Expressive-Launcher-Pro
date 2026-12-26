@@ -603,7 +603,13 @@ private fun PickedBar(count: Int, onAdd: () -> Unit, onClear: () -> Unit) {
 /** Отметка на значке в режиме выбора: приложение уменьшается, в углу появляется галочка. */
 @Composable
 private fun PickedIcon(app: AppInfo, size: androidx.compose.ui.unit.Dp) {
-    val on = app.key in LocalPicked.current
+    val picked = LocalPicked.current
+    // Nothing picked: skip the animation wrappers, which every new tile would pay for during a fling.
+    if (picked.isEmpty()) {
+        AppIconImage(app, size)
+        return
+    }
+    val on = app.key in picked
     val cs = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
     val scale by animateFloatAsState(if (on) 0.82f else 1f, motion.fastSpatialSpec(), label = "pickScale")
@@ -849,7 +855,7 @@ private fun AppsContent(apps: List<AppInfo>, drawer: DrawerState, onLaunch: (App
             )
         } else if (showScroller) {
             FastScroller(
-                letters, active, current, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp),
+                letters, active, { current }, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp),
                 onLetter = { c ->
                     if (c != active) {
                         active = c
@@ -927,7 +933,7 @@ private fun AppRow(app: AppInfo, onLaunch: (AppInfo, Rect?) -> Unit, onMenu: (Ap
 
 /** Вертикальный контейнер с буквами: касание и протягивание прокручивают к секции, активная буква подсвечена. */
 @Composable
-private fun FastScroller(letters: List<Char>, active: Char?, current: Char?, modifier: Modifier, onLetter: (Char) -> Unit, onEnd: () -> Unit) {
+private fun FastScroller(letters: List<Char>, active: Char?, current: () -> Char?, modifier: Modifier, onLetter: (Char) -> Unit, onEnd: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     var heightPx by remember { mutableStateOf(1f) }
     fun at(y: Float) {
@@ -967,6 +973,8 @@ private fun FastScroller(letters: List<Char>, active: Char?, current: Char?, mod
         verticalArrangement = Arrangement.SpaceEvenly,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Read here, so a new first letter redraws only this strip and not the whole app list.
+        val here = current()
         for (c in letters) {
             val on = c == active
             val motion = MaterialTheme.motionScheme
@@ -982,8 +990,8 @@ private fun FastScroller(letters: List<Char>, active: Char?, current: Char?, mod
                 Text(
                     c.toString(), style = MaterialTheme.typography.labelSmall,
                     // Заголовков больше нет: полоса показывает, на какой букве сейчас список
-                    fontWeight = if (on || c == current) FontWeight.ExtraBold else FontWeight.Medium,
-                    color = if (on) cs.onPrimary else if (c == current) cs.primary else cs.onSurfaceVariant,
+                    fontWeight = if (on || c == here) FontWeight.ExtraBold else FontWeight.Medium,
+                    color = if (on) cs.onPrimary else if (c == here) cs.primary else cs.onSurfaceVariant,
                 )
             }
         }

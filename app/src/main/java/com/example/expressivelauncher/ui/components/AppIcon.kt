@@ -280,7 +280,7 @@ private fun duotoneFilter(dark: Color, light: Color): ColorFilter {
  * Растры аппаратные (Bitmap.createBitmap(Picture)) и Java-кучу не занимают.
  */
 object IconBitmaps {
-    private val cache = object : android.util.LruCache<String, ImageBitmap>(64 * 1024 * 1024) {
+    private val cache = object : android.util.LruCache<String, ImageBitmap>(32 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
     }
 
@@ -289,6 +289,15 @@ object IconBitmaps {
     val renderDispatcher = kotlinx.coroutines.Dispatchers.Default.limitedParallelism(2)
 
     fun get(key: String): ImageBitmap? = cache.get(key)
+
+    /** Gives memory back when the system runs short. Dropped icons are drawn again when next needed. */
+    fun trim(level: Int) {
+        val critical = level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE
+        val low = level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_MODERATE
+        if (critical) cache.evictAll() else if (low) cache.trimToSize(cache.maxSize() / 2)
+    }
     fun put(key: String, bitmap: ImageBitmap) { cache.put(key, bitmap) }
     fun clear() {
         cache.evictAll()
@@ -657,7 +666,7 @@ internal fun WarmAppIcons(apps: List<AppInfo>, size: Dp) {
         kotlinx.coroutines.delay(600)
         val px = with(density) { size.toPx() }
         val stroke = with(density) { 1.dp.toPx() }
-        for (app in apps.take(200)) {
+        for (app in apps.take(400)) {
             val style = AppStyles.of(app.key)
             if (style?.shape != null) continue
             val icon = repo.cachedIcon(app) ?: repo.icon(app) ?: continue
