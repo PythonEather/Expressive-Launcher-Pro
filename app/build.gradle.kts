@@ -15,7 +15,9 @@ val aiWorkerUrl = (localProps.getProperty("ai.worker.url")
 
 android {
     namespace = "com.example.expressivelauncher"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     ndkVersion = "28.2.13676358"
     externalNativeBuild {
         ndkBuild {
@@ -29,8 +31,8 @@ android {
         targetSdk = 36
         // versionCode обязательно расти: иначе часть установщиков не ставит APK поверх уже
         // установленной версии и пишет «Приложение не установлено»
-        versionCode = 41
-        versionName = "1.0beta27"
+        versionCode = 42
+        versionName = "1.0beta28"
 
         buildConfigField("String", "AI_WORKER_URL", "\"$aiWorkerUrl\"")
 

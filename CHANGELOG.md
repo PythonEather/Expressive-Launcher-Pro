@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta28
+
+- Updated to the newest Material 3 Expressive preview.
+
 ## 1.0beta27
 
 - New Pixel layout, on by default: no panel behind the dock, a slim search pill, and a clean app drawer without the big search card. Turn it off in Themes.
