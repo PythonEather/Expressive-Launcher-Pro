@@ -82,7 +82,12 @@ class BadgeListenerService : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification?) = refresh()
 
     private fun refresh() {
+        worker.execute { runCatching { load() } }
+    }
+
+    private fun load() {
         val list = runCatching { activeNotifications }.getOrNull() ?: return
+        if (instance !== this) return
         val visible = list.filter {
             it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0
         }
@@ -147,6 +152,9 @@ class BadgeListenerService : NotificationListenerService() {
     companion object {
         @Volatile
         private var instance: BadgeListenerService? = null
+
+        // One thread, so updates stay in order
+        private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
 
         val isConnected: Boolean get() = instance != null
 

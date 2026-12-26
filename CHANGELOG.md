@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta12
+
+- Android 11 and older: theme colours now change instantly instead of fading, to reduce stutter.
+- Notification badges are read in the background, to reduce stutter while you use the launcher.
+
 ## 1.0beta11
 
 - Liquid Glass should be lighter on Android 12 and older: panels no longer have the faint inner glow, and their edge highlight is drawn a cheaper way.

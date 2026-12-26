@@ -52,6 +52,11 @@ class ThemeFade internal constructor(private val scope: CoroutineScope, internal
     /** Применяет [apply] (обычно запись настроек) с кросс-фейдом. [durationMs] — длительность растворения. */
     fun switch(durationMs: Int = 320, apply: () -> Unit) {
         com.example.expressivelauncher.data.Diagnostics.themeSwitched()
+        // Older phones: the screenshot and the fade cost too much, so apply straight away
+        if (android.os.Build.VERSION.SDK_INT < 31) {
+            apply()
+            return
+        }
         scope.launch {
             mutex.withLock {
                 var shot: ImageBitmap? = null
@@ -129,7 +134,7 @@ fun animatedScheme(target: ColorScheme, durationMs: Int): ColorScheme {
         // Начинаем с того, что на экране сейчас, даже если прошлый переход не закончился
         from.value = lerpScheme(from.value, to.value, progress.value)
         to.value = target
-        if (themeFading) {
+        if (themeFading || android.os.Build.VERSION.SDK_INT < 31) {
             progress.snapTo(1f)
         } else {
             progress.snapTo(0f)
