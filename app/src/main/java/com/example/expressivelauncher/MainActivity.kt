@@ -404,6 +404,12 @@ class MainActivity : ComponentActivity(), HomeActions {
                 }
             }
             val homeAlpha by androidx.compose.animation.core.animateFloatAsState(if (overGlass) 0f else 1f, label = "homeUnderGlass")
+            // Settings is opaque: once it is fully open, the home screen under it is not drawn
+            val settingsTransition = androidx.compose.runtime.remember { androidx.compose.animation.core.MutableTransitionState(showSettings) }
+            settingsTransition.targetState = showSettings
+            val settingsCovers = settingsTransition.isIdle && settingsTransition.currentState
+            val settingsOnTop = showSettings && !showLockScreen
+            androidx.compose.runtime.SideEffect { com.example.expressivelauncher.data.Diagnostics.settingsOpen = settingsOnTop }
             val blurOnboarding = spec.glass && onboarding
             androidx.compose.runtime.LaunchedEffect(blurOnboarding, settings.blurStrength) {
                 overlayBlurDp = if (blurOnboarding) (48f * settings.blurStrength).toInt().coerceIn(8, 96) else 0
@@ -452,11 +458,11 @@ class MainActivity : ComponentActivity(), HomeActions {
                             )
                             com.example.expressivelauncher.ui.components.LauncherToastHost()
                         } else {
-                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = homeAlpha }) {
+                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (settingsCovers) 0f else homeAlpha }) {
                             HomeScreen(vm, this@MainActivity, showDesktopPlugin = !showSettings && !onboarding)
                         }
                         AnimatedVisibility(
-                            visible = showSettings,
+                            visibleState = settingsTransition,
                             enter = if (spec.glass) {
                                 fadeIn(androidx.compose.animation.core.tween(210)) +
                                     scaleIn(androidx.compose.animation.core.spring(0.80f, 350f), initialScale = 0.92f) +

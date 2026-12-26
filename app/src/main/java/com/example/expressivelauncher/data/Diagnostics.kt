@@ -67,6 +67,8 @@ object Diagnostics {
 
     /** Set by the app drawer while it is open. */
     @Volatile var drawer: String? = null
+    /** Settings lives in MainActivity, so it needs its own flag to not be counted as the home screen. */
+    @Volatile var settingsOpen = false
     /** True while the report itself is on screen, so it does not measure itself. */
     @Volatile var reading = false
     @Volatile private var themeUntil = 0L
@@ -105,6 +107,7 @@ object Diagnostics {
     private fun screen(): String = when {
         SystemClock.uptimeMillis() < themeUntil -> "Theme switch"
         activity == "LockScreenActivity" -> "Lock screen"
+        activity == "MainActivity" && settingsOpen -> "Settings"
         activity == "MainActivity" -> drawer ?: "Home screen"
         else -> activity.removeSuffix("Activity")
     }

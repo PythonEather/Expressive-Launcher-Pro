@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta14
+
+- Settings: the home screen is no longer drawn underneath once Settings is open.
+- App drawer: the search card paints one layer less, with the same look.
+- Diagnostics: Settings is now listed on its own, not as the home screen.
+
 ## 1.0beta13
 
 - Drawer icons are lighter to scroll: less work per icon.

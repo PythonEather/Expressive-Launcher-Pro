@@ -31,6 +31,9 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -492,11 +495,20 @@ private fun AccentSearchBlock(
     val ac = accentColors()
     val motion = MaterialTheme.motionScheme
     val shape = RoundedCornerShape(36.dp)
-    Column(
-        modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()
-            .accentGlow(shape, 0.6f)
-            .clip(shape).background(ac.panel).padding(8.dp),
-    ) {
+    Box(modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()) {
+    // The glow is a separate layer that skips the area hidden under the opaque card
+    Box(
+        Modifier.matchParentSize()
+            .drawWithContent {
+                // 11 dp in from each side is still inside the 36 dp rounded corners
+                val inset = 11.dp.toPx()
+                clipRect(inset, inset, size.width - inset, size.height - inset, ClipOp.Difference) {
+                    this@drawWithContent.drawContent()
+                }
+            }
+            .accentGlow(shape, 0.6f),
+    )
+    Column(Modifier.fillMaxWidth().clip(shape).background(ac.panel).padding(8.dp)) {
         val field: @Composable () -> Unit = {
             SearchField(query, onQuery, focus, overflow, setOverflow, vm, actions, onGo = onGo, accent = true)
         }
@@ -514,6 +526,7 @@ private fun AccentSearchBlock(
             }
         }
         if (top) { field(); row() } else { row(); field() }
+    }
     }
 }
 
