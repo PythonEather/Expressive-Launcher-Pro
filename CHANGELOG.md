@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta16
+
+- Diagnostics: a swipe test that swipes home pages by itself and compares one change at a time (page layer, text shadows, dock glow).
+- Diagnostics: a 30 second deep profile (what the main thread ran, processor time of each thread).
+- Diagnostics: every stage of slow frames, typical frame times, how often parts were rebuilt, and whether the app is compiled.
+
 ## 1.0beta15
 
 - Home: crossing to another page no longer redraws the whole home screen mid-swipe.

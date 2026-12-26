@@ -27,6 +27,7 @@ internal fun DiagnosticsPage() {
     var finding by remember { mutableStateOf(Diagnostics.isFinding(context)) }
     androidx.compose.runtime.DisposableEffect(Unit) {
         Diagnostics.reading = true
+        com.example.expressivelauncher.data.CompileStatus.refresh()
         onDispose { Diagnostics.reading = false }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -53,6 +54,21 @@ internal fun DiagnosticsPage() {
             })
             Text("Find causes", color = MaterialTheme.colorScheme.onSurface)
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                com.example.expressivelauncher.data.SwipeTest.arm()
+                report = Diagnostics.report(context)
+            }) { Text("Swipe test") }
+            Button(onClick = {
+                com.example.expressivelauncher.data.DeepProfile.start()
+                report = Diagnostics.report(context)
+            }) { Text("Deep profile 30 s") }
+        }
+        Text(
+            "Swipe test: tap it, press Home, then don't touch for about 90 seconds. Deep profile: tap it, press Home and use the launcher for 30 seconds. Then come back and Share.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         SelectionContainer(Modifier) {
             Text(report, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface)

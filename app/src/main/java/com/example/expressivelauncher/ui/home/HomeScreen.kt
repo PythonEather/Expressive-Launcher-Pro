@@ -579,7 +579,24 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         if (drag.landing != null) { delay(400); drag.landing = null }
     }
 
+    LaunchedEffect(Unit) {
+        snapshotFlow { com.example.expressivelauncher.data.SwipeTest.armed }.collect { armed ->
+            if (armed) {
+                // About 75 s without a touch: the screen must not sleep in the middle
+                hostView?.keepScreenOn = true
+                try {
+                    com.example.expressivelauncher.data.SwipeTest.run(pagerState) {
+                        !com.example.expressivelauncher.data.Diagnostics.settingsOpen && drawer.progress == 0f
+                    }
+                } finally {
+                    hostView?.keepScreenOn = false
+                }
+            }
+        }
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        androidx.compose.runtime.SideEffect { com.example.expressivelauncher.data.Diagnostics.composed("Home screen body") }
         val screenHeightPx = with(density) { maxHeight.toPx() }
         val screenSize = androidx.compose.ui.geometry.Size(with(density) { maxWidth.toPx() }, screenHeightPx)
         val liveHeight by rememberUpdatedState(screenHeightPx)
@@ -960,6 +977,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                 val amount = abs(offset).coerceIn(0f, 1f)
                                 if (amount == 0f) return@graphicsLayer
                                 applyPageTransition(transition, offset.coerceIn(-1f, 1f), amount)
+                                if (com.example.expressivelauncher.data.SwipeTest.pageLayer) {
+                                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                                }
                             },
                         ) {
                             for (item in byPage[page].orEmpty()) {
@@ -1489,6 +1509,7 @@ private fun HomeCell(
     jiggleAngle: () -> Float = { 0f },
     onQuickResize: () -> Unit = {},
 ) {
+    androidx.compose.runtime.SideEffect { com.example.expressivelauncher.data.Diagnostics.composed("Home icon cells") }
     val settings = LocalSettings.current
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
@@ -1992,6 +2013,7 @@ private fun BottomDeck(
     searchBarAiBadge: (@Composable () -> Unit)? = null,
     liquidAiBadge: (@Composable () -> Unit)? = null,
 ) {
+    androidx.compose.runtime.SideEffect { com.example.expressivelauncher.data.Diagnostics.composed("Dock and search bar") }
     val s = LocalSettings.current
     val fx = LocalFx.current
     val haptics = LocalHaptics.current
@@ -2238,7 +2260,7 @@ private fun BottomDeck(
     }
 
     val deckModifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth()
-        .then(if (s.dockBackground) Modifier.accentGlow(shape, 0.45f) else Modifier)
+        .then(if (s.dockBackground && com.example.expressivelauncher.data.SwipeTest.dockGlow) Modifier.accentGlow(shape, 0.45f) else Modifier)
     if (glass) {
         FrostedGlass(shape, tint, (28f * s.blurStrength).dp, deckModifier) { content() }
     } else {

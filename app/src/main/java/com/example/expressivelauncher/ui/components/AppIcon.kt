@@ -636,7 +636,7 @@ fun AppLabel(text: String, modifier: Modifier = Modifier, onWallpaper: Boolean =
         modifier = modifier.padding(horizontal = 2.dp),
         style = MaterialTheme.typography.labelMedium.let {
             val scaled = it.copy(fontSize = it.fontSize * LocalSettings.current.labelScale)
-            if (onWallpaper && !lightWallpaper) scaled.copy(shadow = labelShadow) else scaled
+            if (onWallpaper && !lightWallpaper && com.example.expressivelauncher.data.SwipeTest.textShadows) scaled.copy(shadow = labelShadow) else scaled
         },
         color = when {
             color != Color.Unspecified -> color

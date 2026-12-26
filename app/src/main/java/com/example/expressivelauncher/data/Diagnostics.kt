@@ -35,9 +35,9 @@ object Diagnostics {
         FrameMetrics.COMMAND_ISSUE_DURATION, FrameMetrics.SWAP_BUFFERS_DURATION,
     )
     private val STAGE_NAMES = arrayOf(
-        "UI thread busy with other work before the frame", "handling touch", "rebuilding UI and animations",
-        "measuring and laying out", "recording what to draw", "sending images to the GPU",
-        "GPU drawing", "waiting for the GPU to finish",
+        "waiting before the frame could start", "handling touch", "rebuilding UI and animations",
+        "measuring and laying out", "recording what to draw", "syncing with the render thread",
+        "sending draw commands to the GPU", "swapping buffers",
     )
 
     private class Screen {
@@ -45,6 +45,17 @@ object Diagnostics {
         var slow = 0
         var slowNs = 0L
         val stages = LongArray(8)
+        /** How many frames took 0, 1, 2 ... ms; the last bucket holds everything longer. */
+        val times = IntArray(201)
+
+        fun percentile(p: Int): Int {
+            var left = (frames - 1) * p / 100
+            for (i in times.indices) {
+                left -= times[i]
+                if (left < 0) return i
+            }
+            return times.size - 1
+        }
     }
 
     private class Catch {
@@ -62,6 +73,8 @@ object Diagnostics {
     /** UI thread jobs that took [LONG_JOB_MS] or more: name to (count, total ms). Main thread only. */
     private val jobs = HashMap<String, LongArray>()
     private var job: String? = null
+    /** How often a part of the UI ran its code again. Main thread only. */
+    private val rebuilt = HashMap<String, Int>()
     private var gcCount = 0L
     private var gcMs = 0L
 
@@ -98,6 +111,10 @@ object Diagnostics {
         prefs(c).edit().putBoolean("find", on).apply()
         finding = on
         watch()
+    }
+
+    fun composed(part: String) {
+        rebuilt[part] = (rebuilt[part] ?: 0) + 1
     }
 
     fun themeSwitched() {
@@ -162,7 +179,7 @@ object Diagnostics {
         }
     }
 
-    private fun kindOf(stack: Array<StackTraceElement>): String {
+    internal fun kindOf(stack: Array<StackTraceElement>): String {
         fun has(vararg parts: String) = stack.any { frame -> parts.any { it in "${frame.className}.${frame.methodName}" } }
         return when {
             has("BinderProxy.transact") -> "waiting for Android or another app"
@@ -192,11 +209,17 @@ object Diagnostics {
         watch()
         val listener = Window.OnFrameMetricsAvailableListener { _, m, _ ->
             if (reading) return@OnFrameMetricsAvailableListener
+            // Test frames are kept apart: they would mix the variants into the normal numbers
+            if (SwipeTest.running) {
+                SwipeTest.frame(m, STAGES, budgetNs)
+                return@OnFrameMetricsAvailableListener
+            }
             val ns = m.getMetric(FrameMetrics.TOTAL_DURATION)
             val ms = ns / 1_000_000
             val here = screens.getOrPut(screen()) { Screen() }
             frames++
             here.frames++
+            here.times[ms.coerceIn(0L, 200L).toInt()]++
             if (ns > budgetNs) {
                 slow++
                 here.slow++
@@ -233,6 +256,7 @@ object Diagnostics {
         screens.clear()
         synchronized(catches) { catches.clear() }
         jobs.clear()
+        rebuilt.clear()
         gcCount = gc("art.gc.blocking-gc-count")
         gcMs = gc("art.gc.blocking-gc-time")
     }
@@ -242,10 +266,12 @@ object Diagnostics {
         val bad = screens.entries.filter { it.value.slow > 0 }.sortedByDescending { it.value.slow }.take(4)
         if (bad.isEmpty()) appendLine("No slow frames yet. Make it lag, then press Refresh.")
         for ((name, s) in bad) {
-            val worst = s.stages.indices.maxByOrNull { s.stages[it] } ?: 0
-            appendLine("- $name: ${s.slow} of ${s.frames} frames slow")
-            appendLine("  Most time: ${STAGE_NAMES[worst]} (${s.stages[worst] / s.slow / 1_000_000} of ${s.slowNs / s.slow / 1_000_000} ms per slow frame)")
-            if (worst >= 5) appendLine("  This is graphics work, so there may be no function to name.")
+            appendLine("- $name: ${s.slow} of ${s.frames} frames slow; median ${s.percentile(50)} ms, 95th ${s.percentile(95)} ms")
+            appendLine("  Average slow frame ${s.slowNs / s.slow / 1_000_000} ms, of which:")
+            s.stages.indices.sortedByDescending { s.stages[it] }.forEach {
+                val tenths = s.stages[it] / s.slow / 100_000
+                if (tenths > 0) appendLine("    ${tenths / 10}.${tenths % 10} ms ${STAGE_NAMES[it]}")
+            }
         }
         appendLine()
         appendLine("WHAT WAS RUNNING WHEN THE UI STUCK (caught live)")
@@ -268,6 +294,11 @@ object Diagnostics {
             }
         }
         appendLine("Note: the app shrinker merges code, so a name can be borrowed. Check it against the release's mapping file.")
+        if (rebuilt.isNotEmpty()) {
+            appendLine()
+            appendLine("HOW OFTEN PARTS WERE REBUILT (since start or Clear)")
+            rebuilt.entries.sortedByDescending { it.value }.forEach { appendLine("- ${it.key}: ${it.value}x") }
+        }
         val pauses = gc("art.gc.blocking-gc-count") - gcCount
         appendLine()
         append("Memory cleanup that blocked the app: $pauses times, ${gc("art.gc.blocking-gc-time") - gcMs} ms")
@@ -293,6 +324,7 @@ object Diagnostics {
             |Power saver: ${power.isPowerSaveMode}, heat level (0 is normal): $heat
             |Frames: $frames, slow (over ${String.format(java.util.Locale.US, "%.1f", budgetNs / 1e6)} ms): $slow ($percent%), frozen (>700 ms): $frozen, worst: $worstMs ms
         """.trimMargin()
-        return head + "\n\n" + causes() + "\n\nLast crash:\n" + crash
+        return head + "\n" + CompileStatus.line + "\n\n" + SwipeTest.report() + "\n\n" + DeepProfile.report() +
+            "\n\n" + causes() + "\n\nLast crash:\n" + crash
     }
 }

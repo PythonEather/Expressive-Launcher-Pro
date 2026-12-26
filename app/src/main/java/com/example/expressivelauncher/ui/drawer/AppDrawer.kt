@@ -184,6 +184,7 @@ fun AppDrawer(
     /** Снимок списка: его размывают панель отмеченных приложений и меню приложения. */
     drawerBackdrop: com.example.expressivelauncher.ui.components.Backdrop,
 ) {
+    androidx.compose.runtime.SideEffect { com.example.expressivelauncher.data.Diagnostics.composed("App drawer") }
     val settings = LocalSettings.current
     val apps by vm.drawerApps.collectAsState()
     val motion = MaterialTheme.motionScheme

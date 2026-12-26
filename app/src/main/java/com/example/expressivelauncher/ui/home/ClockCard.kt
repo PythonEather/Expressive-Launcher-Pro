@@ -154,7 +154,7 @@ private fun ClockContent(style: ClockStyle, refreshKey: Int, ink: Color, glass: 
     // Текст прямо на обоях: цвет по яркости обоев, на тёмных — мягкая тень
     val light = com.example.expressivelauncher.ui.LocalWallpaperLight.current
     val theme = LocalThemeSpec.current
-    val shadow = if (light) null else Shadow(Color.Black.copy(alpha = 0.4f), offset = Offset(0f, 2f), blurRadius = 10f)
+    val shadow = if (light || !com.example.expressivelauncher.data.SwipeTest.textShadows) null else Shadow(Color.Black.copy(alpha = 0.4f), offset = Offset(0f, 2f), blurRadius = 10f)
     val weight = when {
         glass -> FontWeight.Light
         theme.boldHeadlines -> FontWeight.Bold
