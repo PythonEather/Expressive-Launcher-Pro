@@ -693,4 +693,6 @@
     <string name="theme_preferences">Paramètres du thème</string>
     <string name="glass_fluidity">Fluidité de Liquid Glass</string>
     <string name="lock_style_swipe_only">Balayage vers le haut uniquement</string>
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_hint">Crashes, memory, smoothness</string>
 </resources>

@@ -725,4 +725,6 @@
     <string name="theme_preferences">Theme settings</string>
     <string name="glass_fluidity">Liquid Glass fluidity</string>
     <string name="lock_style_swipe_only">Swipe up only</string>
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_hint">Crashes, memory, smoothness</string>
 </resources>

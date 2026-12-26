@@ -218,6 +218,7 @@ enum class SettingsPage(
     HAPTICS(R.string.set_haptics, R.string.set_haptics_hint, Icons.Rounded.Vibration, HOME),
     BACKUP(R.string.set_backup, R.string.set_backup_hint, Icons.Rounded.Backup, HOME),
     PLUGINS(R.string.set_plugins, R.string.set_plugins_hint, Icons.Rounded.Apps, HOME),
+    DIAGNOSTICS(R.string.diag_title, R.string.diag_hint, Icons.Rounded.Info, HOME),
     ABOUT(R.string.about, R.string.about_hint, Icons.Rounded.Info, HOME),
     HIDDEN(R.string.set_hidden, R.string.set_hidden, Icons.Rounded.VisibilityOff, DRAWER),
     SEARCH_BAR(R.string.sb_title, R.string.sb_title_hint, Icons.Rounded.Search, HOME_SCREEN),
@@ -377,6 +378,7 @@ fun SettingsScreen(vm: LauncherViewModel, actions: HomeActions, onClose: () -> U
                     SettingsPage.HAPTICS -> HapticsPage(vm)
                     SettingsPage.BACKUP -> BackupPage(actions)
                     SettingsPage.PLUGINS -> PluginsPage()
+                    SettingsPage.DIAGNOSTICS -> DiagnosticsPage()
                     SettingsPage.ABOUT -> AboutPage(actions)
                     SettingsPage.HIDDEN -> HiddenPage(vm)
                 }
@@ -491,7 +493,7 @@ private fun MainPage(vm: LauncherViewModel, actions: HomeActions, onClose: () ->
     val groups = listOf(
         R.string.cat_look to listOf(SettingsPage.THEMES, SettingsPage.COLORS, SettingsPage.MOTION, SettingsPage.FONTS, SettingsPage.ICONS, SettingsPage.HOME_SCREEN, SettingsPage.DRAWER, SettingsPage.LOCK_SCREEN),
         R.string.cat_behavior to listOf(SettingsPage.GESTURES, SettingsPage.HAPTICS),
-        R.string.cat_other to listOf(SettingsPage.PLUGINS, SettingsPage.BACKUP, SettingsPage.ABOUT),
+        R.string.cat_other to listOf(SettingsPage.PLUGINS, SettingsPage.BACKUP, SettingsPage.DIAGNOSTICS, SettingsPage.ABOUT),
     )
     for ((title, pages) in groups) {
         SettingsSection(stringResource(title)) {

@@ -19,6 +19,7 @@ class LauncherApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.example.expressivelauncher.data.Diagnostics.install(this)
         com.example.expressivelauncher.data.CrashLog.install(this)
         com.example.expressivelauncher.data.AppStyles.load(this)
         com.example.expressivelauncher.data.BadgeListenerService.ensureBound(this)
