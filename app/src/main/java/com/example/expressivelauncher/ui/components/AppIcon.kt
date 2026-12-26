@@ -650,7 +650,7 @@ fun AppLabel(text: String, modifier: Modifier = Modifier, onWallpaper: Boolean =
     )
 }
 
-/** Draws the first screens of drawer icons ahead of time, with pauses so the render thread stays free for frames. */
+/** Draws the drawer icons ahead of time, with pauses so the render thread stays free for frames. */
 @Composable
 internal fun WarmAppIcons(apps: List<AppInfo>, size: Dp) {
     val settings = LocalSettings.current
@@ -667,15 +667,20 @@ internal fun WarmAppIcons(apps: List<AppInfo>, size: Dp) {
         kotlinx.coroutines.delay(2500)
         val px = with(density) { size.toPx() }
         val stroke = with(density) { 1.dp.toPx() }
-        for (app in apps.take(48)) {
+        // One outline for every icon: same shape, same size. Renders run one at a time, so sharing the path is safe.
+        val outline = shape.createOutline(androidx.compose.ui.geometry.Size(px, px), androidx.compose.ui.unit.LayoutDirection.Ltr, density)
+        val path = Path().apply { addOutline(outline) }.asAndroidPath()
+        // Stay under the raster cache (32 MB), or the last icons would push out the first screens.
+        val fits = (24 * 1024 * 1024) / (px.toInt() * px.toInt() * 4).coerceAtLeast(1)
+        for (app in apps.take(fits)) {
+            // Rendering competes with the scroll for the render thread, so wait for the finger to stop.
+            while (com.example.expressivelauncher.data.Diagnostics.drawer == "App drawer, scrolling") kotlinx.coroutines.delay(200)
             val style = AppStyles.of(app.key)
             if (style?.shape != null) continue
             val icon = repo.cachedIcon(app) ?: repo.icon(app) ?: continue
             val look = iconLook(icon, settings, colors, glass, style) ?: continue
             val key = "${look.cacheKey}|${settings.iconShape}|${px.toInt()}x${px.toInt()}|true"
             if (IconBitmaps.get(key) != null) continue
-            val outline = shape.createOutline(androidx.compose.ui.geometry.Size(px, px), androidx.compose.ui.unit.LayoutDirection.Ltr, density)
-            val path = Path().apply { addOutline(outline) }.asAndroidPath()
             kotlinx.coroutines.withContext(IconBitmaps.renderDispatcher) {
                 val painter = IconPainter(look, px, px, stroke, true)
                 IconBitmaps.render(px.toInt(), px.toInt()) { painter.draw(it, path) }?.also { IconBitmaps.put(key, it) }

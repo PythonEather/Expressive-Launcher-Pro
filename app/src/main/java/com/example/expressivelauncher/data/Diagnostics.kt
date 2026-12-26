@@ -26,6 +26,8 @@ import java.util.Date
 object Diagnostics {
     private const val PACKAGE = "com.example.expressivelauncher"
     private const val STUCK_MS = 28L
+    private const val LONG_JOB_MS = 50L
+    private val HASHES = Regex("\\{[0-9a-f]+\\}|@[0-9a-f]+")
 
     private val STAGES = intArrayOf(
         FrameMetrics.UNKNOWN_DELAY_DURATION, FrameMetrics.INPUT_HANDLING_DURATION, FrameMetrics.ANIMATION_DURATION,
@@ -57,6 +59,9 @@ object Diagnostics {
     private var worstMs = 0L
     private val screens = HashMap<String, Screen>()
     private val catches = HashMap<String, Catch>()
+    /** UI thread jobs that took [LONG_JOB_MS] or more: name to (count, total ms). Main thread only. */
+    private val jobs = HashMap<String, LongArray>()
+    private var job: String? = null
     private var gcCount = 0L
     private var gcMs = 0L
 
@@ -112,11 +117,25 @@ object Diagnostics {
         }
         Looper.getMainLooper().setMessageLogging { line ->
             watcher.removeCallbacks(sample)
-            if (line.startsWith(">") && resumed > 0 && !reading) {
-                began = SystemClock.uptimeMillis()
-                watcher.postDelayed(sample, STUCK_MS)
+            val now = SystemClock.uptimeMillis()
+            if (line.startsWith(">")) {
+                job = null
+                if (resumed > 0 && !reading) {
+                    began = now
+                    job = line
+                    watcher.postDelayed(sample, STUCK_MS)
+                }
+            } else {
+                job?.let { if (now - began >= LONG_JOB_MS) longJob(it, now - began) }
+                job = null
             }
         }
+    }
+
+    private fun longJob(line: String, took: Long) {
+        val name = line.substringAfter("Dispatching to ").replace(HASHES, "").replace("$PACKAGE.", "").take(220)
+        if (jobs.size >= 100 && name !in jobs) return
+        jobs.getOrPut(name) { LongArray(2) }.let { it[0]++; it[1] += took }
     }
 
     private fun record(stack: Array<StackTraceElement>, took: Long) {
@@ -210,6 +229,7 @@ object Diagnostics {
         frames = 0; slow = 0; frozen = 0; worstMs = 0L
         screens.clear()
         synchronized(catches) { catches.clear() }
+        jobs.clear()
         gcCount = gc("art.gc.blocking-gc-count")
         gcMs = gc("art.gc.blocking-gc-time")
     }
@@ -236,6 +256,15 @@ object Diagnostics {
             found.isEmpty() -> appendLine("Nothing: the UI thread was not caught stuck for $STUCK_MS ms or more.")
             else -> found.forEach { appendLine(it) }
         }
+        if (jobs.isNotEmpty()) {
+            appendLine()
+            appendLine("SLOWEST UI THREAD JOBS ($LONG_JOB_MS ms or more)")
+            jobs.entries.sortedByDescending { it.value[1] }.take(6).forEach { (name, v) ->
+                appendLine("- $name")
+                appendLine("  ${v[0]}x, ${v[1]} ms in total")
+            }
+        }
+        appendLine("Note: the app shrinker merges code, so a name can be borrowed. Check it against the release's mapping file.")
         val pauses = gc("art.gc.blocking-gc-count") - gcCount
         appendLine()
         append("Memory cleanup that blocked the app: $pauses times, ${gc("art.gc.blocking-gc-time") - gcMs} ms")
@@ -247,11 +276,13 @@ object Diagnostics {
         val power = c.getSystemService(PowerManager::class.java)
         val heat = if (Build.VERSION.SDK_INT >= 29) power.currentThermalStatus.toString() else "not available"
         val heap = Runtime.getRuntime()
-        val version = c.packageManager.getPackageInfo(c.packageName, 0).versionName
+        val info = c.packageManager.getPackageInfo(c.packageName, 0)
+        val version = info.versionName
+        val hours = (System.currentTimeMillis() - info.lastUpdateTime) / 3_600_000
         val crash = crashFile(c).takeIf { it.exists() }?.readText() ?: "none recorded"
         val percent = if (frames == 0) 0 else slow * 100 / frames
         val head = """
-            |App: $version
+            |App: $version, installed or updated $hours h ago
             |Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})
             |RAM free: ${ram.availMem shr 20} of ${ram.totalMem shr 20} MB, low: ${ram.lowMemory}
             |App memory (PSS): ${Debug.getPss() / 1024} MB

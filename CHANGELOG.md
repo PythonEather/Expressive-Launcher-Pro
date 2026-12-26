@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta13
+
+- Drawer icons are lighter to scroll: less work per icon.
+- All drawer icons are now drawn ahead of time (not only the first 48), and it waits while you scroll.
+- Diagnostics: shows how long ago the app was installed and which UI thread jobs were slowest.
+
 ## 1.0beta12
 
 - Android 11 and older: theme colours now change instantly instead of fading, to reduce stutter.
