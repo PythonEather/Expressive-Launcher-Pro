@@ -286,7 +286,6 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         settings.homeMenuStyle == com.example.expressivelauncher.data.HomeMenuStyle.LAWNCHAIR
     val overlayTarget = when {
         openFolderId != null -> 1f
-        ai.open -> if (ai.chatExpanded) 0.72f else 0.08f
         themeSpec.accentChrome && (showWidgets || showWallpaperSheet) -> 1f
         accentBlurAll && ((showHomeMenu != null && !isCompactHomeMenu) || AppCustomize.app != null) -> 1f
         else -> 0f
@@ -1444,7 +1443,6 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     androidx.lifecycle.Lifecycle.Event.ON_RESUME -> homeResumed = true
                     androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> {
                         homeResumed = false
-                        wakeDetector.stop()
                     }
                     else -> Unit
                 }
