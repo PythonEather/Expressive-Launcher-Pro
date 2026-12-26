@@ -630,6 +630,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         // and faded in under the item menu and an open folder
         val softWanted = blurOn && fx.blur && Build.VERSION.SDK_INT < 33 && !inWindowBlur &&
             (menu != null || openFolderId != null || overlayTarget > 0f)
+        val liveBake by rememberUpdatedState(blurOn && fx.blur && Build.VERSION.SDK_INT < 33 && !inWindowBlur)
         val softBlur = animateFloatAsState(
             if (softWanted && homeBackdrop.blurredSnapshot != null) 1f else 0f, tween(180), label = "softBlur",
         )
@@ -690,13 +691,28 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         }
                         val hit = geometry.hitTest(down.position)?.takeIf { it.type != ItemType.WIDGET } ?: return@awaitEachGesture
                         pressedState.id = hit.id
+                        // Render ahead: the blurred desktop is ready before the menu or folder asks for it.
+                        // The short wait keeps swipes that start on an icon free of this work
+                        val bake = if (liveBake) scope.launch {
+                            delay(90)
+                            homeBackdrop.captureFresh()
+                        } else null
                         try {
                             while (true) {
                                 val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                                if (!c.pressed || (c.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+                                if (!c.pressed) break
+                                if ((c.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                    bake?.cancel()
+                                    break
+                                }
                             }
                         } finally {
                             pressedState.id = null
+                            if (bake != null) scope.launch {
+                                bake.join()
+                                delay(1500)
+                                homeBackdrop.dropIfUnused()
+                            }
                         }
                     }
                 }
@@ -1108,7 +1124,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 Box(
                     Modifier.homeDeckMotion(wave).launchDim(portal, blur = inWindowBlur).then(
                         if (blurOn && fx.blur && Build.VERSION.SDK_INT < 31 && !themeSpec.glass) {
-                            Modifier.stillBlur { portal.desktopProgress() }
+                            Modifier.stillBlur(primed = { pressedState.id != null }) { portal.desktopProgress() }
                         } else Modifier,
                     ),
                 ) {
@@ -1620,7 +1636,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
 internal fun DrawScope.drawBlurredWallpaper(alpha: Float, dim: Float) {
     val blur = com.example.expressivelauncher.ui.components.WallpaperBlur
     val frame = blur.frame ?: return
-    if (blur.clear == null) return
+    if (blur.clear == null && !frame.thumbnail) return
     val extra = (frame.wallWidth - size.width).coerceAtLeast(0f)
     val left = (extra * blur.parallax * frame.scale).roundToInt().coerceIn(0, frame.image.width - 1)
     val w = (size.width * frame.scale).roundToInt().coerceIn(1, frame.image.width - left)

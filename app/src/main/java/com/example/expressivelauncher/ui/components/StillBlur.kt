@@ -17,21 +17,25 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.IntSize
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * Blur for Android without a live blur, the way Expressive Keyboard Pro does it: the content is photographed
  * once, blurred on a small copy, and that still picture is faded over it by [amount] (0..1).
  */
-fun Modifier.stillBlur(amount: () -> Float): Modifier = composed {
+fun Modifier.stillBlur(primed: () -> Boolean = { false }, amount: () -> Float): Modifier = composed {
     val latest by rememberUpdatedState(amount)
+    val early by rememberUpdatedState(primed)
     val layer = rememberGraphicsLayer()
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
     var recording by remember { mutableStateOf(false) }
-    val wanted by remember { derivedStateOf { latest() > 0.02f } }
+    val wanted by remember { derivedStateOf { early() || latest() > 0.02f } }
     LaunchedEffect(wanted) {
         if (!wanted) {
-            picture = null
             recording = false
+            // Kept for a moment: the finger lifts just before the animation starts
+            delay(800)
+            picture = null
             return@LaunchedEffect
         }
         recording = true

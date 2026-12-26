@@ -258,7 +258,7 @@
     <string name="blur_wallpaper_access_hint_old">Android ne fournit le fond d’écran qu’avec l’autorisation de stockage. Touchez, puis autorisez le stockage.</string>
     <string name="blur_status_full">L’accueil et le fond sont floutés.</string>
     <string name="blur_status_app_only">Android désactive le flou du fond pour économiser la batterie ou en raison des limites de l’appareil. Les icônes et widgets restent floutés.</string>
-    <string name="blur_status_old">Android 8 à 12 floute une image fixe derrière les menus, dossiers et panneaux. Les fonds animés ne peuvent pas être floutés.</string>
+    <string name="blur_status_old">Android 8 à 12 floute une image fixe derrière les menus, dossiers et panneaux. Avant Android 12, un fond animé est remplacé par son image d’aperçu.</string>
     <string name="performance">Performances</string>
     <string name="lite_power_save">Simplifier en mode économie</string>
     <string name="lite_power_save_hint">Désactive le flou, la vague et les transitions 3D et raccourcit les animations</string>
@@ -341,7 +341,7 @@
     <string name="theme_settings_of">Paramètres de %1$s</string>
     <string name="dynamic_colors">Couleurs dynamiques du fond</string>
     <string name="dynamic_colors_hint">Couleurs adaptées au fond (Android 12+)</string>
-    <string name="glass_no_blur_old_android">Avant Android 13, le verre utilise une copie floutée fixe du fond. Les fonds animés ne sont pas floutés</string>
+    <string name="glass_no_blur_old_android">Avant Android 13, le verre utilise une copie floutée fixe du fond</string>
     <string name="glass_transparency">Transparence du verre</string>
     <string name="custom_wallpaper">Fond du lanceur</string>
     <string name="custom_wallpaper_hint">Le lanceur affiche l’image pour permettre la réfraction de Liquid Glass. Les fonds animés ne sont pas pris en charge</string>

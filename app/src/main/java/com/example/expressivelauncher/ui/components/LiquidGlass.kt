@@ -86,6 +86,8 @@ object WallpaperBlur {
         val scale: Float,
         /** Ширина обоев в пикселях экрана: шире экрана, если обои листаются вместе со страницами. */
         val wallWidth: Float,
+        /** Made from a live wallpaper's preview picture: close to it, but not what is on screen. */
+        val thumbnail: Boolean = false,
     )
 
     var frame by mutableStateOf<Frame?>(null)
@@ -146,7 +148,13 @@ object WallpaperBlur {
         val custom = if (CustomWallpaper.active) {
             CustomWallpaper.decode(CustomWallpaper.file(context), screen)?.let { android.graphics.drawable.BitmapDrawable(context.resources, it) }
         } else null
-        val drawable = custom ?: if (WallpaperGlass.hasAccess(context) && wm.wallpaperInfo == null) {
+        // A live wallpaper's pixels are closed to apps. Before Android 12 (no window blur) its preview picture stands in
+        val live = if (custom == null) runCatching { wm.wallpaperInfo }.getOrNull() else null
+        val preview = if (live != null && android.os.Build.VERSION.SDK_INT < 31) {
+            runCatching { live.loadThumbnail(context.packageManager) }.getOrNull()
+                ?.takeIf { it.intrinsicWidth > 0 && it.intrinsicHeight > 0 }
+        } else null
+        val drawable = custom ?: preview ?: if (live == null && WallpaperGlass.hasAccess(context)) {
             runCatching { wm.drawable }.getOrNull()
         } else null
         val sw: Int
@@ -169,16 +177,19 @@ object WallpaperBlur {
             if (custom != null && !custom.bitmap.hasAlpha()) small.setHasAlpha(false)
             drawable.setBounds(0, 0, sw, sh)
             drawable.draw(Canvas(small))
-            // Для жидкого стекла: половинное разрешение и едва заметное смягчение — сквозь стекло всё видно чётко
-            val cw = max(1, (dw / CLEAR_DOWNSCALE).roundToInt())
-            val ch = max(1, (dh / CLEAR_DOWNSCALE).roundToInt())
-            val clearBitmap = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
-            drawable.setBounds(0, 0, cw, ch)
-            drawable.draw(Canvas(clearBitmap))
-            val soft = (strength * 1.5f).roundToInt().coerceIn(0, 4)
-            if (soft > 0) BoxBlur.blur(clearBitmap, soft)
-            val clearReady = clearBitmap.copy(Bitmap.Config.HARDWARE, false) ?: clearBitmap
-            sharp = Frame(clearReady.asImageBitmap(), scale = cw / dw, wallWidth = dw)
+            // A preview picture must never pass for the real wallpaper under clear glass
+            if (preview == null) {
+                // Для жидкого стекла: половинное разрешение и едва заметное смягчение — сквозь стекло всё видно чётко
+                val cw = max(1, (dw / CLEAR_DOWNSCALE).roundToInt())
+                val ch = max(1, (dh / CLEAR_DOWNSCALE).roundToInt())
+                val clearBitmap = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
+                drawable.setBounds(0, 0, cw, ch)
+                drawable.draw(Canvas(clearBitmap))
+                val soft = (strength * 1.5f).roundToInt().coerceIn(0, 4)
+                if (soft > 0) BoxBlur.blur(clearBitmap, soft)
+                val clearReady = clearBitmap.copy(Bitmap.Config.HARDWARE, false) ?: clearBitmap
+                sharp = Frame(clearReady.asImageBitmap(), scale = cw / dw, wallWidth = dw)
+            }
         } else {
             sw = max(1, screen.width / DOWNSCALE)
             sh = max(1, screen.height / DOWNSCALE)
@@ -199,7 +210,7 @@ object WallpaperBlur {
         val result = gpu ?: small
         val ready = result.copy(Bitmap.Config.HARDWARE, false) ?: result
         android.util.Log.i("LiquidGlass", "wallpaper blurred: ${sw}x$sh r=$radius source=${if (drawable != null) "image" else "colors"}")
-        return Frame(ready.asImageBitmap(), scale = result.width / wallWidth, wallWidth = wallWidth) to sharp
+        return Frame(ready.asImageBitmap(), scale = result.width / wallWidth, wallWidth = wallWidth, thumbnail = preview != null) to sharp
     }
 
     /** Разрешение обоев под жидким стеклом: половина экрана — чётко, а памяти вчетверо меньше. */

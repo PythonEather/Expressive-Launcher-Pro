@@ -90,7 +90,15 @@ object WallpaperGlass {
     /** Есть ли доступ сейчас; обновляется при возвращении в лаунчер, например из экрана разрешений. */
     val access = mutableStateOf(true)
 
+    private var wallpaperId = 0
+
     fun refreshAccess(context: Context) {
+        // Before Android 12 nothing reports a new wallpaper: compare its id on every return
+        if (Build.VERSION.SDK_INT < 31) {
+            val id = runCatching { WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) }.getOrDefault(0)
+            if (wallpaperId != 0 && id != wallpaperId) invalidate()
+            wallpaperId = id
+        }
         val now = hasAccess(context)
         if (now != access.value) {
             access.value = now
@@ -215,6 +223,15 @@ class Backdrop internal constructor(internal val layer: GraphicsLayer) {
     } catch (failure: Exception) {
         android.util.Log.w("LiquidGlass", "desktop capture failed", failure)
         null
+    }
+
+    /** Forgets a picture taken ahead of time that no panel came to use, so it cannot show up stale later. */
+    internal fun dropIfUnused() {
+        if (readers == 0 && captureHold == 0) {
+            recorded = false
+            snapshot = null
+            blurredSnapshot = null
+        }
     }
 
     internal fun detach() {

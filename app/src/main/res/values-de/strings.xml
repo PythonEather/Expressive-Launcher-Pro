@@ -258,7 +258,7 @@
     <string name="blur_wallpaper_access_hint_old">Android gibt das Hintergrundbild nur mit der Speicherberechtigung frei. Tippen und „Speicher“ erlauben.</string>
     <string name="blur_status_full">Startbildschirm und Hintergrundbild werden weichgezeichnet.</string>
     <string name="blur_status_app_only">Android hat die Hintergrundunschärfe wegen Energiesparen oder Gerätelimits deaktiviert. Symbole und Widgets bleiben weichgezeichnet.</string>
-    <string name="blur_status_old">Android 8 bis 12 zeigt hinter Menüs, Ordnern und Bereichen ein unscharfes Standbild. Live-Hintergründe lassen sich nicht weichzeichnen.</string>
+    <string name="blur_status_old">Android 8 bis 12 zeigt hinter Menüs, Ordnern und Bereichen ein unscharfes Standbild. Unter Android 12 ersetzt das Vorschaubild den Live-Hintergrund.</string>
     <string name="performance">Leistung</string>
     <string name="lite_power_save">Im Energiesparmodus vereinfachen</string>
     <string name="lite_power_save_hint">Deaktiviert Unschärfe, Symbolwelle und 3D-Übergänge und verkürzt Animationen</string>
@@ -341,7 +341,7 @@
     <string name="theme_settings_of">Einstellungen für %1$s</string>
     <string name="dynamic_colors">Dynamische Hintergrundfarben</string>
     <string name="dynamic_colors_hint">Farben passend zum Hintergrund (Android 12+)</string>
-    <string name="glass_no_blur_old_android">Vor Android 13 nutzt das Glas eine feste unscharfe Kopie des Hintergrunds. Live-Hintergründe werden nicht weichgezeichnet</string>
+    <string name="glass_no_blur_old_android">Vor Android 13 nutzt das Glas eine feste unscharfe Kopie des Hintergrunds</string>
     <string name="glass_transparency">Glastransparenz</string>
     <string name="custom_wallpaper">Launcher-Hintergrund</string>
     <string name="custom_wallpaper_hint">Der Launcher zeichnet das Bild für die Lichtbrechung in Liquid Glass. Live-Hintergründe werden nicht unterstützt</string>

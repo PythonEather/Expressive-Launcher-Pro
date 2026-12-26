@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta24
+
+- Android 8 to 11: live wallpapers now get blur behind folders, menus and the app drawer, made from the wallpaper's preview picture.
+- The blurred desktop is rendered ahead while your finger is still down, so it is ready when the menu or animation starts.
+- Android 8 to 11: the blur picks up a new wallpaper when you return to the launcher.
+
 ## 1.0beta23
 
 - Android 8 to 12: blur now works with a still blurred picture, the way Expressive Keyboard Pro does it (home menus, folders, glass panels, app drawer, setup screens).

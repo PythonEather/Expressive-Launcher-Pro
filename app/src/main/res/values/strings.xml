@@ -286,7 +286,7 @@
     <string name="blur_wallpaper_access_hint_old">Android only gives the wallpaper image to apps with the Storage permission. Tap, then allow Storage.</string>
     <string name="blur_status_full">This device blurs the home screen and the wallpaper.</string>
     <string name="blur_status_app_only">Android has wallpaper blur turned off right now (battery saver or device limits). Icons and widgets behind panels are still blurred.</string>
-    <string name="blur_status_old">Android 8 to 12 blurs a still picture behind menus, folders and panels. Live wallpapers can’t be blurred.</string>
+    <string name="blur_status_old">Android 8 to 12 blurs a still picture behind menus, folders and panels. Below Android 12, a live wallpaper is stood in for by its preview picture.</string>
     <string name="performance">Performance</string>
     <string name="lite_power_save">Simplify in battery saver</string>
     <string name="lite_power_save_hint">Turns off blur, the icon wave and 3D transitions, and shortens animations</string>
@@ -370,7 +370,7 @@
     <string name="theme_settings_of">%1$s settings</string>
     <string name="dynamic_colors">Dynamic colors from wallpaper</string>
     <string name="dynamic_colors_hint">Colors follow your wallpaper (Android 12+)</string>
-    <string name="glass_no_blur_old_android">Before Android 13, glass uses a still blurred copy of your wallpaper. Live wallpapers are not blurred</string>
+    <string name="glass_no_blur_old_android">Before Android 13, glass uses a still blurred copy of your wallpaper</string>
     <string name="glass_transparency">Glass transparency</string>
     <string name="custom_wallpaper">Launcher wallpaper</string>
     <string name="custom_wallpaper_hint">The launcher draws this picture itself, so Liquid Glass can refract it. The glass cannot see live wallpapers</string>

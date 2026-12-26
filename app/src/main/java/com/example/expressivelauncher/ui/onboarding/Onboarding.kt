@@ -200,7 +200,7 @@ private fun OnboardingScreen(vm: LauncherViewModel, actions: HomeActions, onFini
     LaunchedEffect(glassBg, wallScreen, wallSettings.blurStrength, WallpaperGlass.key) {
         if (glassBg && Build.VERSION.SDK_INT < 31) WallpaperBlur.ensure(wallContext, wallScreen, wallSettings.blurStrength)
     }
-    val stillWall = glassBg && Build.VERSION.SDK_INT < 31 && wallSettings.blurBackground && WallpaperBlur.clear != null
+    val stillWall = glassBg && Build.VERSION.SDK_INT < 31 && wallSettings.blurBackground && (WallpaperBlur.clear != null || WallpaperBlur.frame?.thumbnail == true)
     val bg = when {
         stillWall -> cs.surface.copy(alpha = 0.34f)
         // Стекло: окно размывает обои под онбордингом (стол скрыт), поверх — лёгкая тонировка
