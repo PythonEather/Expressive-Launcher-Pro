@@ -1,7 +1,14 @@
 package com.example.expressivelauncher.ui.components
 
+import android.graphics.BitmapShader
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,18 +18,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.expressivelauncher.data.LauncherStyle
@@ -41,21 +51,27 @@ fun softGlassOn(): Boolean {
 fun softColor(color: Color): Color = if (softGlassOn()) Color.Transparent else color
 
 /**
- * The finish of the glass, the same on every soft glass piece: a thin white edge that catches light at the top left and
- * bottom right, a small bloom inside those corners and a faint light from the top. The edge gets brighter over a bright
- * part of the wallpaper. [insetY] is for components whose touch area is taller than what they draw.
+ * The finish of the glass, the same on every soft glass piece: the piece takes the colours of the wallpaper right behind
+ * it across its whole face, and its edge is a lighter shade of those same colours. The colours follow the piece as it
+ * moves. A live wallpaper gives its main colours. [insetY] is for Material controls, whose touch area is taller than
+ * what they draw; they paint their own container, so the colour goes over them too.
  */
 @Composable
 fun Modifier.hyperSoftLight(shape: Shape, insetY: Dp = 0.dp): Modifier {
     if (!softGlassOn()) return this
     val strength = LocalSettings.current.hyperSoftLightStrength
-    val screenWidth = LocalWindowInfo.current.containerSize.width
-    // rounded to 32 px, so scrolling rarely changes it
-    var spot by remember { mutableStateOf<IntOffset?>(null) }
-    val light by remember(screenWidth) { derivedStateOf { wallpaperLight(spot, screenWidth) } }
+    val blurStrength = LocalSettings.current.blurStrength
+    val context = LocalContext.current
+    val view = LocalView.current
+    val screen = LocalWindowInfo.current.containerSize
+    val missing by remember { derivedStateOf { WallpaperBlur.frame == null } }
+    LaunchedEffect(missing, WallpaperGlass.key) { if (missing) WallpaperBlur.ensure(context, screen, blurStrength) }
+    // where the piece is on the screen, so dialogs and popups line up with the wallpaper too
+    var spot by remember { mutableStateOf(Offset.Zero) }
     return onGloballyPositioned {
-        val at = it.positionInWindow()
-        spot = IntOffset((at.x + it.size.width / 2f).toInt() / 32 * 32, (at.y + it.size.height / 2f).toInt() / 32 * 32)
+        val window = IntArray(2)
+        view.rootView.getLocationOnScreen(window)
+        spot = it.positionInWindow() + Offset(window[0].toFloat(), window[1].toFloat())
     }.drawWithCache {
         val pad = insetY.toPx().coerceAtMost(size.height / 4f)
         val inner = androidx.compose.ui.geometry.Size(size.width, size.height - pad * 2f)
@@ -63,53 +79,63 @@ fun Modifier.hyperSoftLight(shape: Shape, insetY: Dp = 0.dp): Modifier {
             addOutline(shape.createOutline(inner, layoutDirection, this@drawWithCache))
             translate(Offset(0f, pad))
         }
-        fun white(a: Float) = Color.White.copy(alpha = (a * strength).coerceIn(0f, 1f))
-        val from = Offset(0f, pad)
-        val to = Offset(size.width, size.height - pad)
-        val sheen = Brush.verticalGradient(
-            0f to white(0.08f), 0.4f to Color.Transparent, 1f to Color.Transparent,
-            startY = pad, endY = size.height - pad,
-        )
-        val rim = Brush.linearGradient(
-            0f to white(1f), 0.28f to white(0.18f), 0.72f to white(0.14f), 1f to white(0.85f),
-            start = from, end = to,
-        )
-        val bloom = Brush.linearGradient(
-            0f to white(0.16f), 0.3f to Color.Transparent, 0.72f to Color.Transparent, 1f to white(0.11f),
-            start = from, end = to,
-        )
-        // half of each stroke is clipped away: the edge is 1.2 dp on screen
-        val thin = Stroke(2.4.dp.toPx())
-        val wide = Stroke(7.dp.toPx())
+        val outline = path.asAndroidPath()
+        val frame = WallpaperBlur.frame
+        val picture = frame?.let { BitmapShader(it.image.asAndroidBitmap(), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
+        val matrix = Matrix()
+        val screenWidth = context.resources.displayMetrics.widthPixels.toFloat()
+        fun glass(opacity: Float, lift: Float) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            shader = picture
+            alpha = ((opacity * strength).coerceIn(0f, 0.9f) * 255f).toInt()
+            colorFilter = glassColors(lift)
+        }
+        val face = glass(0.46f, 0.08f)
+        val over = glass(0.22f, 0.12f)
+        // half of the stroke is clipped away: the edge is 1.2 dp on screen
+        val edge = glass(0.7f, 0.45f).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2.4.dp.toPx()
+        }
+        val control = insetY > 0.dp
         onDrawWithContent {
-            drawContent()
-            val lit = (0.45f + 0.75f * light).coerceAtMost(1f)
-            clipPath(path) {
-                drawPath(path, sheen, alpha = lit)
-                drawPath(path, bloom, alpha = lit, style = wide)
-                drawPath(path, rim, alpha = lit, style = thin)
+            if (frame == null || picture == null) {
+                drawContent()
+                return@onDrawWithContent
             }
+            val shift = WallpaperBlur.parallax * (frame.wallWidth - screenWidth).coerceAtLeast(0f)
+            matrix.setScale(1f / frame.scale, 1f / frame.scale)
+            matrix.postTranslate(-(spot.x + shift), -spot.y)
+            picture.setLocalMatrix(matrix)
+            if (!control) drawIntoCanvas { it.nativeCanvas.drawPath(outline, face) }
+            drawContent()
+            if (control) drawIntoCanvas { it.nativeCanvas.drawPath(outline, over) }
+            clipPath(path) { drawIntoCanvas { it.nativeCanvas.drawPath(outline, edge) } }
         }
     }
 }
 
-/** How bright the blurred wallpaper is behind a point of the screen, 0..1 in steps of 0.1. */
-private fun wallpaperLight(at: IntOffset?, screenWidth: Int): Float {
-    val frame = WallpaperBlur.frame
-    val map = frame?.light
-    if (at == null || frame == null || map == null) return 0.6f
-    val x = at.x + WallpaperBlur.parallax * (frame.wallWidth - screenWidth).coerceAtLeast(0f)
-    val u = (x / frame.wallWidth).coerceIn(0f, 1f)
-    val v = (at.y * frame.scale / frame.image.height).coerceIn(0f, 1f)
-    val p = map[(v * (LIGHT_ROWS - 1)).toInt() * LIGHT_COLUMNS + (u * (LIGHT_COLUMNS - 1)).toInt()]
-    val lum = (0.2126f * ((p shr 16) and 255) + 0.7152f * ((p shr 8) and 255) + 0.0722f * (p and 255)) / 255f
-    return (lum * 10f).toInt() / 10f
+/** Richer colours, moved [lift] of the way to white. */
+private fun glassColors(lift: Float): ColorMatrixColorFilter {
+    val colors = ColorMatrix().apply { setSaturation(1.9f) }
+    val keep = 1f - lift
+    val add = 255f * lift
+    colors.postConcat(
+        ColorMatrix(
+            floatArrayOf(
+                keep, 0f, 0f, 0f, add,
+                0f, keep, 0f, 0f, add,
+                0f, 0f, keep, 0f, add,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        ),
+    )
+    return ColorMatrixColorFilter(colors)
 }
 
 /** A fill that becomes see-through glass in Hyper. Replaces background() on tiles, chips and cards. */
 @Composable
 fun Modifier.softFill(color: Color, shape: Shape = RectangleShape): Modifier =
-    if (softGlassOn() && color.alpha > 0.01f) background(color.copy(alpha = color.alpha * 0.62f), shape).hyperSoftLight(shape)
+    if (softGlassOn() && color.alpha > 0.01f) background(color.copy(alpha = color.alpha * 0.42f), shape).hyperSoftLight(shape)
     else background(color, shape)
 
 /**
@@ -121,7 +147,7 @@ fun Modifier.softGlass(shape: Shape, color: Color, blur: Boolean = true): Modifi
     if (!softGlassOn()) return this
     val s = LocalSettings.current
     val frosted = blur && s.blurBackground && s.blurStrength > 0f
-    val veil = if (color.alpha < 0.05f) 0f else if (frosted) 0.58f else 0.90f
+    val veil = if (color.alpha < 0.05f) 0f else if (frosted) 0.36f else 0.80f
     val base = clip(shape)
     return (if (frosted) base.hyperGlass(shape, s.hyperGlassTint) else base)
         .background(color.copy(alpha = veil), shape)

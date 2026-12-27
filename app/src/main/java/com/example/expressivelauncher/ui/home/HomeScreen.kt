@@ -2272,14 +2272,9 @@ private fun FolderTile(
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val s = LocalSettings.current
     val accentBlur = spec.accentChrome && s.blurEverywhere && com.example.expressivelauncher.ui.components.glassEnabled()
-    val softLight = if (s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && s.hyperGlassFolders) {
-        Modifier.hyperSoftLight(shape)
-    } else {
-        Modifier
-    }
-    Box(modifier.then(softLight)) {
+    Box(modifier) {
         if (s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && s.hyperGlassFolders) {
-            Box(Modifier.matchParentSize().hyperGlass(shape, s.hyperGlassTint))
+            Box(Modifier.matchParentSize().hyperGlass(shape, s.hyperGlassTint).hyperSoftLight(shape))
         } else if (glass) {
             com.example.expressivelauncher.ui.components.LiquidSurface(
                 shape, Modifier.matchParentSize(), shadow = false, blockTouches = false,

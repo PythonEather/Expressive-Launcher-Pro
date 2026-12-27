@@ -1062,7 +1062,7 @@ private fun AccentMenuButton(icon: ImageVector, text: String, index: Int, count:
             topStart = top.coerceAtLeast(0.dp), topEnd = top.coerceAtLeast(0.dp),
             bottomStart = bottom.coerceAtLeast(0.dp), bottomEnd = bottom.coerceAtLeast(0.dp),
         ),
-        color = ac.field,
+        color = if (com.example.expressivelauncher.ui.components.softGlassOn()) ac.field.copy(alpha = 0.4f) else ac.field,
         contentColor = ac.onField,
         interactionSource = source,
         modifier = modifier.fillMaxWidth().heightIn(min = 72.dp).graphicsLayer { scaleX = pressScale; scaleY = pressScale }

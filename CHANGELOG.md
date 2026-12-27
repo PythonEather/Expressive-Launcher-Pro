@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta55
+
+- Hyper: Soft Light Glass now takes the colours of the wallpaper behind each piece, on the whole face and on the edge, instead of a white line. A live wallpaper gives its main colours. The switch and strength slider are in Themes.
+
 ## 1.0beta54
 
 - Hyper: every Soft Light Glass piece now has the same thin lit edge, bright at the top left and bottom right, and it shines more over a bright part of the wallpaper.
