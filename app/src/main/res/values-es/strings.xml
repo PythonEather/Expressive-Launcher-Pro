@@ -721,4 +721,6 @@
     <string name="pw_battery">Batería</string>
     <string name="pw_city">Ciudad</string>
     <string name="pw_set_city">Elegir ciudad</string>
+    <string name="search_play_store">Buscar «%1$s» en Play Store</string>
+    <string name="local_apps">Apps instaladas</string>
 </resources>

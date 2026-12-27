@@ -774,4 +774,6 @@
     <string name="icon_outline_hint" translatable="false">Thin lit edge on app icons, like HyperOS 4</string>
     <string name="hyper_search_pill" translatable="false">Small Search button above the dock</string>
     <string name="icon_outline_strength" translatable="false">Outline strength</string>
+    <string name="search_play_store">Search for “%1$s” in Play Store</string>
+    <string name="local_apps">Local apps</string>
 </resources>

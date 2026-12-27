@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta56
+
+- Hyper drawer: the search bar is see-through with a soft blur of the apps behind it, and it floats higher.
+- Hyper search: new layout with a Play Store row and your apps as icons above the search bar. The keyboard's search key still searches the web.
+- Hyper drawer: new hexagon settings button.
+
 ## 1.0beta55
 
 - Hyper: Soft Light Glass now takes the colours of the wallpaper behind each piece, on the whole face and on the edge, instead of a white line. A live wallpaper gives its main colours. The switch and strength slider are in Themes.

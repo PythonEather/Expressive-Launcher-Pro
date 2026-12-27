@@ -757,4 +757,6 @@
     <string name="pw_battery">Батарея</string>
     <string name="pw_city">Город</string>
     <string name="pw_set_city">Выбрать город</string>
+    <string name="search_play_store">Искать «%1$s» в Play Маркете</string>
+    <string name="local_apps">Приложения на устройстве</string>
 </resources>

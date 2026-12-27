@@ -17,6 +17,10 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import com.example.expressivelauncher.ui.components.hyperGlass
+import com.example.expressivelauncher.ui.components.HyperSettingsIcon
+import com.example.expressivelauncher.ui.components.behindBlurSource
+import com.example.expressivelauncher.ui.components.blurredBehind
+import com.example.expressivelauncher.ui.components.rememberBehindBlur
 import com.example.expressivelauncher.ui.components.stillBlur
 import com.example.expressivelauncher.ui.theme.accentColors
 import com.example.expressivelauncher.data.displayLabel
@@ -395,8 +399,11 @@ fun AppDrawer(
                 var tab by remember { mutableStateOf("All") }
                 val groups = remember(shownApps) { hyperGroups(shownApps) }
                 val shown = groups.firstOrNull { it.first == tab }?.second ?: shownApps
-                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val behind = rememberBehindBlur()
+                val gridState = remember(tab) { LazyGridState() }
+                val resultsState = rememberLazyGridState()
+                Column(Modifier.fillMaxSize().behindBlurSource(behind).windowInsetsPadding(WindowInsets.statusBars)) {
+                    if (query.isBlank()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         val chips = rememberScrollState()
                         Row(
                             Modifier.weight(1f)
@@ -430,18 +437,24 @@ fun AppDrawer(
                                 ) { Text(name, color = Color.White, style = MaterialTheme.typography.labelLarge) }
                             }
                         }
-                        IconButton(onClick = { drawer.animateTo(0f, spatial); actions.openSettings() }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
-                            Icon(Icons.Rounded.Settings, "Settings", tint = Color.White)
-                        }
+                        Box(
+                            Modifier.padding(start = 8.dp).size(36.dp)
+                                .hyperGlass(CircleShape, 0.14f).clip(CircleShape)
+                                .hyperSoftLight(CircleShape)
+                                .semantics { contentDescription = "Settings" }
+                                .clickable { drawer.animateTo(0f, spatial); actions.openSettings() },
+                            contentAlignment = Alignment.Center,
+                        ) { HyperSettingsIcon() }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (query.isNotBlank()) {
-                            SearchResults(results, query, engine.name, launchApp, holdApp, 90.dp) { actions.openUrl(engine.url(query)) }
+                            HyperSearchResults(results, apps, query, resultsState, launchApp, holdApp) { actions.openUrl(it) }
                         } else key(tab) {
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(settings.drawerColumns),
+                                state = gridState,
                                 modifier = Modifier.fillMaxSize()
-                                    // Rows fade out under the chips and before the search pill
+                                    // Rows fade out under the chips; at the bottom they run on behind the search pill
                                     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                                     .drawWithContent {
                                         drawContent()
@@ -450,8 +463,7 @@ fun AppDrawer(
                                             Brush.verticalGradient(
                                                 0f to Color.Transparent,
                                                 24.dp.toPx() / h to Color.Black,
-                                                1f - 120.dp.toPx() / h to Color.Black,
-                                                1f - 62.dp.toPx() / h to Color.Transparent,
+                                                1f to Color.Black,
                                             ),
                                             blendMode = BlendMode.DstIn,
                                         )
@@ -467,8 +479,13 @@ fun AppDrawer(
                 // Floating search pill: the list scrolls underneath it
                 Row(
                     Modifier.align(Alignment.BottomCenter).imePadding().windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(horizontal = 24.dp, vertical = 14.dp).fillMaxWidth().height(48.dp)
-                        .hyperGlass(CircleShape, 0.18f).hyperSoftLight(CircleShape).padding(horizontal = 18.dp),
+                        .padding(start = 27.dp, end = 27.dp, bottom = 32.dp).fillMaxWidth().height(48.dp)
+                        .hyperGlass(CircleShape, 0.18f).hyperSoftLight(CircleShape)
+                        .blurredBehind(behind, CircleShape) {
+                            val state = if (query.isBlank()) gridState else resultsState
+                            listOf(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, query, tab)
+                        }
+                        .padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Rounded.Search, null, tint = Color.White)
@@ -480,8 +497,16 @@ fun AppDrawer(
                             singleLine = true,
                             textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = {
+                                if (query.isNotBlank()) goSearch(query, results, vm, launchApp, actions, engine.url(query))
+                            }),
                         )
                     }
+                    if (query.isNotEmpty()) Box(
+                        Modifier.size(32.dp).clip(CircleShape).clickable { query = "" },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.Close, stringResource(R.string.clear_search), tint = Color.White) }
                 }
             }
         }
@@ -982,6 +1007,61 @@ private fun SearchResults(
     }
 }
 
+/** Hyper search, the HyperOS way: a store row, then matching apps as icons, all sitting just above the search bar. */
+@Composable
+private fun HyperSearchResults(
+    results: List<AppInfo>,
+    allApps: List<AppInfo>,
+    query: String,
+    state: LazyGridState,
+    onLaunch: (AppInfo, Rect?) -> Unit,
+    onMenu: (AppInfo, Rect) -> Unit,
+    onStore: (String) -> Unit,
+) {
+    val store = remember(allApps) { allApps.firstOrNull { it.key.startsWith("com.android.vending/") } }
+    LaunchedEffect(query) { state.scrollToItem(0) }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(LocalSettings.current.drawerColumns),
+        modifier = Modifier.fillMaxSize().imePadding().windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(bottom = 92.dp),
+        state = state,
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
+    ) {
+        item(key = "store", span = { GridItemSpan(maxLineSpan) }) {
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    .clickable { onStore("market://search?q=" + android.net.Uri.encode(query.trim()) + "&c=apps") }
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (store != null) AppIconImage(store, 24.dp, showBadge = false)
+                else Icon(Icons.Rounded.Search, null, Modifier.size(24.dp), tint = Color.White)
+                Text(
+                    stringResource(R.string.search_play_store, query.trim()),
+                    Modifier.weight(1f).padding(start = 14.dp),
+                    style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.8f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text("\u203A", style = MaterialTheme.typography.headlineSmall, color = Color.White.copy(alpha = 0.6f))
+            }
+        }
+        if (results.isNotEmpty()) {
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(R.string.local_apps),
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White,
+                )
+            }
+            itemsIndexed(results, key = { _, app -> app.key }) { _, app -> AppTile(app, onLaunch, onMenu, lines = 2) }
+        }
+        item(key = "line", span = { GridItemSpan(maxLineSpan) }) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.18f)))
+        }
+    }
+}
+
 // ---------- Все приложения ----------
 
 /** Все приложения одной сеткой без разделов; порядок по буквам, а сами буквы остаются на полосе быстрой прокрутки. */
@@ -1093,7 +1173,7 @@ private fun AppsContent(apps: List<AppInfo>, drawer: DrawerState, onLaunch: (App
 }
 
 @Composable
-private fun AppTile(app: AppInfo, onLaunch: (AppInfo, Rect?) -> Unit, onMenu: (AppInfo, Rect) -> Unit, modifier: Modifier = Modifier) {
+private fun AppTile(app: AppInfo, onLaunch: (AppInfo, Rect?) -> Unit, onMenu: (AppInfo, Rect) -> Unit, modifier: Modifier = Modifier, lines: Int = 1) {
     val settings = LocalSettings.current
     val showLabel = settings.drawerLabels && com.example.expressivelauncher.data.AppStyles.of(app.key)?.hideLabel != true
     val iconSize = (56 * settings.iconScale).dp
@@ -1114,7 +1194,7 @@ private fun AppTile(app: AppInfo, onLaunch: (AppInfo, Rect?) -> Unit, onMenu: (A
     ) {
         PickedIcon(app, iconSize)
         if (showLabel) {
-            AppLabel(app.displayLabel, Modifier.padding(top = 6.dp), color = LocalDrawerLabel.current)
+            AppLabel(app.displayLabel, Modifier.padding(top = 6.dp), lines = lines, color = LocalDrawerLabel.current)
         }
     }
 }
