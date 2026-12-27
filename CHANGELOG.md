@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta49
+
+- Hyper drawer: frosted wallpaper, frosted glass chips and search bar, soft fades at the edges.
+- Hyper edit mode: smaller trash button, icon-shaped drop slot, cleaner badges and page thumbnails.
+- Hyper edit mode: widgets get a red remove button, and the corner resize handle shows only on big folders. Hold a widget to resize it.
+
 ## 1.0beta48
 
 - Hyper: drag light. Icons and folders near the icon you drag now light up.

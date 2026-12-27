@@ -2,9 +2,15 @@
 
 package com.example.expressivelauncher.ui.drawer
 
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import com.example.expressivelauncher.ui.components.hyperGlass
 import com.example.expressivelauncher.ui.components.stillBlur
 import com.example.expressivelauncher.ui.theme.accentColors
 import com.example.expressivelauncher.data.displayLabel
@@ -376,7 +382,7 @@ fun AppDrawer(
                         translationY = (1f - p) * size.height
                         alpha = (drawer.progress * 4f).coerceIn(0f, 1f)
                     }
-                    .background(Color.Black.copy(alpha = 0.18f))
+                    .hyperFrostWall(drawer)
                     .then(releaseGuard)
                     .nestedScroll(connection),
             ) {
@@ -385,11 +391,33 @@ fun AppDrawer(
                 val shown = groups.firstOrNull { it.first == tab }?.second ?: shownApps
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val chips = rememberScrollState()
+                        Row(
+                            Modifier.weight(1f)
+                                // Chips melt away at an edge when there is more to scroll to
+                                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    val edge = 56.dp.toPx()
+                                    if (chips.canScrollForward) drawRect(
+                                        Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - edge, endX = size.width),
+                                        blendMode = BlendMode.DstIn,
+                                    )
+                                    if (chips.canScrollBackward) drawRect(
+                                        Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = edge),
+                                        blendMode = BlendMode.DstIn,
+                                    )
+                                }
+                                .horizontalScroll(chips),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
                             groups.forEach { (name, _) ->
                                 Box(
-                                    Modifier.clip(CircleShape)
-                                        .background(if (name == tab) Color(0xFF1C8CFF) else Color.White.copy(alpha = 0.14f))
+                                    Modifier
+                                        .then(
+                                            if (name == tab) Modifier.clip(CircleShape).background(Color(0xFF1C8CFF))
+                                            else Modifier.hyperGlass(CircleShape, 0.14f).clip(CircleShape),
+                                        )
                                         .clickable { tab = name }
                                         .padding(horizontal = 18.dp, vertical = 8.dp),
                                 ) { Text(name, color = Color.White, style = MaterialTheme.typography.labelLarge) }
@@ -405,8 +433,23 @@ fun AppDrawer(
                         } else key(tab) {
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(settings.drawerColumns),
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 110.dp),
+                                modifier = Modifier.fillMaxSize()
+                                    // Rows fade out under the chips and before the search pill
+                                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                                    .drawWithContent {
+                                        drawContent()
+                                        val h = size.height
+                                        drawRect(
+                                            Brush.verticalGradient(
+                                                0f to Color.Transparent,
+                                                24.dp.toPx() / h to Color.Black,
+                                                1f - 120.dp.toPx() / h to Color.Black,
+                                                1f - 62.dp.toPx() / h to Color.Transparent,
+                                            ),
+                                            blendMode = BlendMode.DstIn,
+                                        )
+                                    },
+                                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 130.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 itemsIndexed(shown, key = { _, app -> app.key }) { _, app -> AppTile(app, launchApp, holdApp) }
@@ -418,7 +461,7 @@ fun AppDrawer(
                 Row(
                     Modifier.align(Alignment.BottomCenter).imePadding().windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(horizontal = 24.dp, vertical = 14.dp).fillMaxWidth().height(48.dp)
-                        .clip(CircleShape).background(Color(0xCC5A5A62)).padding(horizontal = 18.dp),
+                        .hyperGlass(CircleShape, 0.18f).padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Rounded.Search, null, tint = Color.White)
@@ -1252,4 +1295,32 @@ private fun hyperGroups(apps: List<AppInfo>): List<Pair<String, List<AppInfo>>> 
         "Tools" to of(android.content.pm.ApplicationInfo.CATEGORY_PRODUCTIVITY),
         "Games" to of(android.content.pm.ApplicationInfo.CATEGORY_GAME),
     ).filter { it.second.isNotEmpty() }
+}
+
+/** Blurred wallpaper with a dark veil. It stays put while the drawer slides over it. */
+@Composable
+private fun Modifier.hyperFrostWall(drawer: DrawerState): Modifier {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val screen = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    val strength = LocalSettings.current.blurStrength
+    val key = com.example.expressivelauncher.ui.components.WallpaperGlass.key
+    LaunchedEffect(screen, strength, key) {
+        com.example.expressivelauncher.ui.components.WallpaperBlur.ensure(context, screen, strength)
+    }
+    return drawBehind {
+        val frame = com.example.expressivelauncher.ui.components.WallpaperBlur.frame
+        if (frame == null) {
+            drawRect(Color(0xE61C1D22))
+        } else {
+            val dx = com.example.expressivelauncher.ui.components.WallpaperBlur.parallax *
+                (frame.wallWidth - screen.width).coerceAtLeast(0f)
+            val dy = (1f - drawer.progress.coerceIn(0f, 1f)) * size.height
+            clipRect {
+                translate(-dx, -dy) {
+                    scale(1f / frame.scale, pivot = androidx.compose.ui.geometry.Offset.Zero) { drawImage(frame.image) }
+                }
+            }
+            drawRect(Color.Black.copy(alpha = 0.28f))
+        }
+    }
 }

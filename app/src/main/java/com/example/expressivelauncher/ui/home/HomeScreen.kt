@@ -1264,7 +1264,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 // Размещение кнопки вызова Кумо по выбору пользователя:
                 // SEARCH_BAR (в строке поиска — по умолчанию), FLOATING_CORNER (поверх стола справа над доком — НЕ сдвигает сетку!),
                 // PAGE_INDICATOR (рядом с точками страниц, НЕ сдвигая сами точки от центра!) или HIDDEN.
-                val showIndicatorDots = settings.showPageIndicator && (!themeSpec.glass || (!settings.showSearchPill && pagingActive)) && pageCount > 1
+                val showIndicatorDots = settings.showPageIndicator && (!themeSpec.glass || (!settings.showSearchPill && pagingActive)) && pageCount > 1 && !(editMode && drag.active)
                 if (showIndicatorDots) {
                     Box(Modifier.fillMaxWidth().launchRecede(portal, scaleBy = 0f)) {
                         PageIndicator(
@@ -1299,7 +1299,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         wave = wave,
                         editMode = editingLayout,
                         jiggleAngle = { jiggleAngle?.value ?: 0f },
-                        showDotsInPill = themeSpec.glass && settings.showPageIndicator && (pagingActive || editMode) && pageCount > 1,
+                        showDotsInPill = themeSpec.glass && settings.showPageIndicator && (pagingActive || editMode) && pageCount > 1 && !(editMode && drag.active),
                         currentPage = { pagerState.currentPage },
                         pageCount = pageCount,
                         onSearch = { openDrawer(search = true) },
@@ -1981,10 +1981,10 @@ private fun HomeCell(
             val labelLift = if (settings.showHomeLabels && !stretched) 10.dp else 0.dp
             Box(
                 (if (stretched) Modifier.align(Alignment.TopEnd).padding(6.dp)
-                else Modifier.align(Alignment.Center).offset(x = icon / 2 - 3.dp, y = 3.dp - icon / 2 - labelLift))
-                    .size(22.dp).clip(CircleShape)
-                    .background(if (selected) Color(0xFF0A84FF) else Color.White.copy(alpha = 0.25f))
-                    .border(1.5.dp, Color.White, CircleShape),
+                else Modifier.align(Alignment.Center).offset(x = icon / 2 - 7.dp, y = 7.dp - icon / 2 - labelLift))
+                    .size(18.dp).clip(CircleShape)
+                    .background(if (selected) Color(0xFF0A84FF) else Color.Black.copy(alpha = 0.28f))
+                    .border(1.25.dp, Color.White, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(14.dp))
@@ -1998,8 +1998,19 @@ private fun HomeCell(
                 },
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 2.dp, top = 2.dp),
             )
-            val plainApp = item.type == ItemType.APP && item.w == 1 && item.h == 1
-            if (!(hyper && plainApp) && (item.type == ItemType.WIDGET || (!item.inDock && (item.type == ItemType.FOLDER || item.type == ItemType.APP)))) {
+            if (hyper && item.type == ItemType.WIDGET && !drag.active) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp).clip(CircleShape)
+                        .background(Color(0xFFFF453A))
+                        .clickable {
+                            haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
+                            vm.removeItem(item.id)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { Box(Modifier.size(10.dp, 2.dp).background(Color.White, CircleShape)) }
+            }
+            val bigFolder = item.type == ItemType.FOLDER && (item.w > 1 || item.h > 1)
+            if ((!hyper || bigFolder) && (item.type == ItemType.WIDGET || (!item.inDock && (item.type == ItemType.FOLDER || item.type == ItemType.APP)))) {
                 EditCornerArcHandle(
                     item = item,
                     geometry = geometry,
@@ -2865,14 +2876,16 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
         val hot = target is DropTarget.Action
         Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars).height(60.dp), contentAlignment = Alignment.Center) {
             Box(
-                Modifier.size(112.dp, 44.dp)
+                Modifier
+                    .graphicsLayer { val k = if (hot) 1.14f else 1f; scaleX = k; scaleY = k }
+                    .size(72.dp, 34.dp)
                     .then(
                         if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, if (hot) 0.5f else s.hyperGlassTint)
                         else Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (hot) 0.45f else 0.16f))
                             .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
                     ),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Delete, stringResource(R.string.drag_remove), tint = Color.White) }
+            ) { Icon(Icons.Rounded.Delete, stringResource(R.string.drag_remove), Modifier.size(19.dp), tint = if (hot) Color(0xFFFF6B60) else Color.White) }
         }
     } else Row(
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars).height(60.dp).padding(horizontal = 8.dp, vertical = 4.dp).staggerIn(0),
@@ -2920,7 +2933,22 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
         val cellOffset by animateIntOffsetAsState(IntOffset(cellTarget.rect.left.roundToInt(), cellTarget.rect.top.roundToInt()), motion.fastSpatialSpec(), label = "cell")
         val corner by animateDpAsState(if (folderHint) 56.dp else 24.dp, motion.fastSpatialSpec(), label = "cellCorner")
         val cellShape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
-        Box(
+        if (hyper && item.type != ItemType.WIDGET) {
+            val w = with(density) { cellTarget.rect.width.toDp() }
+            val h = with(density) { cellTarget.rect.height.toDp() }
+            val icon = homeAppIconSize(w, h, w, h, s.iconScale, s.showHomeLabels, false)
+            val side by animateDpAsState(if (folderHint) icon + 16.dp else icon, motion.fastSpatialSpec(), label = "slot")
+            val lift = if (s.showHomeLabels) 10.dp else 0.dp
+            Box(
+                Modifier.offset { cellOffset }.size(w, h),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.offset(y = -lift).size(side).clip(RoundedCornerShape(30))
+                        .background(Color.White.copy(alpha = if (folderHint) 0.34f else 0.16f)),
+                )
+            }
+        } else Box(
             Modifier
                 .offset { cellOffset }
                 .size(with(density) { cellTarget.rect.width.toDp() }, with(density) { cellTarget.rect.height.toDp() })
@@ -2933,7 +2961,7 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
 
     // Edges of the icons near the finger catch its light, brightest on the side that faces it.
     // Everything is read while drawing, so moving does not recompose
-    if (!LocalFx.current.lite) {
+    if (!hyper && !LocalFx.current.lite) {
         Box(
             Modifier.fillMaxSize().drawWithCache {
                 val reach = 150.dp.toPx()

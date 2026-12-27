@@ -97,13 +97,13 @@ internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, appMa
         ) {
             for (page in 0 until pageCount) {
                 val current = page == (hovered ?: pager.currentPage)
-                val shape = RoundedCornerShape(14.dp)
+                val shape = RoundedCornerShape(11.dp)
                 Box(
-                    Modifier.size(64.dp, 116.dp)
+                    Modifier.size(50.dp, 92.dp)
                         .then(if (s.hyperGlassPanels) Modifier.hyperGlass(shape, s.hyperGlassTint) else Modifier.clip(shape).background(Frost))
-                        .border(2.dp, if (current) Color.White else Color.Transparent, shape)
+                        .border(1.5.dp, if (current) Color.White else Color.Transparent, shape)
                         .onGloballyPositioned { bounds[page] = it.boundsInRoot() }
-                        .padding(5.dp),
+                        .padding(4.dp),
                 ) {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val cw = maxWidth / s.columns
@@ -117,6 +117,18 @@ internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, appMa
                                 val app = appMap[item.appKey]
                                 if (item.type == ItemType.APP && app != null) {
                                     AppIconImage(app, icon, showBadge = false)
+                                } else if (item.type == ItemType.FOLDER) {
+                                    // A tiny folder with its first four icons
+                                    Column(
+                                        Modifier.fillMaxSize().padding(1.dp)
+                                            .background(Color.White.copy(alpha = 0.3f), RoundedCornerShape(3.dp)),
+                                        verticalArrangement = Arrangement.Center,
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        item.children.mapNotNull { appMap[it] }.take(4).chunked(2).forEach { pair ->
+                                            Row { pair.forEach { AppIconImage(it, icon * 0.4f, showBadge = false) } }
+                                        }
+                                    }
                                 } else {
                                     Box(
                                         Modifier.fillMaxSize().padding(1.dp)
