@@ -82,6 +82,7 @@ class SettingsStore(context: Context) {
             // Раньше был переключатель «стеклянные значки»: включённый становится прозрачным стилем
             glassIconStyle = enumOf("glassIconStyle", if (prefs.getBoolean("glassIcons", false)) GlassIconStyle.CLEAR else d.glassIconStyle),
             glassIconHighlight = enumOf("glassIconHighlight", d.glassIconHighlight),
+            iconOutline = prefs.getBoolean("iconOutline", d.iconOutline),
             glassHighlightStrength = prefs.getFloat("glassHighlightStrength", d.glassHighlightStrength),
             glassIconShape = enumOf("glassIconShape", d.glassIconShape),
             liteIconShape = enumOf("liteIconShape", d.liteIconShape),
@@ -156,6 +157,7 @@ class SettingsStore(context: Context) {
             hyperGlassDock = prefs.getBoolean("hyperGlassDock", d.hyperGlassDock),
             hyperGlassFolders = prefs.getBoolean("hyperGlassFolders", d.hyperGlassFolders),
             hyperGlassPanels = prefs.getBoolean("hyperGlassPanels", d.hyperGlassPanels),
+            hyperSearchPill = prefs.getBoolean("hyperSearchPill", d.hyperSearchPill),
             hyperGlassTint = prefs.getFloat("hyperGlassTint", d.hyperGlassTint),
             dockRadius = prefs.getInt("dockRadius", d.dockRadius),
             clockStyle = enumOf("clockStyle", d.clockStyle),
@@ -243,6 +245,7 @@ class SettingsStore(context: Context) {
             .putFloat("glassOpacity", s.glassOpacity)
             .putString("glassIconStyle", s.glassIconStyle.name)
             .putString("glassIconHighlight", s.glassIconHighlight.name)
+            .putBoolean("iconOutline", s.iconOutline)
             .putFloat("glassHighlightStrength", s.glassHighlightStrength)
             .putString("glassIconShape", s.glassIconShape.name)
             .putString("liteIconShape", s.liteIconShape.name)
@@ -315,6 +318,7 @@ class SettingsStore(context: Context) {
             .putBoolean("hyperGlassDock", s.hyperGlassDock)
             .putBoolean("hyperGlassFolders", s.hyperGlassFolders)
             .putBoolean("hyperGlassPanels", s.hyperGlassPanels)
+            .putBoolean("hyperSearchPill", s.hyperSearchPill)
             .putFloat("hyperGlassTint", s.hyperGlassTint)
             .putInt("dockRadius", s.dockRadius)
             .putString("clockStyle", s.clockStyle.name)

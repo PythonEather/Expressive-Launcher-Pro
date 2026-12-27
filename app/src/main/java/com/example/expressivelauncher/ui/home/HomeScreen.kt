@@ -583,6 +583,12 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 // значка не сдвигал его раньше времени и не мешал созданию папки
                 delay(210)
             }
+            // A widget held exactly over a same-size widget will stack, so that one stays put
+            if (occupant != null && draggedItem.stacksOn(occupant, cell.second, cell.third)) {
+                if (drag.preview.isNotEmpty()) drag.preview = emptyMap()
+                haptics.play(HapticKind.TICK, HapticGroup.DRAG)
+                return@collectLatest
+            }
             val s = geometry.settings
             val dock = cell.first == HomeItem.DOCK
             val next = GridLogic.reflow(
@@ -592,6 +598,12 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             ).orEmpty()
             if (next.isNotEmpty() && next != drag.preview) haptics.play(HapticKind.TICK, HapticGroup.DRAG)
             drag.preview = next
+        }
+    }
+    ShakeToFill(editMode && settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+        if (drag.item == null) {
+            haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
+            vm.fillGaps(pagerState.currentPage)
         }
     }
     LaunchedEffect(drag.landing) {
@@ -838,6 +850,20 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         }
 
                         if (outcome == 2) {
+                            // Up or down on a widget stack flips through it
+                            val stacked = target
+                            if (stacked != null && stacked.stack.isNotEmpty() && !editMode && !pagerState.isScrollInProgress &&
+                                abs(moved.y) > abs(moved.x) * 1.3f
+                            ) {
+                                haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
+                                vm.rotateStack(stacked.id, moved.y < 0)
+                                if (!released) while (true) {
+                                    val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                                    c.consume()
+                                    if (!c.pressed) break
+                                }
+                                return@awaitEachGesture
+                            }
                             // Вертикальный свайп обрабатываем сами; горизонтальный отдаём пейджеру
                             val vertical = abs(moved.y) > abs(moved.x) * 1.3f &&
                                 !onControl && (target?.type != ItemType.WIDGET || target.provider.startsWith("pixel:")) && !pagerState.isScrollInProgress &&
@@ -1148,6 +1174,10 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         } else Modifier,
                     ),
                 ) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && settings.hyperSearchPill && !editingLayout) {
+                        HyperSearchPill(geometry) { openDrawer(search = true) }
+                    }
                     BottomDeck(
                         items = items,
                         appMap = appMap,
@@ -1172,6 +1202,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     searchBarAiBadge = null,
                     liquidAiBadge = null,
                     )
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
             }
@@ -1810,8 +1841,10 @@ private fun HomeCell(
                 tileWidth = boxW, tileHeight = boxH,
                 concealed = { key -> portal.concealsFolderApp(item.id, key) },
             )
-            ItemType.WIDGET -> if (item.provider.startsWith("pixel:")) PixelWidget(item.provider, wakeCount, Modifier.fillMaxSize().padding(4.dp))
+            ItemType.WIDGET -> WidgetStackBox(item) {
+                if (item.provider.startsWith("pixel:")) PixelWidget(item.provider, wakeCount, Modifier.fillMaxSize().padding(4.dp))
                 else HomeWidget(item, vm.widgets, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
+            }
             ItemType.CLOCK -> ClockCard(settings.clockStyle, wakeCount)
         }
         val hyper = settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
@@ -2857,6 +2890,18 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                 alpha = 0.95f
             },
     ) {
+        if (drag.multi && ghostSize != null) drag.extra.take(3).forEachIndexed { i, other ->
+            appMap[other.appKey]?.let { app ->
+                Box(
+                    Modifier.graphicsLayer {
+                        translationX = (i + 1) * 11.dp.toPx()
+                        translationY = (i + 1) * -7.dp.toPx()
+                        rotationZ = (i + 1) * 8f
+                        alpha = 0.9f
+                    },
+                ) { AppIconImage(app, ghostSize * s.iconScale) }
+            }
+        }
         when (item.type) {
             ItemType.APP -> appMap[item.appKey]?.let { app ->
                 if (stretched && ghostTileW != null && ghostTileH != null) {

@@ -321,6 +321,9 @@ fun ThemeOptionsSection(vm: LauncherViewModel, spec: ThemeSpec) {
             ToggleItem(Icons.Rounded.BlurOn, stringResource(R.string.hyper_glass_folders), null, s.hyperGlassFolders) { v ->
                 upd { it.copy(hyperGlassFolders = v) }
             }
+            ToggleItem(Icons.Rounded.BlurOn, stringResource(R.string.hyper_search_pill), null, s.hyperSearchPill) { v ->
+                vm.updateSettings { it.copy(hyperSearchPill = v) }
+            }
             ToggleItem(Icons.Rounded.BlurOn, stringResource(R.string.hyper_glass_panels), null, s.hyperGlassPanels) { v ->
                 upd { it.copy(hyperGlassPanels = v) }
             }
@@ -356,6 +359,13 @@ fun ThemeOptionsSection(vm: LauncherViewModel, spec: ThemeSpec) {
             }
         }
         if (spec.lite) InfoItem(stringResource(R.string.theme_lite_info))
+    }
+    if (ThemeOption.GLASS_ICONS !in spec.options) {
+        SettingsSection(stringResource(R.string.glass_icons_section)) {
+            ToggleItem(Icons.Rounded.WaterDrop, stringResource(R.string.icon_outline), stringResource(R.string.icon_outline_hint), s.iconOutline) { v ->
+                vm.updateSettings { it.copy(iconOutline = v) }
+            }
+        }
     }
     if (ThemeOption.GLASS_ICONS in spec.options) {
         // Отдельный раздел «Иконки»: блики, их сила, стиль, маска и набор значков

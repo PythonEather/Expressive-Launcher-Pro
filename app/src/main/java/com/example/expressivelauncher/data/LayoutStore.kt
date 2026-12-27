@@ -63,6 +63,7 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
     /** Разбирает файл раскладки. Идентификаторы виджетов привязаны к устройству, поэтому их не переносим. */
     fun parseImport(json: String): List<HomeItem>? = runCatching {
         decode(json).filter { it.type != ItemType.WIDGET || it.provider.startsWith("pixel:") }
+            .map { item -> item.copy(stack = item.stack.filter { it.substringAfter('|').startsWith("pixel:") }) }
     }.getOrNull()
 
     fun exportObject(): JSONObject = JSONObject(encode(_items.value))
@@ -93,6 +94,7 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
                 if (i.folderColumns != 0) put("fc", i.folderColumns)
             if (i.autoSort) put("as", true)
                 if (!i.folderLabel) put("fl", false)
+                if (i.stack.isNotEmpty()) { put("st", JSONArray(i.stack)); put("sp", i.stackPos) }
             })
         }
         return JSONObject().put("v", 1).put("items", arr).toString()
@@ -117,6 +119,8 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
                 folderColumns = o.optInt("fc", 0),
                 autoSort = o.optBoolean("as", false),
                 folderLabel = o.optBoolean("fl", true),
+                stack = o.optJSONArray("st")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList(),
+                stackPos = o.optInt("sp", 0),
             )
         }.getOrNull() }
     }

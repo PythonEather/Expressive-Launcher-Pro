@@ -159,7 +159,11 @@ fun iconLook(
 ): IconLook? {
     icon ?: return null
     val id = System.identityHashCode(icon)
-    val highlight = if (glass) settings.glassIconHighlight else IconHighlight.OFF
+    val highlight = when {
+        glass -> settings.glassIconHighlight
+        settings.iconOutline -> IconHighlight.CORNERS
+        else -> IconHighlight.OFF
+    }
     val strength = settings.glassHighlightStrength
     val dark = colors.surface.luminance() < 0.5f
     val lookupKey = "$id|$glass|${settings.glassIconStyle.ordinal}|${highlight.ordinal}|${(strength * 100).toInt()}|" +

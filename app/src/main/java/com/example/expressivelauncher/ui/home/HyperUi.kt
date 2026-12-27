@@ -159,10 +159,13 @@ internal fun HyperFolderSheet(vm: LauncherViewModel, folder: HomeItem, appMap: M
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF8E7BE0)).padding(12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                FolderCell(folder.copy(w = span.first, h = span.second), appMap, 62.dp, 70.dp, showLabel = false)
+                FolderCell(folder.copy(w = span.first, h = span.second), appMap, if (span.first > 3) 52.dp else 62.dp, 70.dp, showLabel = false)
             }
-            if (!folder.inDock) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(Triple("3 × 3", 2, 2), Triple("5 × 2", 4, 2), Triple("5 × 3", 4, 3)).forEach { (label, w, h) ->
+            if (!folder.inDock) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(
+                    Triple("1 × 1", 1, 1), Triple("3 × 1", 2, 1), Triple("1 × 3", 1, 2), Triple("3 × 3", 2, 2),
+                    Triple("4 × 1", 3, 1), Triple("5 × 1", 4, 1), Triple("5 × 2", 4, 2), Triple("5 × 3", 4, 3),
+                ).forEach { (label, w, h) ->
                     FilterChip(selected = span == w to h, onClick = { span = w to h }, label = { Text(label) })
                 }
             }

@@ -54,7 +54,33 @@ data class HomeItem(
     val autoSort: Boolean = false,
     /** Показывать название под папкой на столе. */
     val folderLabel: Boolean = true,
+    /** Widgets stacked under the shown one, each "widgetId|provider". */
+    val stack: List<String> = emptyList(),
+    val stackPos: Int = 0,
 ) {
+    private val entry: String get() = "$widgetId|$provider"
+
+    private fun show(e: String, rest: List<String>) =
+        copy(widgetId = e.substringBefore('|').toIntOrNull() ?: -1, provider = e.substringAfter('|'), stack = rest)
+
+    fun widgetIds(): List<Int> =
+        (listOf(widgetId) + stack.map { it.substringBefore('|').toIntOrNull() ?: -1 }).filter { it >= 0 }
+
+    fun rotated(forward: Boolean): HomeItem {
+        if (stack.isEmpty()) return this
+        val n = stack.size + 1
+        return if (forward) show(stack.first(), stack.drop(1) + entry).copy(stackPos = (stackPos + 1) % n)
+        else show(stack.last(), listOf(entry) + stack.dropLast(1)).copy(stackPos = (stackPos + n - 1) % n)
+    }
+
+    fun withoutShown(): HomeItem = show(stack.first(), stack.drop(1)).copy(stackPos = stackPos % stack.size)
+
+    fun stacksOn(o: HomeItem, atX: Int, atY: Int): Boolean =
+        type == ItemType.WIDGET && o.type == ItemType.WIDGET && o.id != id && o.x == atX && o.y == atY && o.w == w && o.h == h
+
+    /** This widget lands on [o]: it is shown first, the ones below follow. */
+    fun stackedOnto(o: HomeItem): HomeItem = o.copy(widgetId = widgetId, provider = provider, stack = stack + o.entry + o.stack, stackPos = 0)
+
     val inDock: Boolean get() = page == DOCK
 
     /** Большая папка занимает 2×2: в миниатюре 3×3 значка, в открытом виде — до пяти в строке. */
@@ -191,6 +217,7 @@ data class Settings(
     val glassIconStyle: GlassIconStyle = GlassIconStyle.NORMAL,
     val glassIconHighlight: IconHighlight = IconHighlight.CORNERS,
     val glassHighlightStrength: Float = 0.7f,
+    val iconOutline: Boolean = false,
     val glassIconShape: IconShape = IconShape.CONTINUOUS, // маска значков в Liquid Glass
     val liteIconShape: IconShape = IconShape.CIRCLE, // маска значков в Material You Lite
     val customWallpaper: Boolean = false,
@@ -261,6 +288,7 @@ data class Settings(
     val hyperGlassFolders: Boolean = true,
     val hyperGlassPanels: Boolean = true,
     val hyperGlassTint: Float = 0.14f,
+    val hyperSearchPill: Boolean = true,
     val dockOpacity: Float = 0.82f,
     val dockRadius: Int = 36,
     val dockHeight: Int = 84,

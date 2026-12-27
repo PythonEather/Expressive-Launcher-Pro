@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta37
+
+- Hyper (Beta): widget stacks (drag a widget onto a same-size one, then swipe up or down), more folder sizes, selected icons move as a pile, shake in edit mode to fill gaps, and a small Search button.
+- Optional glass outline on app icons (Themes, Icons).
+
 ## 1.0beta36
 
 - Hyper (Beta): glass with a lit 3D edge, now with the full effect on Android 8.1 to 12 too. Removing several selected items asks first.

@@ -196,7 +196,13 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         if (dead.isEmpty() && known.isEmpty()) return
         val deadIds = list.filter { it.id in dead }.map { it.widgetId }
         layout.update { cur ->
-            val kept = cur.filter { it.id !in dead }.map { k -> known[k.id]?.let { k.copy(provider = it) } ?: k }
+            val kept = cur.mapNotNull { k ->
+                when {
+                    k.id !in dead -> known[k.id]?.let { k.copy(provider = it) } ?: k
+                    k.stack.isNotEmpty() -> k.withoutShown()
+                    else -> null
+                }
+            }
             if (dead.isEmpty()) kept else GridLogic.compactPages(kept)
         }
         deadIds.forEach(widgets::delete)
@@ -271,6 +277,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 return@update GridLogic.compactPages(merged.mapNotNull(GridLogic::dissolveFolder))
             }
+            val under = if (dock) null else GridLogic.itemAt(list, page, tx, ty, ignoreId = id)
+            if (under != null && item.stacksOn(under, tx, ty)) {
+                return@update GridLogic.compactPages(
+                    list.filter { it.id != id }.map { if (it.id == under.id) item.stackedOnto(it) else it },
+                )
+            }
             // Соседи расступаются ровно так же, как показывал предпросмотр во время перетаскивания
             val moved = GridLogic.reflow(list, id, page, tx, ty, w, h, cols, rows)
             val spot = if (moved != null) tx to ty
@@ -289,6 +301,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeItem(id: String) {
         val item = items.value.firstOrNull { it.id == id }
+        // A stack loses only the widget that is showing
+        if (item?.type == ItemType.WIDGET && item.stack.isNotEmpty()) {
+            if (item.widgetId >= 0) widgets.delete(item.widgetId)
+            layout.update { list -> list.map { if (it.id == id) it.withoutShown() else it } }
+            return
+        }
         if (item?.type == ItemType.WIDGET) widgets.delete(item.widgetId)
         if (item?.type == ItemType.CLOCK) { updateSettings { it.copy(clockStyle = ClockStyle.OFF) }; return }
         layout.update { GridLogic.compactPages(it.filter { i -> i.id != id }) }
@@ -344,10 +362,35 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun rotateStack(id: String, forward: Boolean) = layout.update { list ->
+        list.map { if (it.id == id) it.rotated(forward) else it }
+    }
+
+    /** Moves the 1x1 apps and folders of a page up into its empty cells. */
+    fun fillGaps(page: Int) {
+        val s = settings.value
+        if (s.lockLayout) return
+        layout.update { list ->
+            val movable = list.filter {
+                it.page == page && !it.inDock && it.w == 1 && it.h == 1 && (it.type == ItemType.APP || it.type == ItemType.FOLDER)
+            }.sortedWith(compareBy<HomeItem> { it.y }.thenBy { it.x })
+            val ids = movable.map { it.id }.toSet()
+            var working = list.filter { it.id !in ids }
+            for (item in movable) {
+                val cell = (0 until s.rows).asSequence()
+                    .flatMap { y -> (0 until s.columns).asSequence().map { x -> x to y } }
+                    .firstOrNull { (x, y) -> GridLogic.isFree(working, page, x, y, 1, 1, s.columns, s.rows) }
+                    ?: return@update list
+                working = working + item.copy(x = cell.first, y = cell.second)
+            }
+            working
+        }
+    }
+
     fun removeItems(ids: Set<String>) {
         if (ids.isEmpty()) return
         val list = items.value
-        list.filter { it.id in ids && it.type == ItemType.WIDGET }.forEach { widgets.delete(it.widgetId) }
+        list.filter { it.id in ids && it.type == ItemType.WIDGET }.forEach { it.widgetIds().forEach(widgets::delete) }
         if (list.any { it.id in ids && it.type == ItemType.CLOCK }) updateSettings { it.copy(clockStyle = ClockStyle.OFF) }
         layout.update { GridLogic.compactPages(it.filter { i -> i.id !in ids }) }
     }
@@ -558,7 +601,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         val parsed = layout.parseImport(layoutJson) ?: return false
         root.optJSONObject("settings")?.let { if (!settingsStore.importJson(it)) return false }
         val s = settings.value
-        items.value.filter { it.type == ItemType.WIDGET }.forEach { widgets.delete(it.widgetId) }
+        items.value.filter { it.type == ItemType.WIDGET }.forEach { it.widgetIds().forEach(widgets::delete) }
         val installed = repo.byKey.keys
         layout.update {
             GridLogic.compactPages(GridLogic.refit(GridLogic.reconcile(parsed, installed, repo::isPackageGone), s.columns, s.rows, s.dockCount))
@@ -568,7 +611,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resetLayout() {
-        items.value.filter { it.type == ItemType.WIDGET }.forEach { widgets.delete(it.widgetId) }
+        items.value.filter { it.type == ItemType.WIDGET }.forEach { it.widgetIds().forEach(widgets::delete) }
         layout.update { emptyList() }
         seedDefaults()
         syncClock()
