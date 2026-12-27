@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta47
+
+- Smoother settings scrolling: the settings screen paints its background once instead of three times. It looks the same.
+- Lighter folder opening (Android 11 and older for most of it): the desktop is copied and blurred less often, and fewer layers are painted.
+
 ## 1.0beta46
 
 - Smoother app drawer with the launcher's own wallpaper and blur on (Android 12 and older): the screen behind it is painted fewer times.

@@ -224,7 +224,7 @@ enum class SettingsPage(
     SEARCH_BAR(R.string.sb_title, R.string.sb_title_hint, Icons.Rounded.Search, HOME_SCREEN),
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, androidx.compose.animation.ExperimentalAnimationApi::class)
 @Composable
 fun SettingsScreen(vm: LauncherViewModel, actions: HomeActions, onClose: () -> Unit) {
     var page by rememberSaveable { mutableStateOf(SettingsPage.HOME) }
@@ -272,6 +272,8 @@ fun SettingsScreen(vm: LauncherViewModel, actions: HomeActions, onClose: () -> U
         label = "settingsPage",
         modifier = Modifier.fillMaxSize().background(pageBg),
     ) { p ->
+        // A page needs its own background only while it slides over another one
+        val moving = transition.currentState != transition.targetState
         val settingsColors = if (glass) cs.copy(
             onSurface = if (dark) Color.White else Color(0xFF1C1C1E),
             onSurfaceVariant = if (dark) Color(0xFFB8B8BF) else Color(0xFF56565E),
@@ -281,7 +283,8 @@ fun SettingsScreen(vm: LauncherViewModel, actions: HomeActions, onClose: () -> U
         val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
         Scaffold(
             modifier = if (LocalThemeSpec.current.accentChrome && p != SettingsPage.THEMES) Modifier.nestedScroll(scroll.nestedScrollConnection) else Modifier,
-            containerColor = pageBg,
+            containerColor = if (moving) pageBg else Color.Transparent,
+            contentColor = settingsColors.onSurface,
             topBar = {
                 if (p == SettingsPage.THEMES && !glass) {
                     androidx.compose.material3.TopAppBar(

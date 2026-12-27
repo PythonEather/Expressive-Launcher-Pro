@@ -249,6 +249,8 @@ fun FolderOverlay(
                         .graphicsLayer {
                             val p = progress.value
                             alpha = smoothStep(0.25f, 0.75f, p)
+                            // Fade without drawing the whole folder into an offscreen buffer first
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                             // Undo the uneven stretch, so icons and text are never distorted
                             val to = target
                             if (to != null && to.width > 0f && to.height > 0f) {

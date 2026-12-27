@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
@@ -482,8 +483,8 @@ fun GlassPanel(
     if (frostTint != null) {
         Box(
             modifier.clip(shape)
-                .background(Color.Black.copy(alpha = 0.16f))
-                .background(Color.White.copy(alpha = frostTint))
+                // Shade and frost mixed into one fill: the same color, painted once
+                .background(Color.White.copy(alpha = frostTint).compositeOver(Color.Black.copy(alpha = 0.16f)))
                 .border(
                     1.5.dp,
                     androidx.compose.ui.graphics.Brush.linearGradient(

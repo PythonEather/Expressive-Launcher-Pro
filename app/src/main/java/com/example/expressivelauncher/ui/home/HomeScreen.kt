@@ -668,7 +668,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 homeBackdrop.attach()
                 onDispose { homeBackdrop.detach() }
             }
-            LaunchedEffect(homeBackdrop) { if (!homeBackdrop.isFresh()) homeBackdrop.captureFresh() }
+            // An open folder takes its own picture below
+            LaunchedEffect(homeBackdrop) { if (openFolderId == null && !homeBackdrop.isFresh()) homeBackdrop.captureFresh() }
             // A new picture without the folder tile, so it does not show through the blur
             LaunchedEffect(openFolderId) { if (openFolderId != null) homeBackdrop.captureFresh() }
         }
@@ -727,7 +728,11 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         try {
                             while (true) {
                                 val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                                if (!c.pressed) break
+                                if (!c.pressed) {
+                                    // A quick tap needs no picture: it would be taken in the middle of the opening animation
+                                    if (c.uptimeMillis - down.uptimeMillis < 180) bake?.cancel()
+                                    break
+                                }
                                 if ((c.position - down.position).getDistance() > viewConfiguration.touchSlop) {
                                     bake?.cancel()
                                     break
@@ -1105,7 +1110,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         val whole = androidx.compose.ui.unit.IntSize(size.width.roundToInt(), size.height.roundToInt())
                         // The blurred layers fade in on top, so no full-screen offscreen buffer is needed
                         if (p < 0.99f) drawContent()
-                        drawBlurredWallpaper(p, settings.wallpaperDim)
+                        // Under a menu or folder the launcher's own wallpaper is already blurred
+                        if (!(ownWallpaper && (menu != null || openFolderId != null))) drawBlurredWallpaper(p, settings.wallpaperDim)
                         val sharp = sharpArea[0]
                         if (sharp == null) {
                             drawImage(picture, dstSize = whole, alpha = p)

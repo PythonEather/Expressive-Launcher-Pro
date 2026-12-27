@@ -457,6 +457,8 @@ class MainActivity : ComponentActivity(), HomeActions {
                             // Обои — источник пикселей для жидкого стекла (библиотека liquid): их преломляют
                             // док, поиск, часы, настройки, меню приложений и панели поверх стола
                             modifier = Modifier.fillMaxSize()
+                                // Under the opaque settings the picture is invisible: don't paint it
+                                .graphicsLayer { alpha = if (settingsCovers && !showLockScreen) 0f else 1f }
                                 .then(if (glassLib) Modifier.liquefiable(wallLiquid) else Modifier),
                         )
                         // Под настройками — лёгкое затемнение чёткой картинки вместо размытия: заголовки читаются,
