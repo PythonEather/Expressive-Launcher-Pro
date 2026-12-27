@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -479,6 +480,8 @@ class LaunchPortal(private val scope: CoroutineScope) {
         f.job?.cancel()
         f.job = scope.launch {
             try {
+                // The first frames of a launch or return are slow: start the clock after them, so the card does not jump
+                if (velocity == 0f) repeat(2) { withFrameNanos { } }
                 f.anim.animateTo(target, spec, initialVelocity = velocity) {
                     if (f.animToken == token) onFrame?.invoke()
                 }
@@ -538,7 +541,7 @@ fun launchSpecs(
     val openStiff = when (style) {
         LaunchAnimStyle.EXPRESSIVE -> 250f
         LaunchAnimStyle.IOS -> 285f
-        LaunchAnimStyle.HYPEROS -> 420f
+        LaunchAnimStyle.HYPEROS -> 240f
         LaunchAnimStyle.ONE_UI -> 225f
     }
     val closeDamp = when (style) {
@@ -550,7 +553,7 @@ fun launchSpecs(
     val closeStiff = when (style) {
         LaunchAnimStyle.EXPRESSIVE -> 175f
         LaunchAnimStyle.IOS -> 195f
-        LaunchAnimStyle.HYPEROS -> 280f
+        LaunchAnimStyle.HYPEROS -> 200f
         LaunchAnimStyle.ONE_UI -> 160f
     }
     return LaunchSpecs(
@@ -858,8 +861,6 @@ private fun DrawScope.drawFlight(
     val iconAtTop = cy < size.height * 0.45f
     val tiltDeg = when (style) {
         LaunchAnimStyle.IOS -> -normIconX * 2.1f * iosSuction * (if (iconAtTop) -1f else 1f)
-        // HyperOS: заметный динамический наклон карточки на дуге
-        LaunchAnimStyle.HYPEROS -> normIconX * 8.5f * arcBell
         else -> 0f
     }
 

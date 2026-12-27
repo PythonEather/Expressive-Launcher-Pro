@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta31
+
+- Smoother app open and close animation: no more jump at the start.
+- The HyperOS style is a bit slower and no longer tilts.
+
 ## 1.0beta30
 
 - Old-style app icons with gradient backgrounds now fill the whole icon shape.
