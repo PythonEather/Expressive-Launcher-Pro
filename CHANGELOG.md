@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta45
+
+- Less work when you touch the home screen: a quick tap no longer copies and blurs the desktop, and a long press does it once instead of twice (Android 12 and older with blur on).
+
 ## 1.0beta44
 
 - Hyper theme: new lock screen with a big resizable clock, fonts, colors and Solid, Blend, Glass, Outline and Overlap effects.

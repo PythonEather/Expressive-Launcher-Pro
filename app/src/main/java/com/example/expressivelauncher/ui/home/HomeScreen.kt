@@ -718,7 +718,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         // Render ahead: the blurred desktop is ready before the menu or folder asks for it.
                         // The short wait keeps swipes that start on an icon free of this work
                         val bake = if (liveBake) scope.launch {
-                            delay(90)
+                            // Longer than a normal tap, so launching an app does not take a picture of the desktop
+                            delay(180)
                             homeBackdrop.captureFresh()
                         } else null
                         try {
@@ -768,7 +769,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                 delay(150)
                                 // Side by side, so neither one waits for the other
                                 launch { liveApps[target.appKey]?.let { repo.shortcuts(it) } }
-                                if (liveCaptureForMenu) launch { runCatching { homeBackdrop.captureFresh() } }
+                                // Where the press above already takes the picture, a second one here was wasted work
+                                if (liveCaptureForMenu && !liveBake) launch { runCatching { homeBackdrop.captureFresh() } }
                             }
                         } else null
 
