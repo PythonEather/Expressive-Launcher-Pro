@@ -218,12 +218,9 @@ void main() {
     float back = pow(clamp(-facing, 0.0, 1.0), 2.0);
     float rim = 1.0 - smoothstep(0.0, 1.8 * dp, -d);
     float glow = edge * edge * edge;
-    c *= 1.0 - 0.14 * edge * edge * (1.0 - top) * (1.0 - rim);
-    c += vec3(rim * (0.18 + 0.75 * top + 0.5 * back) + glow * (0.22 * top + 0.12 * back));
-    float fall = 1.0 - clamp(local.y / size.y, 0.0, 1.0);
-    c += vec3(soft * 0.10 * fall * fall);
-    float bright = smoothstep(0.62, 0.95, dot(c, vec3(0.2126, 0.7152, 0.0722)));
-    c *= 1.0 - 0.16 * soft * bright * (1.0 - rim);
+    float plain = 1.0 - step(0.001, soft);
+    c *= 1.0 - 0.14 * edge * edge * (1.0 - top) * (1.0 - rim) * plain;
+    c += vec3((rim * (0.18 + 0.75 * top + 0.5 * back) + glow * (0.22 * top + 0.12 * back)) * plain + 0.035 * soft);
     c += vec3((grain(local) - 0.5) * 0.028);
     float a = clamp(0.5 - d, 0.0, 1.0);
     gl_FragColor = vec4(clamp(c, 0.0, 1.0) * a, a);

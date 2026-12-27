@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta54
+
+- Hyper: every Soft Light Glass piece now has the same thin lit edge, bright at the top left and bottom right, and it shines more over a bright part of the wallpaper.
+- Hyper: the thick shaded border and the darkening at the edges are gone, so the glass looks clearer.
+
 ## 1.0beta53
 
 - Hyper: Soft Light Glass, inspired by HyperOS 4, on home, app drawer, lock screen and launcher settings. Dock, folders, search, widgets, menus, sheets, dialogs, buttons and chips are lit glass.

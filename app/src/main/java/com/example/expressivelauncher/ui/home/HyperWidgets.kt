@@ -4,6 +4,7 @@ import androidx.compose.material3.AlertDialogDefaults
 import com.example.expressivelauncher.ui.components.softColor
 import com.example.expressivelauncher.ui.components.softGlass
 import com.example.expressivelauncher.ui.components.hyperSoftLight
+import com.example.expressivelauncher.ui.components.softGlassOn
 import android.Manifest
 import android.app.DatePickerDialog
 import android.content.ComponentName
@@ -231,7 +232,10 @@ private fun HwCard(
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).then(back)
-            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(0.8f), Color.White.copy(0.08f), Color.White.copy(0.4f))), shape)
+            .then(
+                if (softGlassOn()) Modifier
+                else Modifier.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(0.8f), Color.White.copy(0.08f), Color.White.copy(0.4f))), shape),
+            )
             .hyperSoftLight(shape)
             .combinedClickable(interactionSource = touch, indication = null, onClick = onClick, onLongClick = {}),
     ) {

@@ -104,6 +104,7 @@ internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, appMa
                 Box(
                     Modifier.size(50.dp, 92.dp)
                         .then(if (s.hyperGlassPanels) Modifier.hyperGlass(shape, s.hyperGlassTint) else Modifier.clip(shape).softFill(Frost, shape))
+                        .then(if (s.hyperGlassPanels) Modifier.hyperSoftLight(shape) else Modifier)
                         .border(1.5.dp, if (current) Color.White else Color.Transparent, shape)
                         .onGloballyPositioned { bounds[page] = it.boundsInRoot() }
                         .padding(4.dp),

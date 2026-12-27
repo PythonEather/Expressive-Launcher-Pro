@@ -70,6 +70,9 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+internal const val LIGHT_COLUMNS = 16
+internal const val LIGHT_ROWS = 32
+
 /**
  * Размытые обои для стекла. Размываются ОДИН раз в фоновом потоке (при смене обоев, размера экрана или силы
  * размытия) и кэшируются аппаратным растром. Каждая стеклянная панель рисует свой кусок этого растра со смещением
@@ -88,6 +91,8 @@ object WallpaperBlur {
         val wallWidth: Float,
         /** Made from a live wallpaper's preview picture: close to it, but not what is on screen. */
         val thumbnail: Boolean = false,
+        /** A tiny unblurred-size copy of the picture ([LIGHT_COLUMNS] x [LIGHT_ROWS]): soft glass reads its brightness. */
+        val light: IntArray? = null,
     )
 
     var frame by mutableStateOf<Frame?>(null)
@@ -214,9 +219,13 @@ object WallpaperBlur {
         // or LauncherWallpaper draws the sharp wallpaper under a picture that hides it
         if (gpu != null && !small.hasAlpha()) gpu.setHasAlpha(false)
         val result = gpu ?: small
+        // read before the hardware copy, whose pixels cannot be read
+        val light = IntArray(LIGHT_COLUMNS * LIGHT_ROWS)
+        Bitmap.createScaledBitmap(result, LIGHT_COLUMNS, LIGHT_ROWS, true)
+            .getPixels(light, 0, LIGHT_COLUMNS, 0, 0, LIGHT_COLUMNS, LIGHT_ROWS)
         val ready = result.copy(Bitmap.Config.HARDWARE, false) ?: result
         android.util.Log.i("LiquidGlass", "wallpaper blurred: ${sw}x$sh r=$radius source=${if (drawable != null) "image" else "colors"}")
-        return Frame(ready.asImageBitmap(), scale = result.width / wallWidth, wallWidth = wallWidth, thumbnail = preview != null) to sharp
+        return Frame(ready.asImageBitmap(), scale = result.width / wallWidth, wallWidth = wallWidth, thumbnail = preview != null, light = light) to sharp
     }
 
     /** Разрешение обоев под жидким стеклом: половина экрана — чётко, а памяти вчетверо меньше. */

@@ -2897,9 +2897,9 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                     .graphicsLayer { val k = if (hot) 1.14f else 1f; scaleX = k; scaleY = k }
                     .size(72.dp, 34.dp)
                     .then(
-                        if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, if (hot) 0.5f else s.hyperGlassTint)
+                        if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, if (hot) 0.5f else s.hyperGlassTint).hyperSoftLight(CircleShape)
                         else Modifier.clip(CircleShape).softFill(Color.White.copy(alpha = if (hot) 0.45f else 0.16f), CircleShape)
-                            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
+                            .then(if (softGlassOn()) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)),
                     ),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Delete, stringResource(R.string.drag_remove), Modifier.size(19.dp), tint = if (hot) Color(0xFFFF6B60) else Color.White) }
