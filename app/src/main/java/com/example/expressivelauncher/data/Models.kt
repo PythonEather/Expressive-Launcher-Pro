@@ -218,6 +218,7 @@ data class Settings(
     val glassIconHighlight: IconHighlight = IconHighlight.CORNERS,
     val glassHighlightStrength: Float = 0.7f,
     val iconOutline: Boolean = false,
+    val iconOutlineStrength: Float = 1f,
     val glassIconShape: IconShape = IconShape.CONTINUOUS, // маска значков в Liquid Glass
     val liteIconShape: IconShape = IconShape.CIRCLE, // маска значков в Material You Lite
     val customWallpaper: Boolean = false,

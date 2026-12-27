@@ -365,6 +365,11 @@ fun ThemeOptionsSection(vm: LauncherViewModel, spec: ThemeSpec) {
             ToggleItem(Icons.Rounded.WaterDrop, stringResource(R.string.icon_outline), stringResource(R.string.icon_outline_hint), s.iconOutline) { v ->
                 vm.updateSettings { it.copy(iconOutline = v) }
             }
+            if (s.iconOutline) {
+                SliderItem(Icons.Rounded.WaterDrop, stringResource(R.string.icon_outline_strength), s.iconOutlineStrength, 0.25f..2f, { "${(it * 100).roundToInt()}%" }) { v ->
+                    vm.updateSettings { it.copy(iconOutlineStrength = v) }
+                }
+            }
         }
     }
     if (ThemeOption.GLASS_ICONS in spec.options) {

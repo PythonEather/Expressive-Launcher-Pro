@@ -513,7 +513,7 @@ class AppRepository(
             }
         } else 0L
         val perAppPart = if (perAppPackId != null && perAppDrawable != null) "|p:$perAppPackId/$perAppDrawable" else ""
-        return sha("${app.key}|$themeId|$packUpdated|$paletteKey|$updated|$iconPx$perAppPart")
+        return sha("${app.key}|$themeId|$packUpdated|$paletteKey|$updated|$iconPx|xxxhdpi$perAppPart")
     }
 
     private fun readDisk(key: String): AppIcon? = runCatching {
@@ -660,7 +660,11 @@ class AppRepository(
     private fun systemDrawable(app: AppInfo): Drawable? {
         val info = (if (app.packageName in stale) null else activityInfos[app.key])
             ?: launcherApps.getActivityList(app.packageName, app.user).firstOrNull { it.componentName.className == app.className }
-        return info?.getIcon(0)
+        if (info == null) return null
+        // Ask for the largest art the app ships: the screen's own density can be smaller than the size we draw at
+        val normal = info.getIcon(0)
+        if (normal != null && isDefaultIcon(normal)) return normal
+        return info.getIcon(android.util.DisplayMetrics.DENSITY_XXXHIGH) ?: normal
     }
 
     private fun loadThemed(app: AppInfo, sys: Drawable?, loadedTheme: LoadedIconTheme?): AppIcon? {

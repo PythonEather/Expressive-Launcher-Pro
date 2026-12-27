@@ -769,4 +769,5 @@
     <string name="icon_outline" translatable="false">Icon glass outline</string>
     <string name="icon_outline_hint" translatable="false">Thin lit edge on app icons, like HyperOS 4</string>
     <string name="hyper_search_pill" translatable="false">Small Search button above the dock</string>
+    <string name="icon_outline_strength" translatable="false">Outline strength</string>
 </resources>

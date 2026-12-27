@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta38
+
+- Sharper app icons: the largest artwork each app ships is used now.
+- Icon glass outline goes all the way around and has a strength slider.
+
 ## 1.0beta37
 
 - Hyper (Beta): widget stacks (drag a widget onto a same-size one, then swipe up or down), more folder sizes, selected icons move as a pile, shake in edit mode to fill gaps, and a small Search button.

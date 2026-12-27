@@ -117,6 +117,8 @@ class IconLook(
     /** Блики по кромке (тема Liquid Glass). */
     val highlight: IconHighlight = IconHighlight.OFF,
     val highlightStrength: Float = 0f,
+    /** Full white rim around the icon; 0 is off. */
+    val outline: Float = 0f,
     /** Ключ готового растра в [IconBitmaps]: одинаковый вид — один растр на всё приложение. */
     val cacheKey: String,
     val themedForeground: Color? = null,
@@ -159,20 +161,17 @@ fun iconLook(
 ): IconLook? {
     icon ?: return null
     val id = System.identityHashCode(icon)
-    val highlight = when {
-        glass -> settings.glassIconHighlight
-        settings.iconOutline -> IconHighlight.CORNERS
-        else -> IconHighlight.OFF
-    }
+    val highlight = if (glass) settings.glassIconHighlight else IconHighlight.OFF
+    val outline = if (!glass && settings.iconOutline) settings.iconOutlineStrength else 0f
     val strength = settings.glassHighlightStrength
     val dark = colors.surface.luminance() < 0.5f
-    val lookupKey = "$id|$glass|${settings.glassIconStyle.ordinal}|${highlight.ordinal}|${(strength * 100).toInt()}|" +
+    val lookupKey = "$id|$outline|$glass|${settings.glassIconStyle.ordinal}|${highlight.ordinal}|${(strength * 100).toInt()}|" +
         "$dark|${colors.primary.toArgb()}|${colors.primaryFixed.toArgb()}|${colors.surface.toArgb()}|" +
         "${settings.themedIcons}|${settings.themedIconColors}|${settings.themedIconFgColors}|${settings.iconThemeMask}|" +
         "${appStyle?.themedBackground}|${appStyle?.themedForeground}"
     iconLookCache.get(lookupKey)?.let { return it }
     val masked = !(icon.custom && !settings.iconThemeMask)
-    val hl = "$highlight|$strength"
+    val hl = "$highlight|$strength|$outline"
     if (glass && settings.glassIconStyle != GlassIconStyle.NORMAL && !settings.themedIcons) {
         val clear = settings.glassIconStyle == GlassIconStyle.CLEAR
         // Прозрачные: цветной логотип на светлом или тёмном стекле. Тонированные: монохромный глиф акцентного
@@ -195,7 +194,7 @@ fun iconLook(
         }
         return IconLook(
             image = image, background = plate, filter = filter, clip = true, accent = plate.copy(alpha = 1f).toArgb(),
-            inset = inset, highlight = highlight, highlightStrength = strength,
+            inset = inset, highlight = highlight, highlightStrength = strength, outline = outline,
             cacheKey = "g$id|${settings.glassIconStyle}|${plate.toArgb()}|${glyph.toArgb()}|$hl",
         ).also { iconLookCache.put(lookupKey, it) }
     }
@@ -256,6 +255,7 @@ fun iconLook(
         accent = if (themed || duotone) bg.toArgb() else icon.accent,
         highlight = highlight,
         highlightStrength = strength,
+        outline = outline,
         cacheKey = "n$id|$themed|$duotone|${bg.toArgb()}|${themedFg.toArgb()}|$iconLight|$masked|$hl",
         themedForeground = themedFg.takeIf { settings.themedIcons },
         tileBackground = tileBackground,
@@ -361,6 +361,18 @@ internal class IconPainter(
         android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { shader = cachedInnerGloss(w, h, look.highlightStrength) }
     } else null
     private val dst = android.graphics.RectF(0f, 0f, w, h)
+    private val edge: android.graphics.Paint? = if (look.outline <= 0f) null else {
+        fun white(a: Float) = android.graphics.Color.argb((a * look.outline * 255f).toInt().coerceIn(0, 255), 255, 255, 255)
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = stroke * (1f + look.outline)
+            shader = android.graphics.LinearGradient(
+                0f, 0f, w, h,
+                intArrayOf(white(1f), white(0.4f), white(0.35f), white(0.85f)),
+                floatArrayOf(0f, 0.35f, 0.65f, 1f), android.graphics.Shader.TileMode.CLAMP,
+            )
+        }
+    }
 
     fun draw(c: android.graphics.Canvas, outline: android.graphics.Path) {
         if (!look.clip) {
@@ -380,6 +392,13 @@ internal class IconPainter(
             // На растянутой ячейке плашку и её кромку рисует сама ячейка: вторая обводка вокруг
             // рисунка выглядела как «обводка приложения» внутри контура
             if (drawBackground) gloss?.let { c.drawPath(outline, it) }
+        }
+        if (drawBackground) edge?.let {
+            val k = 1f - it.strokeWidth / w
+            c.save()
+            c.scale(k, k, w / 2f, h / 2f)
+            c.drawPath(outline, it)
+            c.restore()
         }
         if (drawBackground) rim?.let {
             // Обводка целиком внутри значка: контур чуть уменьшается на толщину линии

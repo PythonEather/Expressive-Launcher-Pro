@@ -82,6 +82,7 @@ class SettingsStore(context: Context) {
             // Раньше был переключатель «стеклянные значки»: включённый становится прозрачным стилем
             glassIconStyle = enumOf("glassIconStyle", if (prefs.getBoolean("glassIcons", false)) GlassIconStyle.CLEAR else d.glassIconStyle),
             glassIconHighlight = enumOf("glassIconHighlight", d.glassIconHighlight),
+            iconOutlineStrength = prefs.getFloat("iconOutlineStrength", d.iconOutlineStrength),
             iconOutline = prefs.getBoolean("iconOutline", d.iconOutline),
             glassHighlightStrength = prefs.getFloat("glassHighlightStrength", d.glassHighlightStrength),
             glassIconShape = enumOf("glassIconShape", d.glassIconShape),
@@ -245,6 +246,7 @@ class SettingsStore(context: Context) {
             .putFloat("glassOpacity", s.glassOpacity)
             .putString("glassIconStyle", s.glassIconStyle.name)
             .putString("glassIconHighlight", s.glassIconHighlight.name)
+            .putFloat("iconOutlineStrength", s.iconOutlineStrength)
             .putBoolean("iconOutline", s.iconOutline)
             .putFloat("glassHighlightStrength", s.glassHighlightStrength)
             .putString("glassIconShape", s.glassIconShape.name)
