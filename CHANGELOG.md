@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0beta57
+
+- Hyper: new -1 screen. Swipe right on the first home page for widgets, your own app shortcuts, and buttons that open Discover and App vault.
+- Hyper: new black "Add widgets" sheet with live previews.
+- Hyper: widgets are solid black and white, with no blur or soft light.
+- Hyper edit mode: new Wallpaper, Widgets and Settings buttons.
+
 ## 1.0beta56
 
 - Hyper drawer: the search bar is see-through with a soft blur of the apps behind it, and it floats higher.

@@ -209,6 +209,8 @@ interface HomeActions {
     fun setWallpaperScroll(position: Float, pages: Int)
     /** Под строкой состояния сейчас не обои, а поверхность приложения. */
     fun setOverSurface(over: Boolean)
+    /** A solid black page is under the status bar: its icons must be light. */
+    fun setOverBlack(over: Boolean) {}
     fun pickIconTheme()
     fun pickAppIcon(app: AppInfo)
     fun openSettings()

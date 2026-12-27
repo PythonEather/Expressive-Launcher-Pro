@@ -300,7 +300,7 @@ private fun WidgetView(item: HomeItem, holder: WidgetHolder, visible: State<Bool
     )
 }
 
-private class WidgetGroup(
+internal class WidgetGroup(
     val pkg: String,
     val label: String,
     val appIcon: ImageBitmap?,
@@ -345,6 +345,11 @@ fun WidgetPicker(
     var selectedGroup by remember { mutableStateOf<WidgetGroup?>(null) }
     val hyper = com.example.expressivelauncher.ui.LocalSettings.current.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
     var searching by remember { mutableStateOf(false) }
+
+    if (hyper) {
+        HyperWidgetPicker(groups, onDismiss, onPickPixel, onPick)
+        return
+    }
 
     BackHandler {
         if (selectedGroup != null) selectedGroup = null else onDismiss()

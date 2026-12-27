@@ -226,6 +226,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     val liveApps by rememberUpdatedState(appMap)
 
     val drawer = remember { DrawerState(scope) }
+    val minusOne = remember { MinusOneState(scope) }
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val drag = remember { DragState() }
     val selection = remember { SelectionState() }
@@ -493,6 +494,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         actions.homePressHook = { fromForeground ->
             val launching = portal.active
             menu = null; drawerMenu = null; showHomeMenu = null; showWidgets = false; openFolderId = null
+            if (fromForeground) minusOne.close() else minusOne.snapClosed()
             showPlusMenu = false; editMode = false; resizeId = null
             drawerPicked = emptySet()
             selection.clear()
@@ -787,7 +789,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        if (drawer.progress > 0.02f || menu != null || openFolderId != null || stackView != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
+                        if (minusOne.progress > 0.02f || drawer.progress > 0.02f || menu != null || openFolderId != null || stackView != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
                             return@awaitEachGesture
                         }
                         val hit = geometry.hitTest(down.position)?.takeIf { it.type != ItemType.WIDGET } ?: return@awaitEachGesture
@@ -827,7 +829,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     var lastEmptyTap = 0L
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        if (drawer.progress > 0.02f || menu != null || openFolderId != null || stackView != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
+                        if (minusOne.progress > 0.02f || drawer.progress > 0.02f || menu != null || openFolderId != null || stackView != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
                             return@awaitEachGesture
                         }
                         val framed = resizeId?.let { id -> geometry.items.firstOrNull { it.id == id } }
@@ -1212,6 +1214,10 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         .fillMaxWidth()
                         .padding(horizontal = settings.gridPadding.dp)
                         .onGloballyPositioned { geometry.grid = it.boundsInRoot() }
+                        .then(
+                            if (hyperStyle) Modifier.minusOnePull(minusOne) { pagerState.currentPage == 0 && !editMode && !drag.active }
+                            else Modifier,
+                        )
                         // Слой внутри измеренной области: геометрия касаний и цели закрытия не зависят от анимации
                         .launchRecede(portal),
                 ) {
@@ -1584,12 +1590,21 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             else HyperStackOverlay(vm, stacked, remember(view) { geometry.itemBounds(stacked) }, view.edit) { stackView = null }
         }
 
+        if (hyperStyle) {
+            // the drawer's list, so hidden apps stay hidden here too
+            val minusOneApps by vm.drawerApps.collectAsState()
+            HyperMinusOne(minusOne, minusOneApps) { app -> launch(app, null) }
+            val minusOneOpen by remember { derivedStateOf { minusOne.progress > 0.5f } }
+            LaunchedEffect(minusOneOpen) { actions.setOverBlack(minusOneOpen) }
+        }
+
         // ---------- Назад ----------
         // Обработчик всегда включён: на самом столе «Назад» ничего не закрывает. Без этого система
         // завершала активность, и лаунчер на мгновение закрывался (или падал, если он не был домашним)
         BackHandler {
             when {
                 portal.phase == LaunchPhase.Opening || portal.phase == LaunchPhase.Open -> portal.close(keepFree = true)
+                minusOne.progress > 0f -> minusOne.close()
                 AppCustomize.app != null -> AppCustomize.app = null
                 showWallpaperSheet -> showWallpaperSheet = false
                 showPlusMenu -> showPlusMenu = false

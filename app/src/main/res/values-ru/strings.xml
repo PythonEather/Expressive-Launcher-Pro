@@ -759,4 +759,11 @@
     <string name="pw_set_city">Выбрать город</string>
     <string name="search_play_store">Искать «%1$s» в Play Маркете</string>
     <string name="local_apps">Приложения на устройстве</string>
+    <string name="hyper_add">Добавить</string>
+    <string name="hyper_add_widgets">Добавить виджеты</string>
+    <string name="hyper_widget_count">Виджетов: %1$d</string>
+    <string name="hyper_discover">Discover</string>
+    <string name="hyper_app_vault">App vault</string>
+    <string name="hyper_add_app">Добавить приложение</string>
+    <string name="hyper_search">Поиск</string>
 </resources>

@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity(), HomeActions {
     private var wallpaperLight by mutableStateOf(false)
     private var darkTheme = false
     private var overSurface = false
+    private var overBlack = false
     private var pendingIconApp: AppInfo? = null
     private var colorsListener: WallpaperManager.OnColorsChangedListener? = null
     private var showSettings by mutableStateOf(false)
@@ -774,6 +775,7 @@ class MainActivity : ComponentActivity(), HomeActions {
         if (showLockScreen) return // Экран блокировки сам учитывает свои обои и открытый редактор.
         val lightBars = when {
             showSettings -> !darkTheme
+            overBlack -> false
             overSurface -> !darkTheme
             else -> customWallpaperLight ?: wallpaperLight
         }
@@ -786,6 +788,11 @@ class MainActivity : ComponentActivity(), HomeActions {
 
     private fun closeSettings() {
         showSettings = false
+        applySystemBars()
+    }
+
+    override fun setOverBlack(over: Boolean) {
+        overBlack = over
         applySystemBars()
     }
 

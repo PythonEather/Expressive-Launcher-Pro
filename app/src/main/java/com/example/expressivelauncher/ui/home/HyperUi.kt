@@ -18,16 +18,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Widgets
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
@@ -59,22 +64,59 @@ internal fun HyperEditBar(geometry: HomeGeometry, onDone: () -> Unit, onWallpape
                 .onGloballyPositioned { geometry.controls["hyper_bar"] = it.boundsInRoot() },
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            BarButton(Icons.Rounded.Wallpaper, R.string.hyper_wallpaper, onWallpaper)
-            BarButton(Icons.Rounded.Widgets, R.string.hyper_widgets, onWidgets)
-            BarButton(Icons.Rounded.Settings, R.string.hyper_settings, onSettings)
+            BarButton(BarGlyph.WALLPAPER, R.string.hyper_wallpaper, onWallpaper)
+            BarButton(BarGlyph.WIDGETS, R.string.hyper_widgets, onWidgets)
+            BarButton(BarGlyph.SETTINGS, R.string.hyper_settings, onSettings)
         }
     }
 }
 
 @Composable
-private fun BarButton(icon: ImageVector, label: Int, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        val s = com.example.expressivelauncher.ui.LocalSettings.current
-        val glass = if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, s.hyperGlassTint) else Modifier.softFill(Frost, CircleShape)
-        Box(Modifier.size(54.dp).then(glass).clip(CircleShape).hyperSoftLight(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White)
-        }
+private fun BarButton(glyph: BarGlyph, label: Int, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(
+            Modifier.size(56.dp).clip(CircleShape).background(Color(0xA61C201E)).clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { BarIcon(glyph) }
         Text(stringResource(label), color = Color.White, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+private enum class BarGlyph { WALLPAPER, WIDGETS, SETTINGS }
+
+/** Flat HyperOS-like marks: a picture, a widget card and a hexagon nut. */
+@Composable
+private fun BarIcon(glyph: BarGlyph) {
+    androidx.compose.foundation.Canvas(
+        // offscreen, so the holes cut through the white shape only
+        Modifier.size(22.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+    ) {
+        val s = size.minDimension
+        fun at(x: Float, y: Float) = Offset(s * x, s * y)
+        when (glyph) {
+            BarGlyph.WALLPAPER -> {
+                drawRoundRect(Color.White, at(0.02f, 0.1f), Size(s * 0.96f, s * 0.8f), CornerRadius(s * 0.18f))
+                val hills = Path().apply {
+                    moveTo(s * 0.14f, s * 0.76f); lineTo(s * 0.38f, s * 0.46f); lineTo(s * 0.54f, s * 0.64f)
+                    lineTo(s * 0.68f, s * 0.52f); lineTo(s * 0.86f, s * 0.76f); close()
+                }
+                drawPath(hills, Color.Black, blendMode = BlendMode.Clear)
+                drawCircle(Color.Black, s * 0.08f, at(0.69f, 0.31f), blendMode = BlendMode.Clear)
+            }
+            BarGlyph.WIDGETS -> {
+                drawRoundRect(Color.White, at(0.07f, 0.07f), Size(s * 0.86f, s * 0.86f), CornerRadius(s * 0.22f), style = Stroke(s * 0.11f))
+                drawRoundRect(Color.White, at(0.27f, 0.26f), Size(s * 0.24f, s * 0.24f), CornerRadius(s * 0.05f))
+                drawLine(Color.White, at(0.3f, 0.7f), at(0.7f, 0.7f), s * 0.11f, StrokeCap.Round)
+            }
+            BarGlyph.SETTINGS -> {
+                val nut = Path().apply {
+                    moveTo(s * 0.5f, s * 0.02f); lineTo(s * 0.92f, s * 0.26f); lineTo(s * 0.92f, s * 0.74f)
+                    lineTo(s * 0.5f, s * 0.98f); lineTo(s * 0.08f, s * 0.74f); lineTo(s * 0.08f, s * 0.26f); close()
+                }
+                drawPath(nut, Color.White)
+                drawCircle(Color.Black, s * 0.18f, at(0.5f, 0.5f), blendMode = BlendMode.Clear)
+            }
+        }
     }
 }
 

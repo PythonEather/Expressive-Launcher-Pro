@@ -723,4 +723,11 @@
     <string name="pw_set_city">Stadt wählen</string>
     <string name="search_play_store">Im Play Store nach „%1$s“ suchen</string>
     <string name="local_apps">Installierte Apps</string>
+    <string name="hyper_add">Hinzufügen</string>
+    <string name="hyper_add_widgets">Widgets hinzufügen</string>
+    <string name="hyper_widget_count">%1$d Widgets</string>
+    <string name="hyper_discover">Discover</string>
+    <string name="hyper_app_vault">App-Tresor</string>
+    <string name="hyper_add_app">App hinzufügen</string>
+    <string name="hyper_search">Suchen</string>
 </resources>
