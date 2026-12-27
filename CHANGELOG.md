@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta52
+
+- Hyper: soft light everywhere on home and the app drawer. Icons, widgets, folders, search, buttons, menus, sheets and dialogs light up around your finger.
+- Hyper: glass edges catch the light when you touch them.
+- Hyper: new Soft light switch and strength slider in theme settings. The switch also turns the drag light off.
+
 ## 1.0beta51
 
 - Hyper: four column grid and four dock icons. You can still change both in settings.

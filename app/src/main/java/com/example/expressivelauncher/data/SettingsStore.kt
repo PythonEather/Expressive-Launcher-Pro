@@ -161,6 +161,8 @@ class SettingsStore(context: Context) {
             hyperSearchPill = prefs.getBoolean("hyperSearchPill", d.hyperSearchPill),
             hyperGridApplied = prefs.getBoolean("hyperGridApplied", d.hyperGridApplied),
             hyperGlassTint = prefs.getFloat("hyperGlassTint", d.hyperGlassTint),
+            hyperSoftLight = prefs.getBoolean("hyperSoftLight", d.hyperSoftLight),
+            hyperSoftLightStrength = prefs.getFloat("hyperSoftLightStrength", d.hyperSoftLightStrength),
             dockRadius = prefs.getInt("dockRadius", d.dockRadius),
             clockStyle = enumOf("clockStyle", d.clockStyle),
             showSearchPill = prefs.getBoolean("showSearchPill", d.showSearchPill),
@@ -324,6 +326,8 @@ class SettingsStore(context: Context) {
             .putBoolean("hyperSearchPill", s.hyperSearchPill)
             .putBoolean("hyperGridApplied", s.hyperGridApplied)
             .putFloat("hyperGlassTint", s.hyperGlassTint)
+            .putBoolean("hyperSoftLight", s.hyperSoftLight)
+            .putFloat("hyperSoftLightStrength", s.hyperSoftLightStrength)
             .putInt("dockRadius", s.dockRadius)
             .putString("clockStyle", s.clockStyle.name)
             .putBoolean("showSearchPill", s.showSearchPill)

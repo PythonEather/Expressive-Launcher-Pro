@@ -330,6 +330,14 @@ fun ThemeOptionsSection(vm: LauncherViewModel, spec: ThemeSpec) {
             SliderItem(Icons.Rounded.Opacity, stringResource(R.string.hyper_glass_tint), s.hyperGlassTint, 0f..0.5f, { "${(it * 100).roundToInt()}%" }) { v ->
                 upd { it.copy(hyperGlassTint = v) }
             }
+            ToggleItem(Icons.Rounded.Lightbulb, stringResource(R.string.hyper_soft_light), stringResource(R.string.hyper_soft_light_hint), s.hyperSoftLight) { v ->
+                upd { it.copy(hyperSoftLight = v) }
+            }
+            if (s.hyperSoftLight) {
+                SliderItem(Icons.Rounded.Lightbulb, stringResource(R.string.hyper_soft_light_strength), s.hyperSoftLightStrength, 0.25f..2f, { "${(it * 100).roundToInt()}%" }) { v ->
+                    upd { it.copy(hyperSoftLightStrength = v) }
+                }
+            }
         }
         if (ThemeOption.GLASS_OPACITY in spec.options) {
             SliderItem(

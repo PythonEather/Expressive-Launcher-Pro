@@ -1,5 +1,7 @@
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.hyperTouchLight
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import android.Manifest
 import android.app.DatePickerDialog
 import android.content.ComponentName
@@ -228,6 +230,7 @@ private fun HwCard(
     BoxWithConstraints(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).then(back)
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(0.8f), Color.White.copy(0.08f), Color.White.copy(0.4f))), shape)
+            .hyperSoftLight(shape)
             .combinedClickable(interactionSource = touch, indication = null, onClick = onClick, onLongClick = {}),
     ) {
         Scale(min(maxWidth, maxHeight), density).content()
@@ -250,6 +253,7 @@ private fun timeText(millis: Long, is24: Boolean): String =
 private fun TextDialog(title: String, initial: String, singleLine: Boolean, onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
+        modifier = Modifier.hyperTouchLight(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { OutlinedTextField(text, { text = it }, singleLine = singleLine, modifier = Modifier.fillMaxWidth()) },

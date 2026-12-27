@@ -1,5 +1,6 @@
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -192,6 +193,7 @@ internal fun HyperSearchPill(geometry: HomeGeometry, pageCount: Int, currentPage
                         drawRect(Color.White.copy(alpha = 0.2f))
                     }
                 }
+                .hyperSoftLight(CircleShape)
                 .clickable(onClick = onClick)
                 .height(30.dp)
                 .padding(horizontal = 15.dp),

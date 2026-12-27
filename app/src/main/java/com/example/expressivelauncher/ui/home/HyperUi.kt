@@ -2,6 +2,8 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.hyperTouchLight
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,7 +70,7 @@ private fun BarButton(icon: ImageVector, label: Int, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         val s = com.example.expressivelauncher.ui.LocalSettings.current
         val glass = if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, s.hyperGlassTint) else Modifier.background(Frost, CircleShape)
-        Box(Modifier.size(54.dp).then(glass).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(54.dp).then(glass).clip(CircleShape).hyperSoftLight(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Color.White)
         }
         Text(stringResource(label), color = Color.White, style = MaterialTheme.typography.labelMedium)
@@ -152,7 +154,7 @@ internal fun HyperFolderSheet(vm: LauncherViewModel, folder: HomeItem, appMap: M
     var sort by remember(folder.id) { mutableStateOf(folder.autoSort) }
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            Modifier.fillMaxWidth().hyperTouchLight().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

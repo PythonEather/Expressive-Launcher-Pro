@@ -2,6 +2,7 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.hyperTouchLight
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
@@ -312,7 +313,7 @@ internal fun HyperStackOverlay(
     }
     if (adding) {
         ModalBottomSheet(onDismissRequest = { adding = false }) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Column(Modifier.hyperTouchLight().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 HyperWidgetChooser { kind, _, _ ->
                     vm.addToStack(item.id, kind)
                     adding = false

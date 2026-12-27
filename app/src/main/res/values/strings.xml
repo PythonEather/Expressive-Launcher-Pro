@@ -764,6 +764,9 @@
     <string name="hyper_glass_dock_hint" translatable="false">Off: icons sit straight on the wallpaper</string>
     <string name="hyper_glass_folders" translatable="false">Frosted glass folders</string>
     <string name="hyper_glass_panels" translatable="false">Frosted glass buttons and previews</string>
+    <string name="hyper_soft_light" translatable="false">Soft light</string>
+    <string name="hyper_soft_light_hint" translatable="false">Light follows your finger across home, drawer, folders and menus</string>
+    <string name="hyper_soft_light_strength" translatable="false">Soft light strength</string>
     <string name="hyper_glass_tint" translatable="false">Glass whiteness</string>
     <string name="selection_confirm_title" translatable="false">Remove %d from home screen?</string>
     <string name="selection_confirm_text" translatable="false">Apps stay installed. Only their place on the home screen is removed.</string>

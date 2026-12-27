@@ -2,6 +2,8 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.hyperTouchLight
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import android.os.Build
@@ -629,7 +631,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     }
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().pointerInput(Unit) {
+        Modifier.fillMaxSize().hyperTouchLight(muted = { drag.active }).pointerInput(Unit) {
             // Hyper: hold an app in the drawer, move, and it comes to the home screen under the finger
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -1161,7 +1163,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 Modifier
                     .fillMaxSize()
                     .then(
-                        if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) Modifier.hyperDragLight(drag)
+                        if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && settings.hyperSoftLight) Modifier.hyperDragLight(drag)
                         else Modifier
                     )
                     // Размываем только содержимое стола: меню и перетаскиваемый значок лежат выше и остаются чёткими
@@ -2267,7 +2269,12 @@ private fun FolderTile(
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val s = LocalSettings.current
     val accentBlur = spec.accentChrome && s.blurEverywhere && com.example.expressivelauncher.ui.components.glassEnabled()
-    Box(modifier) {
+    val softLight = if (s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && s.hyperGlassFolders) {
+        Modifier.hyperSoftLight(shape)
+    } else {
+        Modifier
+    }
+    Box(modifier.then(softLight)) {
         if (s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && s.hyperGlassFolders) {
             Box(Modifier.matchParentSize().hyperGlass(shape, s.hyperGlassTint))
         } else if (glass) {
@@ -2682,7 +2689,7 @@ private fun BottomDeck(
     // Hyper: no tinted panel, only frosted glass (or nothing when it is off)
     if (s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
         val deck = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth()
-        Box(if (s.hyperGlassDock && s.dockBackground) deck.hyperGlass(shape, s.hyperGlassTint) else deck) { content() }
+        Box(if (s.hyperGlassDock && s.dockBackground) deck.hyperGlass(shape, s.hyperGlassTint).hyperSoftLight(shape) else deck) { content() }
         return
     }
 

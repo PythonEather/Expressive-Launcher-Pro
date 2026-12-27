@@ -2,6 +2,8 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.hyperTouchLight
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import com.example.expressivelauncher.ui.components.accentGlow
 import com.example.expressivelauncher.data.displayLabel
 import androidx.compose.animation.AnimatedVisibility
@@ -242,6 +244,7 @@ fun FolderOverlay(
                         }
                         alpha = smoothStep(0f, 0.08f, p)
                     }
+                    .then(if (frosted) Modifier.hyperSoftLight(panelShape) else Modifier)
                     .clickable(interactionSource = null, indication = null) { },
             ) {
                 Column(
@@ -408,7 +411,7 @@ fun FolderOverlay(
                             ) {
                                 AppIconImage(app, iconSize)
                                 AppLabel(app.displayLabel, Modifier.padding(top = 4.dp), color = fg)
-                                DropdownMenu(expanded = menuKey == app.key, onDismissRequest = { menuKey = null }, shape = MaterialTheme.shapes.large) {
+                                DropdownMenu(expanded = menuKey == app.key, onDismissRequest = { menuKey = null }, modifier = Modifier.hyperTouchLight(), shape = MaterialTheme.shapes.large) {
                                     DropdownMenuItem(
                                         enabled = !settings.lockLayout,
                                         text = { Text(stringResource(R.string.menu_take_out)) },

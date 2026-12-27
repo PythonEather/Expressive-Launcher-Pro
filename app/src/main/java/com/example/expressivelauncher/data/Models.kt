@@ -294,6 +294,9 @@ data class Settings(
     val hyperGlassFolders: Boolean = true,
     val hyperGlassPanels: Boolean = true,
     val hyperGlassTint: Float = 0.14f,
+    /** Hyper: glass glows under the finger and near a dragged icon. */
+    val hyperSoftLight: Boolean = true,
+    val hyperSoftLightStrength: Float = 1f,
     val hyperSearchPill: Boolean = true,
     /** The 4 column grid and 4 slot dock of Hyper were set once; later changes are the user's. */
     val hyperGridApplied: Boolean = false,

@@ -2,6 +2,7 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.hyperTouchLight
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateFormat
@@ -188,6 +189,7 @@ private fun WeatherWidget(modifier: Modifier) {
         }
     }
     if (asking) AlertDialog(
+        modifier = Modifier.hyperTouchLight(),
         onDismissRequest = { asking = false },
         title = { Text(weather?.city ?: stringResource(R.string.pw_set_city)) },
         text = {

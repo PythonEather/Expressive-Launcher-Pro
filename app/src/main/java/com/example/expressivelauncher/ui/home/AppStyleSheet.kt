@@ -1,5 +1,6 @@
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.hyperTouchLight
 import com.example.expressivelauncher.ui.components.accentGlow
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -381,6 +382,7 @@ private fun IconPackPickerDialog(
             contentColor = cs.onSurface,
             shadowElevation = 6.dp,
             modifier = Modifier
+                .hyperTouchLight()
                 .padding(horizontal = 14.dp, vertical = 28.dp)
                 .fillMaxWidth()
                 .heightIn(min = 360.dp, max = 680.dp),

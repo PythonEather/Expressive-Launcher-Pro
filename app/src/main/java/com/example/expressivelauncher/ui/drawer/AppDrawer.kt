@@ -2,6 +2,8 @@
 
 package com.example.expressivelauncher.ui.drawer
 
+import com.example.expressivelauncher.ui.components.hyperTouchLight
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Brush
@@ -418,6 +420,7 @@ fun AppDrawer(
                                             if (name == tab) Modifier.clip(CircleShape).background(Color(0xFF1C8CFF))
                                             else Modifier.hyperGlass(CircleShape, 0.14f).clip(CircleShape),
                                         )
+                                        .hyperSoftLight(CircleShape)
                                         .clickable { tab = name }
                                         .padding(horizontal = 18.dp, vertical = 8.dp),
                                 ) { Text(name, color = Color.White, style = MaterialTheme.typography.labelLarge) }
@@ -461,7 +464,7 @@ fun AppDrawer(
                 Row(
                     Modifier.align(Alignment.BottomCenter).imePadding().windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(horizontal = 24.dp, vertical = 14.dp).fillMaxWidth().height(48.dp)
-                        .hyperGlass(CircleShape, 0.18f).padding(horizontal = 18.dp),
+                        .hyperGlass(CircleShape, 0.18f).hyperSoftLight(CircleShape).padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Rounded.Search, null, tint = Color.White)
@@ -900,7 +903,7 @@ private fun SearchField(
                     Icon(if (typing) Icons.Rounded.Close else Icons.Rounded.MoreVert, stringResource(if (typing) R.string.clear_search else R.string.drawer_options), tint = actionTint)
                 }
             }
-            DropdownMenu(expanded = overflow, onDismissRequest = { setOverflow(false) }, shape = MaterialTheme.shapes.large) {
+            DropdownMenu(expanded = overflow, onDismissRequest = { setOverflow(false) }, modifier = Modifier.hyperTouchLight(), shape = MaterialTheme.shapes.large) {
                 DropdownMenuItem(
                     text = { Text(stringResource(if (settings.drawerStyle == DrawerStyle.GRID) R.string.drawer_as_list else R.string.drawer_as_grid)) },
                     onClick = {
