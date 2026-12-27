@@ -278,6 +278,7 @@ private fun BatteryWidget(modifier: Modifier) {
 @Composable
 internal fun PixelWidgetChooser(onPick: (String, Int, Int) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        HyperWidgetChooser(onPick)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = { onPick("pixel:clock", 2, 2) }, label = { Text(stringResource(R.string.clock_cookie)) })
             AssistChip(onClick = { onPick("pixel:weather", 2, 2) }, label = { Text(stringResource(R.string.pw_weather)) })

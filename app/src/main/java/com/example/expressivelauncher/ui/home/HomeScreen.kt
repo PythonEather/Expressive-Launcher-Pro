@@ -856,6 +856,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                 abs(moved.y) > abs(moved.x) * 1.3f
                             ) {
                                 haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
+                                StackMotion.forward = moved.y < 0
                                 vm.rotateStack(stacked.id, moved.y < 0)
                                 if (!released) while (true) {
                                     val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
@@ -866,7 +867,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                             }
                             // Вертикальный свайп обрабатываем сами; горизонтальный отдаём пейджеру
                             val vertical = abs(moved.y) > abs(moved.x) * 1.3f &&
-                                !onControl && (target?.type != ItemType.WIDGET || target.provider.startsWith("pixel:")) && !pagerState.isScrollInProgress &&
+                                !onControl && (target?.type != ItemType.WIDGET || isBuiltinWidget(target.provider)) && !pagerState.isScrollInProgress &&
                                 portal.phase != LaunchPhase.Opening
                             if (!vertical || liveHeight <= 1f) return@awaitEachGesture
                             val up = moved.y < 0
@@ -1842,7 +1843,7 @@ private fun HomeCell(
                 concealed = { key -> portal.concealsFolderApp(item.id, key) },
             )
             ItemType.WIDGET -> WidgetStackBox(item) {
-                if (item.provider.startsWith("pixel:")) PixelWidget(item.provider, wakeCount, Modifier.fillMaxSize().padding(4.dp))
+                if (isBuiltinWidget(item.provider)) BuiltinWidget(item.provider, wakeCount, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
                 else HomeWidget(item, vm.widgets, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
             }
             ItemType.CLOCK -> ClockCard(settings.clockStyle, wakeCount)
@@ -2930,7 +2931,7 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                 val ghost = Modifier
                     .size(with(density) { (geometry.cellW * item.w).toDp() }, with(density) { (geometry.cellH * item.h).toDp() })
                     .padding(4.dp)
-                if (item.type == ItemType.WIDGET && item.provider.startsWith("pixel:")) PixelWidget(item.provider, 0, ghost)
+                if (item.type == ItemType.WIDGET && isBuiltinWidget(item.provider)) BuiltinWidget(item.provider, 0, null, ghost)
                 else Box(ghost.clip(MaterialTheme.shapes.large).background(colors.primaryContainer.copy(alpha = 0.85f)))
             }
         }

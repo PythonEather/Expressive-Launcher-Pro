@@ -6,6 +6,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
@@ -24,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -43,25 +47,70 @@ import androidx.compose.ui.unit.sp
 import com.example.expressivelauncher.data.HomeItem
 import com.example.expressivelauncher.ui.LocalSettings
 import com.example.expressivelauncher.ui.components.hyperGlass
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** A widget, or the top of a widget stack with its page dots. */
+/** Which way the last stack swipe went. */
+internal object StackMotion {
+    var forward = true
+}
+
+private class Shown(var pos: Int, var provider: String)
+
+private class Roll(val from: String?, val direction: Float, val progress: Animatable<Float, AnimationVector1D>)
+
+/** A widget, or the top of a widget stack with its page dots. Flipping rolls the cards like a drum. */
 @Composable
 internal fun WidgetStackBox(item: HomeItem, content: @Composable () -> Unit) {
-    val slide = remember { Animatable(1f) }
-    var seen by remember { mutableStateOf(item.stackPos) }
-    LaunchedEffect(item.stackPos) {
-        if (item.stackPos != seen) {
-            seen = item.stackPos
-            slide.snapTo(0f)
-            slide.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 380f))
-        }
+    val last = remember { Shown(item.stackPos, item.provider) }
+    val roll = remember(item.stackPos) {
+        val changed = last.pos != item.stackPos
+        val from = if (changed) last.provider else null
+        last.pos = item.stackPos
+        Roll(from, if (StackMotion.forward) 1f else -1f, Animatable(if (changed) 0f else 1f))
     }
+    SideEffect { last.provider = item.provider }
+    LaunchedEffect(roll) { roll.progress.animateTo(1f, spring(dampingRatio = 0.76f, stiffness = 210f)) }
+    val moving by remember(roll) { derivedStateOf { roll.progress.value < 0.995f } }
     Box(Modifier.fillMaxSize()) {
+        if (moving && roll.from != null) {
+            // Edges of the cards deeper in the stack, seen only while it turns
+            listOf(Color(0xFF8E7CF0) to 2, Color(0xFFF2A1B8) to 1).forEach { (color, depth) ->
+                Box(
+                    Modifier.fillMaxSize().padding(6.dp).graphicsLayer {
+                        val t = roll.progress.value.coerceIn(0f, 1f)
+                        translationY = depth * 9.dp.toPx() * sin(t * PI.toFloat()) * roll.direction
+                        scaleX = 1f - depth * 0.05f
+                        alpha = 0.7f * sin(t * PI.toFloat())
+                    }.clip(RoundedCornerShape(26.dp)).background(color),
+                )
+            }
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    val t = roll.progress.value.coerceIn(0f, 1f)
+                    cameraDistance = 14f * density
+                    translationY = -t * size.height * 0.62f * roll.direction
+                    rotationX = t * 68f * roll.direction
+                    scaleX = 1f - 0.16f * t
+                    scaleY = scaleX
+                    alpha = 1f - t * t
+                },
+            ) {
+                if (isBuiltinWidget(roll.from)) BuiltinWidget(roll.from, 0, null, Modifier.fillMaxSize().padding(4.dp))
+                else Box(Modifier.fillMaxSize().padding(4.dp).clip(RoundedCornerShape(26.dp)).background(Color.White.copy(alpha = 0.45f)))
+            }
+        }
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                translationY = (1f - slide.value) * size.height * 0.25f
-                alpha = slide.value.coerceIn(0f, 1f)
+                val t = roll.progress.value
+                val left = 1f - t
+                cameraDistance = 14f * density
+                translationY = left * size.height * 0.55f * roll.direction
+                rotationX = -left * 58f * roll.direction
+                scaleX = 1f - 0.14f * left
+                scaleY = scaleX
+                alpha = (t * 1.6f).coerceIn(0f, 1f)
             },
         ) {
             key(item.widgetId, item.provider) { content() }

@@ -62,8 +62,8 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
 
     /** Разбирает файл раскладки. Идентификаторы виджетов привязаны к устройству, поэтому их не переносим. */
     fun parseImport(json: String): List<HomeItem>? = runCatching {
-        decode(json).filter { it.type != ItemType.WIDGET || it.provider.startsWith("pixel:") }
-            .map { item -> item.copy(stack = item.stack.filter { it.substringAfter('|').startsWith("pixel:") }) }
+        decode(json).filter { it.type != ItemType.WIDGET || it.provider.startsWith("pixel:") || it.provider.startsWith("hyper:") }
+            .map { item -> item.copy(stack = item.stack.filter { it.substringAfter('|').let { p -> p.startsWith("pixel:") || p.startsWith("hyper:") } }) }
     }.getOrNull()
 
     fun exportObject(): JSONObject = JSONObject(encode(_items.value))

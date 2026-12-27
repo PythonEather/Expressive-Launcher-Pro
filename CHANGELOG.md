@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta42
+
+- 17 Hyper widgets (weather, clocks, calendar, events, countdown, note, to-do, steps, photo, music and more) that stack, with a new rolling flip animation.
+
 ## 1.0beta41
 
 - Expressive and Hyper use Pixel style icons by default (each app's original icon, circle shape on new installs). Switch to Phone icons (OEM) in Icon themes.

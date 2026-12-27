@@ -544,7 +544,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             val cw = w.coerceIn(1, s.columns)
             val ch = h.coerceIn(1, s.rows)
             val (p, x, y) = GridLogic.findFree(list, s.columns, s.rows, cw, ch, startPage = page)
-            list + HomeItem(newId(), ItemType.WIDGET, p, x, y, cw, ch, provider = kind)
+            // Each Hyper widget keeps its own note, date or photo, so it gets its own key
+            val provider = if (kind.startsWith("hyper:")) "$kind@${newId()}" else kind
+            list + HomeItem(newId(), ItemType.WIDGET, p, x, y, cw, ch, provider = provider)
         }
     }
 
