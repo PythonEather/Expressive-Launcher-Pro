@@ -942,12 +942,14 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                     speedTracker.addPosition(down.uptimeMillis, down.position)
                                     speedTracker.addPosition(p1Time, p1Pos)
                                     StackPull.start(stacked.id, stacked.stackPos)
+                                    // Start from zero so the card does not jump by the touch slop
+                                    val base = if (released) 0f else moved.y
                                     try {
-                                        StackPull.drag(moved.y / cardHeight)
+                                        StackPull.drag((moved.y - base) / cardHeight)
                                         if (!released) while (true) {
                                             val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
                                             speedTracker.addPosition(c.uptimeMillis, c.position)
-                                            StackPull.drag((c.position.y - down.position.y) / cardHeight)
+                                            StackPull.drag((c.position.y - down.position.y - base) / cardHeight)
                                             c.consume()
                                             if (!c.pressed) break
                                         }
@@ -955,7 +957,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                         // A flick that was already over when it arrived has no speed to measure
                                         val speed = if (released) (if (moved.y < 0) -4f else 4f)
                                         else speedTracker.calculateVelocity().y / cardHeight
-                                        StackPull.release(scope, speed) { forward -> vm.rotateStack(stacked.id, forward) }
+                                        StackPull.release(scope, speed, stacked.stack.size + 1) { forward -> vm.rotateStack(stacked.id, forward) }
                                     }
                                 } else {
                                     StackMotion.forward = moved.y < 0
@@ -1264,7 +1266,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 // Размещение кнопки вызова Кумо по выбору пользователя:
                 // SEARCH_BAR (в строке поиска — по умолчанию), FLOATING_CORNER (поверх стола справа над доком — НЕ сдвигает сетку!),
                 // PAGE_INDICATOR (рядом с точками страниц, НЕ сдвигая сами точки от центра!) или HIDDEN.
-                val showIndicatorDots = settings.showPageIndicator && (!themeSpec.glass || (!settings.showSearchPill && pagingActive)) && pageCount > 1 && !(editMode && drag.active)
+                val showIndicatorDots = settings.showPageIndicator && (!themeSpec.glass || (!settings.showSearchPill && pagingActive)) && pageCount > 1 && !(editMode && drag.active) &&
+                    !(settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && settings.hyperSearchPill && !editingLayout)
                 if (showIndicatorDots) {
                     Box(Modifier.fillMaxWidth().launchRecede(portal, scaleBy = 0f)) {
                         PageIndicator(
@@ -1285,7 +1288,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 ) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && settings.hyperSearchPill && !editingLayout) {
-                        HyperSearchPill(geometry) { openDrawer(search = true) }
+                        HyperSearchPill(geometry, pageCount, { pagerState.currentPage }) { openDrawer(search = true) }
                     }
                     BottomDeck(
                         items = items,

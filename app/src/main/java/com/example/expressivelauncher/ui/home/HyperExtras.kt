@@ -1,5 +1,10 @@
 package com.example.expressivelauncher.ui.home
 
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.height
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -154,22 +159,64 @@ internal fun ShakeToFill(enabled: Boolean, onShake: () -> Unit) {
 
 /** The small "Search" capsule above the dock. */
 @Composable
-internal fun HyperSearchPill(geometry: HomeGeometry, onClick: () -> Unit) {
+internal fun HyperSearchPill(geometry: HomeGeometry, pageCount: Int, currentPage: () -> Int, onClick: () -> Unit) {
     val s = LocalSettings.current
     DisposableEffect(Unit) { onDispose { geometry.controls.remove("hyperSearch") } }
-    val glass = if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, s.hyperGlassTint)
-    else Modifier.background(Color.Black.copy(alpha = 0.28f))
+    var at by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val screen = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    val left = (pageCount + 1) / 2
     Row(
-        Modifier.padding(bottom = 6.dp)
-            .onGloballyPositioned { geometry.controls["hyperSearch"] = it.boundsInRoot() }
-            .clip(CircleShape)
-            .then(glass)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+        Modifier.padding(bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(Icons.Rounded.Search, null, Modifier.size(15.dp), tint = Color.White)
-        Text("Search", color = Color.White, fontSize = 12.sp)
+        if (pageCount > 1) HyperDots(0, left, currentPage)
+        Row(
+            Modifier
+                .onGloballyPositioned {
+                    at = it.positionInWindow()
+                    geometry.controls["hyperSearch"] = it.boundsInRoot()
+                }
+                .clip(CircleShape)
+                // Soft frost with no bright rim, like HyperOS
+                .drawBehind {
+                    val frame = com.example.expressivelauncher.ui.components.WallpaperBlur.frame
+                    if (s.hyperGlassPanels && frame != null) {
+                        val shift = com.example.expressivelauncher.ui.components.WallpaperBlur.parallax *
+                            (frame.wallWidth - screen.width).coerceAtLeast(0f)
+                        translate(-at.x - shift, -at.y) {
+                            scale(1f / frame.scale, pivot = androidx.compose.ui.geometry.Offset.Zero) { drawImage(frame.image) }
+                        }
+                        drawRect(Color.White.copy(alpha = 0.14f))
+                    } else {
+                        drawRect(Color.White.copy(alpha = 0.2f))
+                    }
+                }
+                .clickable(onClick = onClick)
+                .height(30.dp)
+                .padding(horizontal = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(Icons.Rounded.Search, null, Modifier.size(15.dp), tint = Color.White.copy(alpha = 0.9f))
+            Text("Search", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
+        }
+        if (pageCount > 1) HyperDots(left, pageCount, currentPage)
+    }
+}
+
+/** Page dots [from] until [to]. The page is read while drawing, so swiping does not recompose. */
+@Composable
+private fun HyperDots(from: Int, to: Int, currentPage: () -> Int) {
+    val n = to - from
+    androidx.compose.foundation.Canvas(Modifier.size((n * 6 + (n - 1).coerceAtLeast(0) * 8).dp, 6.dp)) {
+        val r = 3.dp.toPx()
+        repeat(n) { i ->
+            drawCircle(
+                Color.White.copy(alpha = if (from + i == currentPage()) 0.95f else 0.4f),
+                radius = r,
+                center = androidx.compose.ui.geometry.Offset(r + i * 14.dp.toPx(), r),
+            )
+        }
     }
 }

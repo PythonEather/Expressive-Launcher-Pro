@@ -62,10 +62,25 @@ internal object StackPull {
     var openId by mutableStateOf<String?>(null)
     private var job: Job? = null
 
+    /** A turn that is still animating; a new swipe applies it at once, so quick flicks are not lost. */
+    private var pending: (() -> Unit)? = null
+    private var next = 0
+
+    fun clear() {
+        value = 0f
+        id = null
+    }
+
     fun start(itemId: String, stackPos: Int) {
         job?.cancel()
+        var at = stackPos
+        pending?.let {
+            it()
+            if (id == itemId) at = next
+        }
+        pending = null
         value = 0f
-        from = stackPos
+        from = at
         id = itemId
     }
 
@@ -73,21 +88,25 @@ internal object StackPull {
         value = to.coerceIn(-1f, 1f)
     }
 
-    /** [speed] is in card heights per second. A long pull or a flick turns the stack. */
-    fun release(scope: CoroutineScope, speed: Float, commit: (Boolean) -> Unit) {
+    /** [speed] is in card heights per second. A short pull or a flick turns the stack of [cards]. */
+    fun release(scope: CoroutineScope, speed: Float, cards: Int, commit: (Boolean) -> Unit) {
         val start = value
-        val flick = start + speed * 0.12f
-        val target = if (abs(flick) > 0.25f && flick * start > 0f) (if (start < 0f) -1.3f else 1.3f) else 0f
+        val flick = start + speed * 0.1f
+        val turn = abs(flick) > 0.16f && flick * start > 0f
+        val target = if (!turn) 0f else if (start < 0f) -1f else 1f
+        if (turn) {
+            val forward = start < 0f
+            next = (from + if (forward) 1 else cards - 1) % cards
+            pending = { commit(forward) }
+        }
         job = scope.launch {
-            animate(start, target, speed, spring(dampingRatio = 0.9f, stiffness = 320f, visibilityThreshold = 0.004f)) { v, _ ->
+            animate(start, target, speed.coerceIn(-8f, 8f), spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = 0.01f)) { v, _ ->
                 value = v
             }
             // The pull stays until the new stack position arrives, so the old card cannot flash
-            if (target != 0f) {
-                commit(target < 0f)
-            } else {
-                id = null
-            }
+            val apply = pending
+            pending = null
+            if (apply != null) apply() else id = null
         }
     }
 }
@@ -106,29 +125,30 @@ internal fun HyperStackBox(item: HomeItem, content: @Composable (HomeItem) -> Un
     )
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (hidden) 0f else 1f }) {
         val topKey = "${item.widgetId}|${item.provider}"
-        // Past the half way point the pulled card tucks in behind the next one
-        val behind by remember(item.id) { derivedStateOf { abs(StackPull.value) > 0.65f } }
+        // Once the new position is on screen the finished pull is dropped
+        LaunchedEffect(item.stackPos) {
+            if (StackPull.id == item.id && StackPull.from != item.stackPos) StackPull.clear()
+        }
         listOfNotNull(under, item).forEach { card ->
             val top = card === item
             val own = "${card.widgetId}|${card.provider}"
             // One key per card: the card underneath keeps its content when it becomes the top one
             key(if (!top && own == topKey) "$own#under" else own) {
                 Box(
-                    Modifier.fillMaxSize().zIndex(if (top && !(pulling && behind)) 1f else 0f).graphicsLayer {
+                    Modifier.fillMaxSize().graphicsLayer {
                         val v = if (pulling) StackPull.value else 0f
-                        val p = (abs(v) / 1.3f).coerceIn(0f, 1f)
+                        val p = abs(v).coerceIn(0f, 1f)
+                        fun ease(t: Float) = t.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
                         if (top) {
-                            // Up and out, then back down behind the deck
-                            val arc = kotlin.math.sin(p * Math.PI.toFloat())
-                            translationY = kotlin.math.sign(v) * arc * size.height * 0.92f
-                            scaleX = 1f - 0.16f * p
+                            // Lifts a little and melts away; the next card is already in place under it
+                            translationY = v.coerceIn(-1f, 1f) * size.height * 0.55f
+                            scaleX = 1f - 0.08f * p
                             scaleY = scaleX
-                            rotationX = -kotlin.math.sign(v) * arc * 10f
-                            alpha = 1f - ((p - 0.85f) / 0.15f).coerceIn(0f, 1f)
+                            alpha = 1f - ease((p - 0.08f) / 0.72f)
                         } else {
-                            scaleX = 0.88f + 0.12f * p
+                            scaleX = 0.9f + 0.1f * p
                             scaleY = scaleX
-                            alpha = (0.4f + p).coerceAtMost(1f)
+                            alpha = ease((p - 0.04f) / 0.56f)
                         }
                     },
                 ) { content(card) }

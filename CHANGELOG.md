@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta50
+
+- Hyper: smoother widget stacks. The top card lifts and fades into the next one, and quick flicks are no longer lost.
+- Hyper: new soft search button with the page dots on both sides.
+
 ## 1.0beta49
 
 - Hyper drawer: frosted wallpaper, frosted glass chips and search bar, soft fades at the edges.
