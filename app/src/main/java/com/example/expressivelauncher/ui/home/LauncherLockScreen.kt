@@ -624,6 +624,12 @@ internal fun LauncherLockScreen(
         value = withContext(Dispatchers.Default) { fallbackPreset.render(540, 1200).asImageBitmap() }
     }.value
 
+    // The Hyper theme has its own lock screen
+    if (LocalSettings.current.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+        HyperLockScreen(options, activeWall, modifier, onUnlock, authenticating, onUpdateOptions != null, onEditingChange)
+        return
+    }
+
     var lightTop by remember { mutableStateOf(false) }
     var lightBottom by remember { mutableStateOf(false) }
     val lightSurface = colors.surface.luminance() >= 0.5f
@@ -1617,7 +1623,7 @@ private fun LockWidgetLine(icon: ImageVector, label: String, compact: Boolean, i
     }
 }
 
-private fun LockShortcut.icon(): ImageVector = when (this) {
+internal fun LockShortcut.icon(): ImageVector = when (this) {
     LockShortcut.FLASHLIGHT -> Icons.Rounded.FlashlightOn
     LockShortcut.CAMERA -> Icons.Rounded.CameraAlt
     LockShortcut.CALCULATOR -> Icons.Rounded.Calculate
@@ -1646,7 +1652,7 @@ private fun LockClockFace.labelRes(): Int = when (this) {
     LockClockFace.OUTLINE -> R.string.lock_face_outline
 }
 
-private fun executeLockShortcut(
+internal fun executeLockShortcut(
     shortcut: LockShortcut,
     context: Context,
     scope: CoroutineScope,
@@ -4881,7 +4887,7 @@ private fun lockSmoothStep(from: Float, to: Float, x: Float): Float {
     return t * t * (3f - 2f * t)
 }
 
-private tailrec fun Context.findActivity(): android.app.Activity? = when (this) {
+internal tailrec fun Context.findActivity(): android.app.Activity? = when (this) {
     is android.app.Activity -> this
     is android.content.ContextWrapper -> baseContext.findActivity()
     else -> null

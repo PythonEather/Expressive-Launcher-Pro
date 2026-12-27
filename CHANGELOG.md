@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta44
+
+- Hyper theme: new lock screen with a big resizable clock, fonts, colors and Solid, Blend, Glass, Outline and Overlap effects.
+- Hold the Hyper lock screen to switch between My sets and Classic styles, then customize them with your own photo and signature.
+- Lock screen notifications as a list, a stack or just a number.
+
 ## 1.0beta43
 
 - Hyper theme: widget stacks now follow your finger, with Expand stack and Edit stack in the long-press menu (reorder, add and remove widgets).
