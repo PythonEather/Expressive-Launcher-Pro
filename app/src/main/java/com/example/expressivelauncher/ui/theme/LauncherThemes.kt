@@ -80,6 +80,11 @@ data class ThemeSpec(
                 animBounce = s.animBounce * 0.6f,
             )
             // Выразительные формы крупнее: док — «таблетка», скругления шкалы Expressive мягче
+            LauncherStyle.HYPER -> s.copy(
+                motion = MotionStyle.EXPRESSIVE,
+                cornerScale = s.cornerScale.coerceAtLeast(1.3f),
+                dockRadius = s.dockRadius.coerceAtLeast(32),
+            )
             LauncherStyle.EXPRESSIVE -> s.copy(
                 motion = MotionStyle.EXPRESSIVE,
                 cornerScale = s.cornerScale.coerceAtLeast(1.15f),
@@ -171,7 +176,14 @@ object LauncherThemes {
         options = listOf(ThemeOption.DYNAMIC_COLOR, ThemeOption.ACCENT),
     )
 
-    val all = listOf(Expressive, Lite)
+    val Hyper = Expressive.copy(
+        style = LauncherStyle.HYPER,
+        title = R.string.theme_hyper,
+        tagline = R.string.theme_hyper_tagline,
+        icon = Icons.Rounded.BlurOn,
+    )
+
+    val all = listOf(Expressive, Lite, Hyper)
 
     fun of(style: LauncherStyle): ThemeSpec = all.firstOrNull { it.style == style } ?: Expressive
 }

@@ -752,4 +752,11 @@
     <string name="pw_battery">Battery</string>
     <string name="pw_city">City</string>
     <string name="pw_set_city">Set city</string>
+    <string name="theme_hyper" translatable="false">Hyper (Beta)</string>
+    <string name="theme_hyper_tagline" translatable="false">Bottom edit bar, page previews, big folders</string>
+    <string name="hyper_wallpaper" translatable="false">Wallpaper</string>
+    <string name="hyper_widgets" translatable="false">Widgets</string>
+    <string name="hyper_settings" translatable="false">Settings</string>
+    <string name="folder_edit" translatable="false">Edit folder</string>
+    <string name="folder_auto_sort" translatable="false">Sort apps automatically</string>
 </resources>

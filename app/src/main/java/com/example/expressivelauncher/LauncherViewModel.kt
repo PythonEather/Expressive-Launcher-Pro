@@ -360,14 +360,24 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
      * Размер папки на столе: обычная 1×1 или большая 2×2. Большая папка получает место, как виджет:
      * соседи расступаются, а если на странице не помещается — папка переезжает на свободное место.
      */
-    fun setFolderSize(id: String, large: Boolean) {
+    fun setFolderSize(id: String, large: Boolean) = setFolderCells(id, if (large) 2 else 1, if (large) 2 else 1)
+
+    fun setAutoSort(id: String, on: Boolean) = layout.update { list ->
+        list.map { if (it.id == id) it.copy(autoSort = on) else it }
+    }
+
+    fun setFolderOrder(id: String, keys: List<String>) = layout.update { list ->
+        list.map { if (it.id == id) it.copy(children = keys) else it }
+    }
+
+    fun setFolderCells(id: String, spanW: Int, spanH: Int) {
         layout.update { list ->
             val f = list.firstOrNull { it.id == id && it.type == ItemType.FOLDER } ?: return@update list
-            val w = if (large) 2 else 1
-            val h = if (large) 2 else 1
+            val w = spanW.coerceAtMost(settings.value.columns)
+            val h = spanH.coerceAtMost(settings.value.rows)
             if (f.w == w && f.h == h) return@update list
             // В доке помещается только обычная папка
-            if (large && f.inDock) return@update list
+            if ((w > 1 || h > 1) && f.inDock) return@update list
             val s = settings.value
             val cols = if (f.inDock) s.dockCount else s.columns
             val rows = if (f.inDock) 1 else s.rows

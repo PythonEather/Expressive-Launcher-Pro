@@ -91,6 +91,7 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
                 if (i.widgetId >= 0) put("wid", i.widgetId)
                 if (i.provider.isNotEmpty()) put("pv", i.provider)
                 if (i.folderColumns != 0) put("fc", i.folderColumns)
+            if (i.autoSort) put("as", true)
                 if (!i.folderLabel) put("fl", false)
             })
         }
@@ -114,6 +115,7 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
                 widgetId = o.optInt("wid", -1),
                 provider = o.optString("pv"),
                 folderColumns = o.optInt("fc", 0),
+                autoSort = o.optBoolean("as", false),
                 folderLabel = o.optBoolean("fl", true),
             )
         }.getOrNull() }

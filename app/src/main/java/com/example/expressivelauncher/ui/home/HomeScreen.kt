@@ -125,6 +125,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
@@ -286,6 +287,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     var showWallpaperSheet by remember { mutableStateOf(false) }
     /** Виджет, вокруг которого показана рамка изменения размера. */
     var resizeId by remember { mutableStateOf<String?>(null) }
+    var hyperFolderId by remember { mutableStateOf<String?>(null) }
     var searchRequest by remember { mutableIntStateOf(0) }
 
     // Стол размывается под папкой, листами, нижним меню стола и ассистентом Kumo.
@@ -793,6 +795,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                 return@awaitEachGesture
                             }
                             if (editMode && target != null) {
+                        if (target.type == ItemType.FOLDER && liveSettings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) hyperFolderId = target.id
                                 return@awaitEachGesture
                             }
                             val now = System.currentTimeMillis()
@@ -1356,13 +1359,31 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 }
             }
         }
+        if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+            if (editMode || drag.active) HyperPageStrip(geometry, items, pageCount, pagerState, drag)
+            items.firstOrNull { it.id == hyperFolderId }?.let { folder ->
+                HyperFolderSheet(vm, folder, appMap) { hyperFolderId = null }
+            }
+        }
+        LaunchedEffect(items, appMap) {
+            items.filter { it.autoSort }.forEach { f ->
+                val sorted = f.children.sortedBy { appMap[it]?.label?.lowercase() ?: "" }
+                if (sorted != f.children) vm.setFolderOrder(f.id, sorted)
+            }
+        }
         CompositionLocalProvider(LocalBackdrop provides homeBackdrop) {
             AnimatedVisibility(
                 visible = editMode && !drag.active,
                 enter = fadeIn(tween(190)) + slideInVertically(androidx.compose.animation.core.spring(0.76f, 380f)) { -it / 3 },
                 exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it / 3 },
             ) {
-                HomeEditOverlay(
+                if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) HyperEditBar(
+                    geometry = geometry,
+                    onDone = { editMode = false; showPlusMenu = false; resizeId = null },
+                    onWallpaper = { editMode = false; showWallpaperSheet = true },
+                    onWidgets = { editMode = false; showWidgets = true },
+                    onSettings = { editMode = false; actions.openSettings() },
+                ) else HomeEditOverlay(
                     plusOpen = showPlusMenu,
                     onTogglePlus = { showPlusMenu = !showPlusMenu },
                     onDismissPlus = { showPlusMenu = false },
@@ -1722,6 +1743,7 @@ private fun HomeCell(
                 }
             }, landing)
             .size(boxW, boxH)
+            .alpha(if (editMode && !drag.active && item.inDock && LocalSettings.current.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) 0f else 1f)
             .graphicsLayer {
                 if (editMode && !drag.active) {
                     val scaleDown = if (item.type == ItemType.WIDGET) 0.35f else 1f
@@ -1979,6 +2001,7 @@ internal fun FolderCell(
         else -> androidx.compose.foundation.shape.RoundedCornerShape(percent = 26)
     }
     val panel = when {
+        s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER -> Color.White.copy(alpha = 0.22f)
         spec.accentChrome -> accentColors().panel
         spec.lite -> cs.surfaceContainerHigh
         else -> cs.secondaryContainer.copy(alpha = 0.95f)
@@ -2626,7 +2649,7 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
             }
             val hot = (target as? DropTarget.Action)?.action == action
             val (icon, label) = when (action) {
-                DragAction.REMOVE -> Icons.Rounded.Close to R.string.drag_remove
+                DragAction.REMOVE -> (if (LocalSettings.current.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) Icons.Rounded.Delete else Icons.Rounded.Close) to R.string.drag_remove
                 DragAction.APP_INFO -> Icons.Rounded.Info to R.string.drag_info
                 DragAction.UNINSTALL -> Icons.Rounded.Delete to R.string.menu_uninstall
             }

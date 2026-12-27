@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta33
+
+- New theme: Hyper (Beta), with a bottom edit bar, page previews, wider folders and an Edit folder sheet (tap a folder in edit mode).
+
 ## 1.0beta32
 
 - HyperOS animation: the icon now glides into its place after an app closes.

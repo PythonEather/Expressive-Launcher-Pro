@@ -50,6 +50,8 @@ data class HomeItem(
     val provider: String = "",
     /** Сколько значков в строке открытой папки; 0 — по размеру папки (3 у обычной, 4 у большой). */
     val folderColumns: Int = 0,
+    /** Keep the apps in this folder in name order. */
+    val autoSort: Boolean = false,
     /** Показывать название под папкой на столе. */
     val folderLabel: Boolean = true,
 ) {
@@ -138,7 +140,7 @@ enum class LaunchCornerPreset(val ratio: Float) {
  * Тема лаунчера целиком: поверхности, формы, движение и эффекты. Описание каждой — в ui/theme/LauncherThemes.kt.
  * Хранится по имени, поэтому новые темы добавляются в конец без миграции.
  */
-enum class LauncherStyle { LIQUID_GLASS, EXPRESSIVE, LITE }
+enum class LauncherStyle { LIQUID_GLASS, EXPRESSIVE, LITE, HYPER }
 
 /** Язык интерфейса; [tag] == null — как в системе. */
 enum class AppLanguage(val tag: String?) {
@@ -323,11 +325,11 @@ data class Settings(
 fun Settings.iconShapeFor(style: LauncherStyle): IconShape = when (style) {
     LauncherStyle.LIQUID_GLASS -> iconShape
     LauncherStyle.LITE -> liteIconShape
-    LauncherStyle.EXPRESSIVE -> iconShape
+    LauncherStyle.EXPRESSIVE, LauncherStyle.HYPER -> iconShape
 }
 
 fun Settings.withIconShape(style: LauncherStyle, shape: IconShape): Settings = when (style) {
     LauncherStyle.LIQUID_GLASS -> copy(iconShape = shape)
     LauncherStyle.LITE -> copy(liteIconShape = shape)
-    LauncherStyle.EXPRESSIVE -> copy(iconShape = shape)
+    LauncherStyle.EXPRESSIVE, LauncherStyle.HYPER -> copy(iconShape = shape)
 }
