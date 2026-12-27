@@ -236,10 +236,13 @@ class LaunchPortal(private val scope: CoroutineScope) {
     var cornerPreset: LaunchCornerPreset = LaunchCornerPreset.DEFAULT
 
     /** The real icon takes over as the returning window reaches its cell. */
+    /** Progress below which the card hands over to the real icon on the way back. */
+    internal val handoff: Float get() = if (animStyle == LaunchAnimStyle.HYPEROS) 0.01f else 0.12f
+
     fun iconAlpha(itemId: String): Float {
         val flight = current?.takeIf { it.hides(itemId) } ?: away.firstOrNull { it.hides(itemId) } ?: return 1f
         return if (flight.phase == LaunchPhase.Closing && !flight.fade)
-            1f - smooth(0f, 0.12f, flight.progress) else 0f
+            1f - smooth(0f, handoff, flight.progress) else 0f
     }
 
     /** Миниатюра большой папки скрыта, пока из неё выросло окно или оно возвращается в неё. */
@@ -547,13 +550,13 @@ fun launchSpecs(
     val closeDamp = when (style) {
         LaunchAnimStyle.EXPRESSIVE -> if (expressive) tunedDamping(0.78f, fx.bounce) else 1f
         LaunchAnimStyle.IOS -> if (expressive) tunedDamping(0.94f, fx.bounce) else 1f
-        LaunchAnimStyle.HYPEROS -> if (expressive) tunedDamping(0.84f, fx.bounce) else 1f
+        LaunchAnimStyle.HYPEROS -> if (expressive) tunedDamping(0.97f, fx.bounce) else 1f
         LaunchAnimStyle.ONE_UI -> if (expressive) tunedDamping(0.98f, fx.bounce) else 1f
     }
     val closeStiff = when (style) {
         LaunchAnimStyle.EXPRESSIVE -> 175f
         LaunchAnimStyle.IOS -> 195f
-        LaunchAnimStyle.HYPEROS -> 200f
+        LaunchAnimStyle.HYPEROS -> 170f
         LaunchAnimStyle.ONE_UI -> 160f
     }
     return LaunchSpecs(
@@ -764,7 +767,7 @@ private fun DrawScope.drawFlight(
     // Значок, куда летит окно, исчез вместе с меню приложений: окно гаснет вместе с ним, а не висит на столе
     val visibility = if (f.mode == AnchorMode.LIVE) f.lastVisibility else 1f
     val arrival = if (f.phase == LaunchPhase.Closing && !f.fade && f.source is LaunchSource.Home)
-        smooth(0f, 0.12f, p) else 1f
+        smooth(0f, portal.handoff, p) else 1f
     val alpha = (if (f.fade) smooth(0f, 0.35f, p) else arrival) * dim * visibility
     if (alpha <= 0f) return
 
@@ -800,8 +803,8 @@ private fun DrawScope.drawFlight(
         LaunchAnimStyle.HYPEROS -> {
             // HyperOS: width and height move together, so the card never stalls and then snaps
             if (isClosing) {
-                tX = pc.pow(0.90f)
-                tY = pc.pow(1.15f)
+                tX = pc.pow(1.70f)
+                tY = pc.pow(2.00f)
             } else {
                 val inv = 1f - pc
                 tX = 1f - inv.pow(1.60f)
@@ -844,10 +847,18 @@ private fun DrawScope.drawFlight(
         else -> 0f
     }
 
-    val left = lerpF(cx - halfW, 0f, tX) + arcOffsetX
-    val top = lerpF(cy - halfH, 0f, tY) + arcOffsetY
-    val right = lerpF(cx + halfW, size.width, tX) + arcOffsetX
-    val bottom = lerpF(cy + halfH, size.height, tY) + arcOffsetY
+    // Position can trail behind size, so the icon is still travelling after it has taken its shape
+    val glide = isClosing && style == LaunchAnimStyle.HYPEROS
+    val posX = if (glide) pc.pow(0.90f) else tX
+    val posY = if (glide) pc.pow(0.80f) else tY
+    val midX = lerpF(cx, size.width / 2f, posX) + arcOffsetX
+    val midY = lerpF(cy, size.height / 2f, posY) + arcOffsetY
+    val cardW = lerpF(halfW * 2f, size.width, tX)
+    val cardH = lerpF(halfH * 2f, size.height, tY)
+    val left = midX - cardW / 2f
+    val top = midY - cardH / 2f
+    val right = midX + cardW / 2f
+    val bottom = midY + cardH / 2f
     val w = right - left
     val h = bottom - top
     if (!w.isFinite() || !h.isFinite() || !left.isFinite() || !top.isFinite() || w <= 0f || h <= 0f) return

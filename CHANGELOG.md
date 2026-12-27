@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta32
+
+- HyperOS animation: the icon now glides into its place after an app closes.
+
 ## 1.0beta31
 
 - Smoother app open and close animation: no more jump at the start.
