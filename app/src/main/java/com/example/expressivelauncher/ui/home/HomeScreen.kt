@@ -344,8 +344,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             }
     }
     val editingLayout = editMode && !settings.lockLayout
+    val hyperStyle = settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
     // Вне режима редактирования бесконечная анимация не запрашивает кадры.
-    val jiggleAngle = if (editingLayout) {
+    val jiggleAngle = if (editingLayout && !hyperStyle) {
         rememberInfiniteTransition(label = "jiggle").animateFloat(
             initialValue = -1.55f,
             targetValue = 1.55f,
@@ -623,10 +624,13 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         val zoneW = with(density) { maxWidth.toPx() } / 3f
         geometry.items = items
         geometry.settings = settings
+        geometry.dockHidden = hyperStyle && editMode
         geometry.pageSource = { pagerState.currentPage }
         // Список зон не пересоздаётся на каждую композицию: он меняется только с размером экрана или вырезом
-        geometry.zones = remember(maxWidth, zoneW, topInsetPx) {
-            DRAG_ACTIONS.mapIndexed { i, a ->
+        geometry.zones = remember(maxWidth, zoneW, topInsetPx, hyperStyle) {
+            // Hyper: one trash pill in the middle
+            if (hyperStyle) listOf(DragAction.REMOVE to androidx.compose.ui.geometry.Rect(zoneW, topInsetPx, 2 * zoneW, topInsetPx + zoneH))
+            else DRAG_ACTIONS.mapIndexed { i, a ->
                 a to androidx.compose.ui.geometry.Rect(i * zoneW, topInsetPx, (i + 1) * zoneW, topInsetPx + zoneH)
             }
         }
@@ -796,6 +800,10 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                             }
                             if (editMode && target != null) {
                         if (target.type == ItemType.FOLDER && liveSettings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) hyperFolderId = target.id
+                        if (target.type == ItemType.APP && !target.inDock && liveSettings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+                                    haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
+                                    selection.toggle(target.id)
+                                }
                                 return@awaitEachGesture
                             }
                             val now = System.currentTimeMillis()
@@ -1128,7 +1136,8 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     }
                 }
                 Box(
-                    Modifier.homeDeckMotion(wave).launchDim(portal, blur = inWindowBlur).then(
+                    Modifier.graphicsLayer { alpha = if (hyperStyle && editMode) 0f else 1f }
+                        .homeDeckMotion(wave).launchDim(portal, blur = inWindowBlur).then(
                         if (blurOn && fx.blur && Build.VERSION.SDK_INT < 31 && !themeSpec.glass) {
                             Modifier.stillBlur(primed = { pressedState.id != null }) { portal.desktopProgress() }
                         } else Modifier,
@@ -1360,7 +1369,11 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             }
         }
         if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
-            if (editMode || drag.active) HyperPageStrip(geometry, items, pageCount, pagerState, drag)
+            if (drag.active) HyperPageStrip(
+                geometry, items, pageCount, pagerState, drag,
+                // Outside edit mode the dock stays, so the previews sit above it
+                bottom = if (editMode || !settings.showDock) 16.dp else (settings.dockHeight + 44).dp,
+            )
             items.firstOrNull { it.id == hyperFolderId }?.let { folder ->
                 HyperFolderSheet(vm, folder, appMap) { hyperFolderId = null }
             }
@@ -1379,7 +1392,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             ) {
                 if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) HyperEditBar(
                     geometry = geometry,
-                    onDone = { editMode = false; showPlusMenu = false; resizeId = null },
+                    onDone = { editMode = false; showPlusMenu = false; resizeId = null; selection.clear() },
                     onWallpaper = { editMode = false; showWallpaperSheet = true },
                     onWidgets = { editMode = false; showWidgets = true },
                     onSettings = { editMode = false; actions.openSettings() },
@@ -1743,7 +1756,6 @@ private fun HomeCell(
                 }
             }, landing)
             .size(boxW, boxH)
-            .alpha(if (editMode && !drag.active && item.inDock && LocalSettings.current.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) 0f else 1f)
             .graphicsLayer {
                 if (editMode && !drag.active) {
                     val scaleDown = if (item.type == ItemType.WIDGET) 0.35f else 1f
@@ -1751,7 +1763,7 @@ private fun HomeCell(
                 }
             }
             .then(
-                if (selected) Modifier
+                if (selected && settings.style != com.example.expressivelauncher.data.LauncherStyle.HYPER) Modifier
                     .clip(RoundedCornerShape(24.dp))
                     .background(colors.primary.copy(alpha = 0.16f))
                     .border(2.dp, colors.primary.copy(alpha = 0.7f), RoundedCornerShape(24.dp))
@@ -1801,8 +1813,24 @@ private fun HomeCell(
                 else HomeWidget(item, vm.widgets, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
             ItemType.CLOCK -> ClockCard(settings.clockStyle, wakeCount)
         }
+        val hyper = settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
+        if (hyper && editMode && item.type == ItemType.APP) {
+            val stretched = item.w > 1 || item.h > 1
+            val icon = homeAppIconSize(boxW, boxH, cellW, cellH, settings.iconScale, settings.showHomeLabels, stretched)
+            val labelLift = if (settings.showHomeLabels && !stretched) 10.dp else 0.dp
+            Box(
+                (if (stretched) Modifier.align(Alignment.TopEnd).padding(6.dp)
+                else Modifier.align(Alignment.Center).offset(x = icon / 2 - 3.dp, y = 3.dp - icon / 2 - labelLift))
+                    .size(22.dp).clip(CircleShape)
+                    .background(if (selected) Color(0xFF0A84FF) else Color.White.copy(alpha = 0.25f))
+                    .border(1.5.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(14.dp))
+            }
+        }
         if (editMode && item.type != ItemType.CLOCK) {
-            EditMinusBadge(
+            if (!hyper) EditMinusBadge(
                 onClick = {
                     haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                     vm.removeItem(item.id)
@@ -1828,7 +1856,7 @@ private fun HomeCell(
                 )
             }
         }
-        if (selected) {
+        if (selected && !hyper) {
             Box(
                 Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape).background(colors.primary),
                 contentAlignment = Alignment.Center,
@@ -2284,7 +2312,7 @@ private fun BottomDeck(
                                     )
                                     else -> Unit
                                 }
-                                if (editMode) {
+                                if (editMode && s.style != com.example.expressivelauncher.data.LauncherStyle.HYPER) {
                                     EditMinusBadge(
                                         onClick = {
                                             haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
@@ -2637,7 +2665,19 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
     val tileLook = if (stretched) appMap[item.appKey]?.let { rememberAppIconLook(it) } else null
 
     // Панель действий сверху
-    Row(
+    val hyper = s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
+    val hintColor = if (hyper) Color.White else colors.primary
+    if (hyper) {
+        val hot = target is DropTarget.Action
+        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars).height(60.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(112.dp, 44.dp).clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (hot) 0.45f else 0.16f))
+                    .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Delete, stringResource(R.string.drag_remove), tint = Color.White) }
+        }
+    } else Row(
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars).height(60.dp).padding(horizontal = 8.dp, vertical = 4.dp).staggerIn(0),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -2689,8 +2729,8 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                 .size(with(density) { cellTarget.rect.width.toDp() }, with(density) { cellTarget.rect.height.toDp() })
                 .padding(4.dp)
                 .clip(cellShape)
-                .background(colors.primary.copy(alpha = if (folderHint) 0.34f else 0.18f))
-                .border(2.dp, colors.primary.copy(alpha = 0.7f), cellShape),
+                .background(hintColor.copy(alpha = if (folderHint) 0.34f else 0.18f))
+                .border(2.dp, hintColor.copy(alpha = 0.7f), cellShape),
         )
     }
 
@@ -2813,13 +2853,13 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                 item, appMap, ghostSize!! * s.iconScale, ghostSize * s.iconScale,
                 showLabel = false, side = ghostSize * s.iconScale,
             )
-            ItemType.WIDGET, ItemType.CLOCK -> Box(
-                Modifier
+            ItemType.WIDGET, ItemType.CLOCK -> {
+                val ghost = Modifier
                     .size(with(density) { (geometry.cellW * item.w).toDp() }, with(density) { (geometry.cellH * item.h).toDp() })
                     .padding(4.dp)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(colors.primaryContainer.copy(alpha = 0.85f)),
-            )
+                if (item.type == ItemType.WIDGET && item.provider.startsWith("pixel:")) PixelWidget(item.provider, 0, ghost)
+                else Box(ghost.clip(MaterialTheme.shapes.large).background(colors.primaryContainer.copy(alpha = 0.85f)))
+            }
         }
         if (drag.multi) {
             Box(

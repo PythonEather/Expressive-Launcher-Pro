@@ -81,6 +81,7 @@ data class ThemeSpec(
             )
             // Выразительные формы крупнее: док — «таблетка», скругления шкалы Expressive мягче
             LauncherStyle.HYPER -> s.copy(
+                showSearchPill = false,
                 motion = MotionStyle.EXPRESSIVE,
                 cornerScale = s.cornerScale.coerceAtLeast(1.3f),
                 dockRadius = s.dockRadius.coerceAtLeast(32),

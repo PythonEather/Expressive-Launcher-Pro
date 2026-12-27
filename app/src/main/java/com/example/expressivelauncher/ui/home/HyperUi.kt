@@ -72,7 +72,7 @@ private fun BarButton(icon: ImageVector, label: Int, onClick: () -> Unit) {
 
 /** Small page previews. Tap one, or hold a dragged item over it, to switch pages. */
 @Composable
-internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, pageCount: Int, pager: PagerState, drag: DragState) {
+internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, pageCount: Int, pager: PagerState, drag: DragState, bottom: androidx.compose.ui.unit.Dp) {
     val scope = rememberCoroutineScope()
     val bounds = remember { mutableStateMapOf<Int, androidx.compose.ui.geometry.Rect>() }
     DisposableEffect(Unit) { onDispose { geometry.controls.remove("hyper_pages") } }
@@ -86,7 +86,7 @@ internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, pageC
     val s = com.example.expressivelauncher.ui.LocalSettings.current
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
         Row(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp)
+            Modifier.align(Alignment.BottomCenter).padding(bottom = bottom)
                 .onGloballyPositioned { geometry.controls["hyper_pages"] = it.boundsInRoot() },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

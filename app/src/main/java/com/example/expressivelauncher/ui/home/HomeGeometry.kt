@@ -26,6 +26,7 @@ class HomeGeometry {
     var settings: Settings = Settings()
     var grid: Rect = Rect.Zero
     var dock: Rect = Rect.Zero
+    var dockHidden = false
     // Asked at the moment of use, so composition never has to read the pager's page for it.
     var pageSource: () -> Int = { 0 }
     val page: Int get() = pageSource()
@@ -41,7 +42,7 @@ class HomeGeometry {
     fun isOnControl(p: Offset): Boolean = controls.values.any { it.contains(p) }
 
     fun hitTest(p: Offset): HomeItem? {
-        if (settings.showDock && dock.contains(p)) {
+        if (!dockHidden && settings.showDock && dock.contains(p)) {
             val idx = floor((p.x - dock.left) / (dock.width / settings.dockCount)).toInt()
             return items.firstOrNull { it.inDock && it.x == idx }
         }
@@ -78,7 +79,7 @@ class HomeGeometry {
         }?.let { return DropTarget.Action(it.first, it.second) }
 
         // В доке рисуются только приложения и папки: виджет 1×1 там бы просто исчез
-        if (settings.showDock && (item.type == ItemType.APP || item.type == ItemType.FOLDER) && dock.contains(p)) {
+        if (!dockHidden && settings.showDock && (item.type == ItemType.APP || item.type == ItemType.FOLDER) && dock.contains(p)) {
             val sw = dock.width / settings.dockCount
             val fx = (p.x - dock.left) / sw
             val idx = floor(fx).toInt().coerceIn(0, settings.dockCount - 1)

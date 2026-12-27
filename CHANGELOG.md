@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta34
+
+- Hyper (Beta): no home search bar, dock hidden in edit mode, selection circles, a centred trash button, page previews only while dragging, and a new widget grid.
+
 ## 1.0beta33
 
 - New theme: Hyper (Beta), with a bottom edit bar, page previews, wider folders and an Edit folder sheet (tap a folder in edit mode).

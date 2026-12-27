@@ -43,6 +43,10 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -334,6 +338,8 @@ fun WidgetPicker(
 
     var query by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<WidgetGroup?>(null) }
+    val hyper = com.example.expressivelauncher.ui.LocalSettings.current.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
+    var searching by remember { mutableStateOf(false) }
 
     BackHandler {
         if (selectedGroup != null) selectedGroup = null else onDismiss()
@@ -402,14 +408,22 @@ fun WidgetPicker(
                     if (group == null) {
                         Column(Modifier.fillMaxSize()) {
                             if (!glass) {
-                                Text(
-                                    stringResource(R.string.home_widgets),
-                                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                                    color = cs.onSurface,
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                                )
+                                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        stringResource(R.string.home_widgets),
+                                        style = MaterialTheme.typography.headlineSmallEmphasized,
+                                        color = cs.onSurface,
+                                        modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                                    )
+                                    if (hyper) IconButton(onClick = { searching = !searching; query = "" }) {
+                                        Icon(
+                                            if (searching) Icons.Rounded.Close else Icons.Rounded.Search,
+                                            stringResource(R.string.widget_search_placeholder),
+                                        )
+                                    }
+                                }
                             }
-                            Box(
+                            if (!hyper || searching) Box(
                                 Modifier
                                     .padding(horizontal = 16.dp, vertical = 10.dp)
                                     .fillMaxWidth()
@@ -446,6 +460,35 @@ fun WidgetPicker(
                                 )
                             }
 
+                            if (hyper) LazyVerticalGrid(
+                                columns = GridCells.Fixed(3),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 40.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                if (query.isBlank()) item(span = { GridItemSpan(maxLineSpan) }) { PixelWidgetChooser(onPickPixel) }
+                                items(filtered, key = { it.pkg }) { g ->
+                                    Column(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(24.dp))
+                                            .background(cs.surfaceContainerHigh)
+                                            .clickable {
+                                                haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
+                                                selectedGroup = g
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 14.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (g.appIcon != null) Image(g.appIcon, null, Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+                                        else Icon(Icons.Rounded.Widgets, null, Modifier.size(52.dp), tint = cs.onSurfaceVariant)
+                                        Text(g.label, color = cs.onSurface, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${g.providers.size}", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            } else {
                             val widgetList = androidx.compose.foundation.lazy.rememberLazyListState()
                             LazyColumn(
                                 Modifier.fillMaxSize().scrollEdgeFade(
@@ -561,6 +604,7 @@ fun WidgetPicker(
                                         }
                                     }
                                 }
+                            }
                             }
                         }
                     } else {
