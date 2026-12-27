@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta43
+
+- Hyper theme: widget stacks now follow your finger, with Expand stack and Edit stack in the long-press menu (reorder, add and remove widgets).
+- Hyper theme: icons in big folders glide into place when you resize the folder.
+
 ## 1.0beta42
 
 - 17 Hyper widgets (weather, clocks, calendar, events, countdown, note, to-do, steps, photo, music and more) that stack, with a new rolling flip animation.

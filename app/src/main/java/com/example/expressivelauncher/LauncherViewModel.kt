@@ -368,6 +368,33 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         list.map { if (it.id == id) it.rotated(forward) else it }
     }
 
+    fun removeStack(id: String) {
+        items.value.firstOrNull { it.id == id }?.widgetIds()?.forEach { widgets.delete(it) }
+        layout.update { GridLogic.compactPages(it.filter { i -> i.id != id }) }
+    }
+
+    fun setStack(id: String, entries: List<String>) = layout.update { list ->
+        list.map { if (it.id == id && entries.isNotEmpty()) it.withEntries(entries) else it }
+    }
+
+    fun removeFromStack(id: String, index: Int) {
+        val entries = items.value.firstOrNull { it.id == id }?.entries() ?: return
+        val gone = entries.getOrNull(index) ?: return
+        if (entries.size == 1) return removeStack(id)
+        gone.substringBefore('|').toIntOrNull()?.takeIf { it >= 0 }?.let { widgets.delete(it) }
+        setStack(id, entries.filterIndexed { i, _ -> i != index })
+    }
+
+    fun showInStack(id: String, index: Int) = layout.update { list ->
+        list.map { item -> if (item.id == id) (0 until index).fold(item) { card, _ -> card.rotated(true) } else item }
+    }
+
+    fun addToStack(id: String, kind: String) {
+        val provider = if (kind.startsWith("hyper:")) "$kind@${newId()}" else kind
+        val entries = items.value.firstOrNull { it.id == id }?.entries() ?: return
+        setStack(id, listOf("-1|$provider") + entries)
+    }
+
     /** Moves the 1x1 apps and folders of a page up into its empty cells. */
     fun fillGaps(page: Int) {
         val s = settings.value

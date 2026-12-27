@@ -63,6 +63,11 @@ data class HomeItem(
     private fun show(e: String, rest: List<String>) =
         copy(widgetId = e.substringBefore('|').toIntOrNull() ?: -1, provider = e.substringAfter('|'), stack = rest)
 
+    /** The shown widget first, then the ones under it. */
+    fun entries(): List<String> = listOf(entry) + stack
+
+    fun withEntries(list: List<String>): HomeItem = show(list.first(), list.drop(1)).copy(stackPos = 0)
+
     fun widgetIds(): List<Int> =
         (listOf(widgetId) + stack.map { it.substringBefore('|').toIntOrNull() ?: -1 }).filter { it >= 0 }
 

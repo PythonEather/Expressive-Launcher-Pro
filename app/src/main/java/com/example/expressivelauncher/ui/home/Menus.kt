@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.geometry.CornerRadius
@@ -348,6 +349,7 @@ fun ItemMenu(
     onResize: (() -> Unit)? = null,
     onEditHome: (() -> Unit)? = null,
     onConfigureWidget: ((Int) -> Unit)? = null,
+    onStack: ((edit: Boolean) -> Unit)? = null,
 ) {
     val repo = LocalRepo.current
     val settings = LocalSettings.current
@@ -409,6 +411,22 @@ fun ItemMenu(
                 }
             } else null,
         )
+        return
+    }
+
+    if (onStack != null && item.type == ItemType.WIDGET && item.stack.isNotEmpty()) {
+        val one = buildList {
+            if (onConfigureWidget != null && vm.widgets.canReconfigure(item.widgetId)) {
+                add(MenuEntry(stringResource(R.string.menu_reconfigure_widget), Icons.Rounded.Settings) { onConfigureWidget(item.widgetId); onDismiss() })
+            }
+            add(MenuEntry("Remove widget", Icons.Rounded.Close) { vm.removeItem(item.id); onDismiss() })
+        }
+        val all = buildList {
+            add(MenuEntry("Expand stack", Icons.Rounded.Layers) { onStack(false) })
+            if (!settings.lockLayout) add(MenuEntry("Edit stack", Icons.Rounded.Edit) { onStack(true) })
+            add(MenuEntry("Remove stack", Icons.Rounded.RemoveCircleOutline, destructive = true) { vm.removeStack(item.id); onDismiss() })
+        }
+        ExpressiveMenu(listOf(one, all))
         return
     }
 

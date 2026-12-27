@@ -55,6 +55,7 @@ import android.content.IntentFilter
 import android.graphics.Rect as AndroidRect
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.zIndex
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -289,6 +290,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     /** Виджет, вокруг которого показана рамка изменения размера. */
     var resizeId by remember { mutableStateOf<String?>(null) }
     var hyperFolderId by remember { mutableStateOf<String?>(null) }
+    var stackView by remember { mutableStateOf<StackView?>(null) }
     var searchRequest by remember { mutableIntStateOf(0) }
 
     // Стол размывается под папкой, листами, нижним меню стола и ассистентом Kumo.
@@ -297,7 +299,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     val isCompactHomeMenu = showHomeMenu != null && !themeSpec.glass &&
         settings.homeMenuStyle == com.example.expressivelauncher.data.HomeMenuStyle.LAWNCHAIR
     val overlayTarget = when {
-        openFolderId != null -> 1f
+        openFolderId != null || stackView != null -> 1f
         // Android 12+: the home screen is blurred behind an app menu (older Android already does it)
         android.os.Build.VERSION.SDK_INT >= 31 && menu != null && !themeSpec.glass &&
             settings.blurBackground && settings.blurStrength > 0f && fx.blur -> 1f
@@ -708,7 +710,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        if (drawer.progress > 0.02f || menu != null || openFolderId != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
+                        if (drawer.progress > 0.02f || menu != null || openFolderId != null || stackView != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
                             return@awaitEachGesture
                         }
                         val hit = geometry.hitTest(down.position)?.takeIf { it.type != ItemType.WIDGET } ?: return@awaitEachGesture
@@ -743,7 +745,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     var lastEmptyTap = 0L
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        if (drawer.progress > 0.02f || menu != null || openFolderId != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
+                        if (drawer.progress > 0.02f || menu != null || openFolderId != null || stackView != null || showHomeMenu != null || showPlusMenu || showWidgets || showWallpaperSheet || AppCustomize.app != null) {
                             return@awaitEachGesture
                         }
                         val framed = resizeId?.let { id -> geometry.items.firstOrNull { it.id == id } }
@@ -856,12 +858,35 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                 abs(moved.y) > abs(moved.x) * 1.3f
                             ) {
                                 haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
-                                StackMotion.forward = moved.y < 0
-                                vm.rotateStack(stacked.id, moved.y < 0)
-                                if (!released) while (true) {
-                                    val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                                    c.consume()
-                                    if (!c.pressed) break
+                                if (liveSettings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+                                    val cardHeight = geometry.itemBounds(stacked).height.coerceAtLeast(1f)
+                                    val speedTracker = VelocityTracker()
+                                    speedTracker.addPosition(down.uptimeMillis, down.position)
+                                    speedTracker.addPosition(p1Time, p1Pos)
+                                    StackPull.start(stacked.id, stacked.stackPos)
+                                    try {
+                                        StackPull.drag(moved.y / cardHeight)
+                                        if (!released) while (true) {
+                                            val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                                            speedTracker.addPosition(c.uptimeMillis, c.position)
+                                            StackPull.drag((c.position.y - down.position.y) / cardHeight)
+                                            c.consume()
+                                            if (!c.pressed) break
+                                        }
+                                    } finally {
+                                        // A flick that was already over when it arrived has no speed to measure
+                                        val speed = if (released) (if (moved.y < 0) -4f else 4f)
+                                        else speedTracker.calculateVelocity().y / cardHeight
+                                        StackPull.release(scope, speed) { forward -> vm.rotateStack(stacked.id, forward) }
+                                    }
+                                } else {
+                                    StackMotion.forward = moved.y < 0
+                                    vm.rotateStack(stacked.id, moved.y < 0)
+                                    if (!released) while (true) {
+                                        val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                                        c.consume()
+                                        if (!c.pressed) break
+                                    }
                                 }
                                 return@awaitEachGesture
                             }
@@ -1324,6 +1349,11 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         }
                     } else null,
                     onConfigureWidget = actions::reconfigureWidget,
+                    onStack = if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) { edit ->
+                        menu = null
+                        resizeId = null
+                        stackView = StackView(t.item.id, edit)
+                    } else null,
                 )
             }
 
@@ -1456,6 +1486,12 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 .windowInsetsPadding(WindowInsets.systemBars)
                 .padding(top = 8.dp),
         )
+
+        stackView?.let { view ->
+            val stacked = items.firstOrNull { it.id == view.id }
+            if (stacked == null) LaunchedEffect(view) { stackView = null }
+            else HyperStackOverlay(vm, stacked, remember(view) { geometry.itemBounds(stacked) }, view.edit) { stackView = null }
+        }
 
         // ---------- Назад ----------
         // Обработчик всегда включён: на самом столе «Назад» ничего не закрывает. Без этого система
@@ -1776,8 +1812,11 @@ private fun HomeCell(
     val boxH = cellH * animatedH
     val colors = MaterialTheme.colorScheme
     val parity = if ((item.x + item.y) % 2 == 0) 1f else -1f
+    // A card pulled out of a stack flies over the neighbours
+    val lifted by remember(item.id) { derivedStateOf { StackPull.id == item.id } }
     Box(
         Modifier
+            .zIndex(if (lifted) 1f else 0f)
             .animatedCell(target, landing?.let { l ->
                 {
                     with(density) {
@@ -1842,9 +1881,13 @@ private fun HomeCell(
                 tileWidth = boxW, tileHeight = boxH,
                 concealed = { key -> portal.concealsFolderApp(item.id, key) },
             )
-            ItemType.WIDGET -> WidgetStackBox(item) {
-                if (isBuiltinWidget(item.provider)) BuiltinWidget(item.provider, wakeCount, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
-                else HomeWidget(item, vm.widgets, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
+            ItemType.WIDGET -> {
+                val card: @Composable (HomeItem) -> Unit = { shown ->
+                    if (isBuiltinWidget(shown.provider)) BuiltinWidget(shown.provider, wakeCount, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
+                    else HomeWidget(shown, vm.widgets, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
+                }
+                if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) HyperStackBox(item, card)
+                else WidgetStackBox(item) { card(item) }
             }
             ItemType.CLOCK -> ClockCard(settings.clockStyle, wakeCount)
         }
@@ -2145,6 +2188,9 @@ private fun FolderTile(
             val heightPx = constraints.maxHeight.toFloat()
             if (widthPx <= 0f || heightPx <= 0f) return@BoxWithConstraints
             val size = androidx.compose.ui.geometry.Size(widthPx, heightPx)
+            val glide = s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
+            var settled by remember(item.id) { mutableStateOf(false) }
+            LaunchedEffect(item.id) { settled = true }
             if (item.largeFolder) {
                 // Крупные плитки приложений; последняя клетка — «ещё», если всё не помещается
                 val contents = folderContents(item)
@@ -2158,15 +2204,21 @@ private fun FolderTile(
                     // Плитка «ещё» идёт сразу за приложениями: в сетке 3×3 из шести приложений
                     // она стоит в последней строке, а не в углу через пустые клетки
                     if (contents.overflow && i == contents.big) {
-                        FolderOverflowCell(item.children.drop(contents.big), appMap, at, overflowBg, concealed)
+                        key("more") {
+                            val moving = if (glide) Modifier.folderGlide(rect, size, settled) else Modifier
+                            FolderOverflowCell(item.children.drop(contents.big), appMap, at.then(moving), overflowBg, concealed)
+                        }
                     } else {
                         val app = item.children.getOrNull(i)?.let(appMap::get) ?: continue
-                        Box(at) {
-                            AppIconImage(
-                                app, side,
-                                Modifier.graphicsLayer { alpha = if (concealed(app.key)) 0f else 1f },
-                                showBadge = false,
-                            )
+                        key(app.key) {
+                            val moving = if (glide) Modifier.folderGlide(rect, size, settled) else Modifier
+                            Box(at.then(moving)) {
+                                AppIconImage(
+                                    app, side,
+                                    Modifier.graphicsLayer { alpha = if (concealed(app.key)) 0f else 1f },
+                                    showBadge = false,
+                                )
+                            }
                         }
                     }
                 }
