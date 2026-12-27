@@ -2,6 +2,8 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.softFill
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import androidx.compose.foundation.border
 import com.example.expressivelauncher.ui.theme.accentColors
 import android.content.pm.ShortcutInfo
@@ -483,9 +485,9 @@ fun ItemMenu(
 private fun ResizeRow(label: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-        FilledTonalIconButton(onClick = onMinus, shapes = IconButtonDefaults.shapes(), modifier = with(com.example.expressivelauncher.ui.components.GlassControls) { Modifier.control() }, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = com.example.expressivelauncher.ui.components.glassContainer(MaterialTheme.colorScheme.secondaryContainer))) { Icon(Icons.Rounded.Remove, null) }
+        FilledTonalIconButton(onClick = onMinus, shapes = IconButtonDefaults.shapes(), modifier = with(com.example.expressivelauncher.ui.components.GlassControls) { Modifier.control() }.hyperSoftLight(CircleShape, 4.dp), colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = com.example.expressivelauncher.ui.components.glassContainer(MaterialTheme.colorScheme.secondaryContainer))) { Icon(Icons.Rounded.Remove, null) }
         Spacer(Modifier.size(4.dp))
-        FilledTonalIconButton(onClick = onPlus, shapes = IconButtonDefaults.shapes(), modifier = with(com.example.expressivelauncher.ui.components.GlassControls) { Modifier.control() }, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = com.example.expressivelauncher.ui.components.glassContainer(MaterialTheme.colorScheme.secondaryContainer))) { Icon(Icons.Rounded.Add, null) }
+        FilledTonalIconButton(onClick = onPlus, shapes = IconButtonDefaults.shapes(), modifier = with(com.example.expressivelauncher.ui.components.GlassControls) { Modifier.control() }.hyperSoftLight(CircleShape, 4.dp), colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = com.example.expressivelauncher.ui.components.glassContainer(MaterialTheme.colorScheme.secondaryContainer))) { Icon(Icons.Rounded.Add, null) }
     }
 }
 
@@ -660,7 +662,7 @@ private fun AppSizeFooterBar(
                     .size(width = 42.dp, height = 38.dp)
                     .liquidPress()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (selected) pillBg else Color.Transparent)
+                    .softFill(if (selected) pillBg else Color.Transparent, RoundedCornerShape(12.dp))
                     .clickable {
                         haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                         onPickSpan(w, h)
@@ -930,7 +932,7 @@ private fun LawnchairHomeMenu(
                             Modifier
                                 .size(32.dp)
                                 .clip(CircleShape)
-                                .background(cs.primaryContainer),
+                                .softFill(cs.primaryContainer, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -953,7 +955,7 @@ private fun LawnchairHomeMenu(
                                 .weight(0.76f)
                                 .fillMaxHeight()
                                 .clip(tileShape)
-                                .background(cs.surfaceContainerHighest)
+                                .softFill(cs.surfaceContainerHighest, tileShape)
                                 .clickable(enabled = !applying) {
                                     applying = true
                                     haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
@@ -1025,7 +1027,7 @@ private fun AccentHomeMenu(onWidgets: () -> Unit, onWallpaper: () -> Unit, onSet
             .accentGlow(shape)
             .clip(shape)
             // Полупрозрачная — только поверх размытия («Размытие везде»), иначе сквозь неё читался бы док
-            .background(ac.panel.copy(alpha = if (blurUnder) 0.78f else 0.97f))
+            .softFill(ac.panel.copy(alpha = if (blurUnder) 0.78f else 0.97f), shape)
             .padding(8.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1063,7 +1065,11 @@ private fun AccentMenuButton(icon: ImageVector, text: String, index: Int, count:
         color = ac.field,
         contentColor = ac.onField,
         interactionSource = source,
-        modifier = modifier.fillMaxWidth().heightIn(min = 72.dp).graphicsLayer { scaleX = pressScale; scaleY = pressScale },
+        modifier = modifier.fillMaxWidth().heightIn(min = 72.dp).graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .hyperSoftLight(RoundedCornerShape(
+                topStart = top.coerceAtLeast(0.dp), topEnd = top.coerceAtLeast(0.dp),
+                bottomStart = bottom.coerceAtLeast(0.dp), bottomEnd = bottom.coerceAtLeast(0.dp),
+            )),
     ) {
         Row(
             Modifier.padding(horizontal = 24.dp),

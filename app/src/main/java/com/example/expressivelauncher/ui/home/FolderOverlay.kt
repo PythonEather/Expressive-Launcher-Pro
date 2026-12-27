@@ -2,7 +2,11 @@
 
 package com.example.expressivelauncher.ui.home
 
-import com.example.expressivelauncher.ui.components.hyperTouchLight
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.foundation.shape.CircleShape
+import com.example.expressivelauncher.ui.components.softGlassOn
+import com.example.expressivelauncher.ui.components.softColor
+import com.example.expressivelauncher.ui.components.softGlass
 import com.example.expressivelauncher.ui.components.hyperSoftLight
 import com.example.expressivelauncher.ui.components.accentGlow
 import com.example.expressivelauncher.data.displayLabel
@@ -292,7 +296,7 @@ fun FolderOverlay(
                                 }
                             },
                         )
-                        IconButton(onClick = { showSettings = !showSettings }) {
+                        IconButton(onClick = { showSettings = !showSettings }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                             Icon(
                                 Icons.Rounded.Tune, stringResource(R.string.folder_settings),
                                 tint = fg.copy(alpha = if (showSettings) 1f else 0.75f),
@@ -313,7 +317,7 @@ fun FolderOverlay(
                                 Switch(
                                     checked = large,
                                     onCheckedChange = { vm.setFolderSize(folder.id, it) },
-                                    enabled = !folder.inDock,
+                                    enabled = !folder.inDock, modifier = Modifier.hyperSoftLight(CircleShape, 8.dp)
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -326,7 +330,7 @@ fun FolderOverlay(
                                         selected = gridCols == n,
                                         onClick = { vm.setFolderColumns(folder.id, n) },
                                         label = { Text("$n") },
-                                        modifier = Modifier.padding(start = 6.dp),
+                                        modifier = Modifier.padding(start = 6.dp).hyperSoftLight(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), 8.dp),
                                     )
                                 }
                             }
@@ -337,7 +341,7 @@ fun FolderOverlay(
                                 )
                                 Switch(
                                     checked = folder.folderLabel,
-                                    onCheckedChange = { vm.setFolderLabel(folder.id, it) },
+                                    onCheckedChange = { vm.setFolderLabel(folder.id, it) }, modifier = Modifier.hyperSoftLight(CircleShape, 8.dp)
                                 )
                             }
                         }
@@ -411,7 +415,10 @@ fun FolderOverlay(
                             ) {
                                 AppIconImage(app, iconSize)
                                 AppLabel(app.displayLabel, Modifier.padding(top = 4.dp), color = fg)
-                                DropdownMenu(expanded = menuKey == app.key, onDismissRequest = { menuKey = null }, modifier = Modifier.hyperTouchLight(), shape = MaterialTheme.shapes.large) {
+                                DropdownMenu(expanded = menuKey == app.key, onDismissRequest = { menuKey = null }, shape = MaterialTheme.shapes.large,
+                                    containerColor = softColor(MenuDefaults.containerColor),
+                                    shadowElevation = if (softGlassOn()) 0.dp else MenuDefaults.ShadowElevation,
+                                    modifier = Modifier.softGlass(MaterialTheme.shapes.large, MenuDefaults.containerColor, blur = false)) {
                                     DropdownMenuItem(
                                         enabled = !settings.lockLayout,
                                         text = { Text(stringResource(R.string.menu_take_out)) },

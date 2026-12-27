@@ -2,6 +2,8 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.softFill
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import com.example.expressivelauncher.ui.components.softBlur
 import android.os.Build
 import android.app.WallpaperManager
@@ -261,7 +263,7 @@ fun AnimatedVisibilityScope.WallpaperSheet(vm: LauncherViewModel, onDismiss: () 
                     .weight(1f)
                     .aspectRatio(0.47f)
                     .clip(cardShape)
-                    .background(cardBg)
+                    .softFill(cardBg, cardShape)
                     .then(
                         if (theme.glass) Modifier.cornerGlints(cardShape, 0.7f)
                         else Modifier.border(1.dp, cs.outlineVariant.copy(alpha = 0.6f), cardShape)
@@ -311,19 +313,19 @@ fun AnimatedVisibilityScope.WallpaperSheet(vm: LauncherViewModel, onDismiss: () 
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
-                                Modifier.size(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.36f)),
+                                Modifier.size(26.dp).clip(CircleShape).softFill(Color.Black.copy(alpha = 0.36f), CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(Icons.Rounded.Wallpaper, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(13.dp))
                             }
                             Box(
-                                Modifier.size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.36f)),
+                                Modifier.size(28.dp).clip(CircleShape).softFill(Color.Black.copy(alpha = 0.36f), CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(Icons.Rounded.Settings, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(14.dp))
                             }
                             Box(
-                                Modifier.size(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.36f)),
+                                Modifier.size(26.dp).clip(CircleShape).softFill(Color.Black.copy(alpha = 0.36f), CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(Icons.Rounded.CameraAlt, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(13.dp))
@@ -363,14 +365,14 @@ fun AnimatedVisibilityScope.WallpaperSheet(vm: LauncherViewModel, onDismiss: () 
                                 Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(20.dp))
-                                    .background(ac.panel.copy(alpha = 0.94f))
+                                    .softFill(ac.panel.copy(alpha = 0.94f), RoundedCornerShape(20.dp))
                                     .padding(horizontal = 8.dp, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     for ((ic, _) in dockSample) {
                                         Box(
-                                            Modifier.size(26.dp).clip(iconShape).background(ac.field),
+                                            Modifier.size(26.dp).clip(iconShape).softFill(ac.field, iconShape),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Icon(ic, null, tint = ac.onField, modifier = Modifier.size(14.dp))
@@ -381,7 +383,7 @@ fun AnimatedVisibilityScope.WallpaperSheet(vm: LauncherViewModel, onDismiss: () 
                                     Modifier
                                         .fillMaxWidth()
                                         .clip(CircleShape)
-                                        .background(ac.field)
+                                        .softFill(ac.field, CircleShape)
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -397,7 +399,7 @@ fun AnimatedVisibilityScope.WallpaperSheet(vm: LauncherViewModel, onDismiss: () 
                                 Modifier
                                     .fillMaxWidth()
                                     .clip(dockShape)
-                                    .background(dockBg)
+                                    .softFill(dockBg, dockShape)
                                     .then(if (theme.glass) Modifier.cornerGlints(dockShape, 0.80f) else Modifier)
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -407,7 +409,7 @@ fun AnimatedVisibilityScope.WallpaperSheet(vm: LauncherViewModel, onDismiss: () 
                                         Modifier
                                             .size(28.dp)
                                             .clip(iconShape)
-                                            .background(if (theme.glass) Color.White.copy(alpha = 0.24f) else bg)
+                                            .softFill(if (theme.glass) Color.White.copy(alpha = 0.24f) else bg, iconShape)
                                             .then(if (theme.glass) Modifier.border(0.75.dp, Color.White.copy(alpha = 0.45f), iconShape) else Modifier),
                                         contentAlignment = Alignment.Center,
                                     ) {
@@ -517,9 +519,9 @@ private fun StudioGlassPill(text: String, highlighted: Boolean = false, onClick:
     val theme = LocalThemeSpec.current
     if (!theme.glass) {
         if (highlighted) {
-            Button(onClick = onClick, shapes = ButtonDefaults.shapes()) { Text(text) }
+            Button(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) { Text(text) }
         } else {
-            FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { Text(text) }
+            FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) { Text(text) }
         }
         return
     }
@@ -536,7 +538,7 @@ private fun StudioGlassPill(text: String, highlighted: Boolean = false, onClick:
         Modifier
             .liquidPress()
             .clip(CircleShape)
-            .background(bg)
+            .softFill(bg, CircleShape)
             .cornerGlints(CircleShape, if (highlighted) 1.0f else 0.8f)
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 8.dp),
@@ -596,7 +598,7 @@ private fun StudioCircleButton(
                 .clip(btnShape)
                 .then(
                     if (brush != null) Modifier.background(brush)
-                    else Modifier.background(bg)
+                    else Modifier.softFill(bg, btnShape)
                 )
                 .then(
                     when {
@@ -667,7 +669,7 @@ fun BuiltinWallpaperStrip(
                     Modifier
                         .size(width = 62.dp, height = 108.dp)
                         .clip(thumbShape)
-                        .background(if (onDarkSurface) Color(0xFF2C2C2E) else cs.surfaceContainerHighest)
+                        .softFill(if (onDarkSurface) Color(0xFF2C2C2E) else cs.surfaceContainerHighest, thumbShape)
                         .then(
                             when {
                                 isSel -> Modifier.border(2.5.dp, borderColor, thumbShape)

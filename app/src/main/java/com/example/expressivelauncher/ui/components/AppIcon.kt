@@ -162,7 +162,12 @@ fun iconLook(
     icon ?: return null
     val id = System.identityHashCode(icon)
     val highlight = if (glass) settings.glassIconHighlight else IconHighlight.OFF
-    val outline = if (!glass && settings.iconOutline) settings.iconOutlineStrength else 0f
+    val soft = settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && settings.hyperSoftLight
+    val outline = when {
+        !glass && settings.iconOutline -> settings.iconOutlineStrength
+        !glass && soft -> 0.6f * settings.hyperSoftLightStrength
+        else -> 0f
+    }
     val strength = settings.glassHighlightStrength
     val dark = colors.surface.luminance() < 0.5f
     val lookupKey = "$id|$outline|$glass|${settings.glassIconStyle.ordinal}|${highlight.ordinal}|${(strength * 100).toInt()}|" +

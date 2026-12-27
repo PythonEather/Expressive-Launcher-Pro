@@ -2,6 +2,7 @@
 
 package com.example.expressivelauncher.ui.settings
 
+import com.example.expressivelauncher.ui.components.softFill
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.SegmentedButton
 import com.example.expressivelauncher.ui.components.cornerGlints
@@ -181,7 +182,7 @@ fun GlassBackButton(dark: Boolean, onClick: () -> Unit, modifier: Modifier = Mod
             .size(42.dp)
             .liquidPress()
             .clip(CircleShape)
-            .background(bg)
+            .softFill(bg, CircleShape)
             .clickable { haptics.play(HapticKind.CLICK, HapticGroup.TOUCH); onClick() },
         contentAlignment = Alignment.Center,
     ) {
@@ -432,7 +433,7 @@ fun GroupItem(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
                     // Разделитель лежит в зазоре. У первого ряда его отсекает граница секции.
                     val y = -0.5.dp.toPx()
                     drawLine(divider, Offset(64.dp.toPx(), y), Offset(size.width - 16.dp.toPx(), y), strokeWidth = 1f)
-                } else Modifier.clip(RoundedCornerShape(corner)).background(settingsRowColor())
+                } else Modifier.clip(RoundedCornerShape(corner)).softFill(settingsRowColor(), RoundedCornerShape(corner))
             )
             .then(
                 if (onClick != null) Modifier.clickable(interactionSource = interaction, indication = LocalIndication.current) { haptics.play(HapticKind.CLICK, HapticGroup.TOUCH); onClick() }
@@ -454,7 +455,7 @@ fun IconBadge(
             Modifier
                 .size(34.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(if (dark) Color(0xFF293544) else Color(0xFFE7F1FF)),
+                .softFill(if (dark) Color(0xFF293544) else Color(0xFFE7F1FF), RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, null, tint = if (dark) Color(0xFF79B9FF) else Color(0xFF0062CE), modifier = Modifier.size(20.dp))
@@ -573,7 +574,7 @@ fun SliderItem(
                         color = if (dark) Color(0xFF98989F) else Color(0xFF6E6E73),
                     )
                 } else {
-                    Box(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    Box(Modifier.clip(CircleShape).softFill(MaterialTheme.colorScheme.primaryContainer, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp)) {
                         Text(format(local), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
@@ -619,7 +620,7 @@ fun <T> ButtonGroup(options: List<Pair<T, String>>, selected: T, onSelect: (T) -
                     val cs = MaterialTheme.colorScheme
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (active) cs.secondaryContainer else Color.Transparent)
+                            .softFill(if (active) cs.secondaryContainer else Color.Transparent, RoundedCornerShape(16.dp))
                             .selectable(active, role = Role.RadioButton) {
                                 haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                                 onSelect(id)
@@ -650,7 +651,7 @@ private fun <T> InlineButtonGroup(options: List<Pair<T, String>>, selected: T, o
         val selFg = if (dark) Color.White else Color(0xFF1C1C1E)
         val idleFg = if (dark) Color(0xFFAEAEB2) else Color(0xFF3A3A3C)
         Row(
-            Modifier.fillMaxWidth().clip(CircleShape).background(trackBg).padding(3.dp),
+            Modifier.fillMaxWidth().clip(CircleShape).softFill(trackBg, CircleShape).padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             options.forEach { (id, label) ->
@@ -660,7 +661,7 @@ private fun <T> InlineButtonGroup(options: List<Pair<T, String>>, selected: T, o
                         .weight(1f)
                         .heightIn(min = 40.dp)
                         .clip(CircleShape)
-                        .background(if (isSel) selBg else Color.Transparent)
+                        .softFill(if (isSel) selBg else Color.Transparent, CircleShape)
                         .selectable(isSel, role = Role.RadioButton) { haptics.play(HapticKind.CLICK, HapticGroup.TOUCH); onSelect(id) },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -793,7 +794,7 @@ fun <T> ChoiceItem(icon: ImageVector, title: String, subtitle: String?, options:
 fun InfoCard(icon: ImageVector, text: String) {
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(cs.secondaryContainer).padding(16.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).softFill(cs.secondaryContainer, MaterialTheme.shapes.large).padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -832,7 +833,7 @@ fun CategoryTile(page: SettingsPage, onClick: () -> Unit) {
     val muted = cs.onSurfaceVariant
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(corner))
-            .background(settingsRowColor())
+            .softFill(settingsRowColor(), RoundedCornerShape(corner))
             .clickable(interactionSource = interaction, indication = LocalIndication.current) {
                 haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                 onClick()
@@ -848,7 +849,7 @@ fun CategoryTile(page: SettingsPage, onClick: () -> Unit) {
                 if (pressed) 12.dp else 22.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "categoryBadge",
             )
             Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(badgeCorner.coerceAtLeast(0.dp))).background(cs.secondaryContainer),
+                Modifier.size(44.dp).clip(RoundedCornerShape(badgeCorner.coerceAtLeast(0.dp))).softFill(cs.secondaryContainer, RoundedCornerShape(badgeCorner.coerceAtLeast(0.dp))),
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, null, tint = cs.onSecondaryContainer, modifier = Modifier.size(23.dp)) }
         }

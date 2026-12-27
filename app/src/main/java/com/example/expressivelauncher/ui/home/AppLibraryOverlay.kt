@@ -1,5 +1,7 @@
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.softFill
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import android.content.pm.ApplicationInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -298,7 +300,7 @@ fun AppLibraryOverlay(
                                     inner()
                                 }
                                 if (query.isNotEmpty()) {
-                                    IconButton(onClick = { query = "" }) {
+                                    IconButton(onClick = { query = "" }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                                         Icon(Icons.Rounded.Close, stringResource(R.string.clear_search), tint = cardInk)
                                     }
                                 }
@@ -327,12 +329,12 @@ fun AppLibraryOverlay(
 
             if (workTab != null) {
                 Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth().background(cardTint.copy(alpha = 0.60f), CircleShape).padding(3.dp)) {
+                Row(Modifier.fillMaxWidth().softFill(cardTint.copy(alpha = 0.60f), CircleShape).padding(3.dp)) {
                     for (work in listOf(false, true)) {
                         val selected = workTab == work
                         Box(
                             Modifier.weight(1f).heightIn(min = 40.dp).clip(CircleShape)
-                                .background(if (selected) cardInk else Color.Transparent)
+                                .softFill(if (selected) cardInk else Color.Transparent, CircleShape)
                                 .selectable(selected, role = Role.Tab) {
                                     haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                                     onSwitchProfile(work)
@@ -371,7 +373,7 @@ fun AppLibraryOverlay(
                         val bottom = if (index == searchResults.lastIndex) 24.dp else 0.dp
                         val shape = RoundedCornerShape(top, top, bottom, bottom)
                         Row(
-                            Modifier.fillMaxWidth().clip(shape).background(cardTint.copy(alpha = 0.90f))
+                            Modifier.fillMaxWidth().clip(shape).softFill(cardTint.copy(alpha = 0.90f), shape)
                                 .bouncyClickable(
                                     { rect ->
                                         haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
@@ -396,7 +398,7 @@ fun AppLibraryOverlay(
                         item(key = "web") {
                             val webShape = RoundedCornerShape(24.dp)
                             val divider = cardInk.copy(alpha = 0.10f)
-                            Box(Modifier.padding(top = 12.dp).background(cardTint.copy(alpha = 0.90f), webShape)) {
+                            Box(Modifier.padding(top = 12.dp).softFill(cardTint.copy(alpha = 0.90f), webShape)) {
                                 Column(Modifier.fillMaxWidth().clip(webShape)) {
                                     Row(
                                         Modifier
@@ -434,7 +436,7 @@ fun AppLibraryOverlay(
                                             Row(
                                                 Modifier
                                                     .clip(CircleShape)
-                                                    .background(chipBg)
+                                                    .softFill(chipBg, CircleShape)
                                                     .clickable {
                                                         haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                                                         onWebSearch(alt.url(trimmed))
@@ -592,7 +594,7 @@ private fun LibraryPodCard(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f).liquidPress(subtle = true).clip(podShape)
-                .background(Color.White.copy(alpha = if (dark) 0.14f else 0.42f))
+                .softFill(Color.White.copy(alpha = if (dark) 0.14f else 0.42f), podShape)
                 .clickable(onClickLabel = title, onClick = onExpand),
         ) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(14.dp)) {

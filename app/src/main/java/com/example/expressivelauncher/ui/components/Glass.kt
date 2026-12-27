@@ -500,6 +500,10 @@ fun GlassPanel(
         }
         return
     }
+    if (softGlassOn()) {
+        LiquidSurface(shape, modifier, color = color, contentColor = contentColor) { content() }
+        return
+    }
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val s = LocalSettings.current
     val useBlur = spec.glass || (spec.accentChrome && s.blurEverywhere && glassEnabled())

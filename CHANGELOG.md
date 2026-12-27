@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta53
+
+- Hyper: Soft Light Glass, inspired by HyperOS 4, on home, app drawer, lock screen and launcher settings. Dock, folders, search, widgets, menus, sheets, dialogs, buttons and chips are lit glass.
+- Hyper: app icons get a soft light rim, and the glass bends the wallpaper more at its edges.
+- Hyper: the touch glow from 1.0beta52 is gone. Soft light glass has its own switch and strength slider in theme settings.
+
 ## 1.0beta52
 
 - Hyper: soft light everywhere on home and the app drawer. Icons, widgets, folders, search, buttons, menus, sheets and dialogs light up around your finger.

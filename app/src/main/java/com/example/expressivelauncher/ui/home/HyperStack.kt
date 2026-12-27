@@ -2,7 +2,9 @@
 
 package com.example.expressivelauncher.ui.home
 
-import com.example.expressivelauncher.ui.components.hyperTouchLight
+import com.example.expressivelauncher.ui.components.SoftSheet
+import com.example.expressivelauncher.ui.components.softFill
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
@@ -289,7 +291,7 @@ internal fun HyperStackOverlay(
                         if (edit) {
                             Box(
                                 Modifier.align(Alignment.TopEnd).offset(8.dp, (-8).dp).size(26.dp).clip(CircleShape)
-                                    .background(Color(0xFFFF453A)).clickable { vm.removeFromStack(item.id, index) },
+                                    .softFill(Color(0xFFFF453A), CircleShape).clickable { vm.removeFromStack(item.id, index) },
                                 contentAlignment = Alignment.Center,
                             ) { Icon(Icons.Rounded.Remove, "Remove", tint = Color.White, modifier = Modifier.size(18.dp)) }
                         }
@@ -303,17 +305,17 @@ internal fun HyperStackOverlay(
                     .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) },
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                FilledTonalButton(onClick = { adding = true }) { Icon(Icons.Rounded.Add, "Add widget") }
+                FilledTonalButton(onClick = { adding = true }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) { Icon(Icons.Rounded.Add, "Add widget") }
                 Button(
                     onClick = { close() },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0A84FF), contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0A84FF), contentColor = Color.White), modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)
                 ) { Text("Done") }
             }
         }
     }
     if (adding) {
-        ModalBottomSheet(onDismissRequest = { adding = false }) {
-            Column(Modifier.hyperTouchLight().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        SoftSheet(onDismissRequest = { adding = false }) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 HyperWidgetChooser { kind, _, _ ->
                     vm.addToStack(item.id, kind)
                     adding = false
@@ -336,7 +338,7 @@ private fun StackCard(vm: LauncherViewModel, entry: String) {
             vm.widgets.info(id)?.loadLabel(context.packageManager) ?: "Widget"
         }
         Box(
-            Modifier.fillMaxSize().padding(4.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xFF2B2D36)),
+            Modifier.fillMaxSize().padding(4.dp).clip(RoundedCornerShape(26.dp)).softFill(Color(0xFF2B2D36), RoundedCornerShape(26.dp)),
             contentAlignment = Alignment.Center,
         ) { Text(name, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(12.dp)) }
     }

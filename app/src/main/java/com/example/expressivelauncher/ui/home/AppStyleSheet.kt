@@ -1,6 +1,10 @@
 package com.example.expressivelauncher.ui.home
 
-import com.example.expressivelauncher.ui.components.hyperTouchLight
+import com.example.expressivelauncher.ui.components.softGlassOn
+import com.example.expressivelauncher.ui.components.softColor
+import com.example.expressivelauncher.ui.components.softGlass
+import com.example.expressivelauncher.ui.components.softFill
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import com.example.expressivelauncher.ui.components.accentGlow
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -303,13 +307,14 @@ fun AnimatedVisibilityScope.AppStyleSheet(app: AppInfo, vm: LauncherViewModel, o
             // Чистая сплошная панель редактирования значков (без жидкого стекла и нижних теней)
             Surface(
                 shape = sheetShape,
-                color = if (dark) Color(0xFF0B0B0E) else Color(0xFFF2F2F7),
+                color = softColor(if (dark) Color(0xFF0B0B0E) else Color(0xFFF2F2F7)),
                 contentColor = if (dark) Color.White else Color(0xFF1C1C1E),
                 modifier = Modifier
                     .padding(12.dp)
                     .fillMaxWidth()
                     .heightIn(max = 640.dp)
-                    .then(sheetAnim),
+                    .then(sheetAnim)
+                    .softGlass(sheetShape, if (dark) Color(0xFF0B0B0E) else Color(0xFFF2F2F7)),
             ) { sheetBody() }
         } else {
             ThemedSurface(
@@ -378,14 +383,14 @@ private fun IconPackPickerDialog(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = cs.surfaceContainer,
+            color = softColor(cs.surfaceContainer),
             contentColor = cs.onSurface,
-            shadowElevation = 6.dp,
+            shadowElevation = if (softGlassOn()) 0.dp else 6.dp,
             modifier = Modifier
-                .hyperTouchLight()
                 .padding(horizontal = 14.dp, vertical = 28.dp)
                 .fillMaxWidth()
-                .heightIn(min = 360.dp, max = 680.dp),
+                .heightIn(min = 360.dp, max = 680.dp)
+                .softGlass(RoundedCornerShape(28.dp), cs.surfaceContainer, blur = false),
         ) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -400,7 +405,7 @@ private fun IconPackPickerDialog(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = onDismiss) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                         Icon(Icons.Rounded.Close, stringResource(R.string.cancel))
                     }
                 }
@@ -416,7 +421,7 @@ private fun IconPackPickerDialog(
                                 haptics.play(HapticKind.TICK, HapticGroup.TOUCH)
                                 selectedPackId = t.id
                             },
-                            label = { Text(t.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { Text(t.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, modifier = Modifier.hyperSoftLight(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), 8.dp)
                         )
                     }
                 }
@@ -428,7 +433,7 @@ private fun IconPackPickerDialog(
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     trailingIcon = if (query.isNotEmpty()) {
                         {
-                            IconButton(onClick = { query = "" }) {
+                            IconButton(onClick = { query = "" }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                                 Icon(Icons.Rounded.Close, null)
                             }
                         }
@@ -448,7 +453,7 @@ private fun IconPackPickerDialog(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(cs.secondaryContainer)
+                                .softFill(cs.secondaryContainer, RoundedCornerShape(18.dp))
                                 .clickable {
                                     haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                                     onPick(selectedPackId, suggested)
@@ -526,7 +531,7 @@ private fun PackIconGridTile(
         Modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(16.dp))
-            .background(cs.surfaceContainerHigh)
+            .softFill(cs.surfaceContainerHigh, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(10.dp),
         contentAlignment = Alignment.Center,

@@ -2,7 +2,8 @@
 
 package com.example.expressivelauncher.ui.home
 
-import com.example.expressivelauncher.ui.components.hyperTouchLight
+import com.example.expressivelauncher.ui.components.SoftSheet
+import com.example.expressivelauncher.ui.components.softFill
 import com.example.expressivelauncher.ui.components.hyperSoftLight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,7 +52,7 @@ internal fun HyperEditBar(geometry: HomeGeometry, onDone: () -> Unit, onWallpape
             onClick = onDone,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0A84FF), contentColor = Color.White),
             modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
-                .onGloballyPositioned { geometry.controls["hyper_done"] = it.boundsInRoot() },
+                .onGloballyPositioned { geometry.controls["hyper_done"] = it.boundsInRoot() }.hyperSoftLight(CircleShape, 4.dp),
         ) { Text(stringResource(R.string.home_edit_done)) }
         Row(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 8.dp)
@@ -69,7 +70,7 @@ internal fun HyperEditBar(geometry: HomeGeometry, onDone: () -> Unit, onWallpape
 private fun BarButton(icon: ImageVector, label: Int, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         val s = com.example.expressivelauncher.ui.LocalSettings.current
-        val glass = if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, s.hyperGlassTint) else Modifier.background(Frost, CircleShape)
+        val glass = if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, s.hyperGlassTint) else Modifier.softFill(Frost, CircleShape)
         Box(Modifier.size(54.dp).then(glass).clip(CircleShape).hyperSoftLight(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Color.White)
         }
@@ -102,7 +103,7 @@ internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, appMa
                 val shape = RoundedCornerShape(11.dp)
                 Box(
                     Modifier.size(50.dp, 92.dp)
-                        .then(if (s.hyperGlassPanels) Modifier.hyperGlass(shape, s.hyperGlassTint) else Modifier.clip(shape).background(Frost))
+                        .then(if (s.hyperGlassPanels) Modifier.hyperGlass(shape, s.hyperGlassTint) else Modifier.clip(shape).softFill(Frost, shape))
                         .border(1.5.dp, if (current) Color.White else Color.Transparent, shape)
                         .onGloballyPositioned { bounds[page] = it.boundsInRoot() }
                         .padding(4.dp),
@@ -123,7 +124,7 @@ internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, appMa
                                     // A tiny folder with its first four icons
                                     Column(
                                         Modifier.fillMaxSize().padding(1.dp)
-                                            .background(Color.White.copy(alpha = 0.3f), RoundedCornerShape(3.dp)),
+                                            .softFill(Color.White.copy(alpha = 0.3f), RoundedCornerShape(3.dp)),
                                         verticalArrangement = Arrangement.Center,
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
@@ -134,7 +135,7 @@ internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, appMa
                                 } else {
                                     Box(
                                         Modifier.fillMaxSize().padding(1.dp)
-                                            .background(Color.White.copy(alpha = 0.45f), RoundedCornerShape(4.dp)),
+                                            .softFill(Color.White.copy(alpha = 0.45f), RoundedCornerShape(4.dp)),
                                     )
                                 }
                             }
@@ -152,25 +153,25 @@ internal fun HyperFolderSheet(vm: LauncherViewModel, folder: HomeItem, appMap: M
     var name by remember(folder.id) { mutableStateOf(folder.title) }
     var span by remember(folder.id) { mutableStateOf(folder.w to folder.h) }
     var sort by remember(folder.id) { mutableStateOf(folder.autoSort) }
-    ModalBottomSheet(onDismissRequest = onClose) {
+    SoftSheet(onDismissRequest = onClose) {
         Column(
-            Modifier.fillMaxWidth().hyperTouchLight().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, null) }
+                IconButton(onClick = onClose, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) { Icon(Icons.Rounded.Close, null) }
                 Text(stringResource(R.string.folder_edit), Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.titleLarge)
                 IconButton(onClick = {
                     vm.renameFolder(folder.id, name.trim())
                     if (span != folder.w to folder.h) vm.setFolderCells(folder.id, span.first, span.second)
                     vm.setAutoSort(folder.id, sort)
                     onClose()
-                }) { Icon(Icons.Rounded.Check, null) }
+                }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) { Icon(Icons.Rounded.Check, null) }
             }
             OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF8E7BE0)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).softFill(Color(0xFF8E7BE0), RoundedCornerShape(24.dp)).padding(12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 FolderCell(folder.copy(w = span.first, h = span.second), appMap, if (span.first > 3) 52.dp else 62.dp, 70.dp, showLabel = false)
@@ -180,12 +181,12 @@ internal fun HyperFolderSheet(vm: LauncherViewModel, folder: HomeItem, appMap: M
                     Triple("1 × 1", 1, 1), Triple("3 × 1", 2, 1), Triple("1 × 3", 1, 2), Triple("3 × 3", 2, 2),
                     Triple("4 × 1", 3, 1), Triple("5 × 1", 4, 1), Triple("5 × 2", 4, 2), Triple("5 × 3", 4, 3),
                 ).forEach { (label, w, h) ->
-                    FilterChip(selected = span == w to h, onClick = { span = w to h }, label = { Text(label) })
+                    FilterChip(selected = span == w to h, onClick = { span = w to h }, label = { Text(label) }, modifier = Modifier.hyperSoftLight(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), 8.dp))
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.folder_auto_sort), Modifier.weight(1f))
-                Switch(checked = sort, onCheckedChange = { sort = it })
+                Switch(checked = sort, onCheckedChange = { sort = it }, modifier = Modifier.hyperSoftLight(CircleShape, 8.dp))
             }
         }
     }

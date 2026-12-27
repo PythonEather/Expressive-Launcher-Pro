@@ -2,6 +2,7 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.softFill
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -363,7 +364,7 @@ private fun RoundButton(lit: Boolean, onClick: () -> Unit, content: @Composable 
     val scale by animateFloatAsState(if (pressed) 1.22f else 1f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "lockButton")
     Box(
         Modifier.size(54.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape)
-            .background(if (lit) Color.White else Color.Black.copy(alpha = 0.34f))
+            .softFill(if (lit) Color.White else Color.Black.copy(alpha = 0.34f), CircleShape)
             .clickable(press, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
@@ -395,7 +396,7 @@ private fun Alerts(items: List<LockNotificationItem>, mode: Int, onOpen: (LockNo
                 if (mode != 0) {
                     Text(
                         "Show less", color = Color.White, fontSize = 12.sp,
-                        modifier = Modifier.padding(bottom = 6.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.34f))
+                        modifier = Modifier.padding(bottom = 6.dp).clip(CircleShape).softFill(Color.Black.copy(alpha = 0.34f), CircleShape)
                             .clickable { open = false }.padding(horizontal = 14.dp, vertical = 6.dp),
                     )
                 }
@@ -410,7 +411,7 @@ private fun Alerts(items: List<LockNotificationItem>, mode: Int, onOpen: (LockNo
                 Text(
                     if (items.size == 1) "1 notification" else "${items.size} notifications",
                     color = Color.White, fontSize = 13.sp,
-                    modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.4f))
+                    modifier = Modifier.clip(CircleShape).softFill(Color.Black.copy(alpha = 0.4f), CircleShape)
                         .clickable { open = true }.padding(horizontal = 18.dp, vertical = 9.dp),
                 )
             }
@@ -423,7 +424,7 @@ private fun Alerts(items: List<LockNotificationItem>, mode: Int, onOpen: (LockNo
                     Box(
                         Modifier.fillMaxWidth(0.9f - depth * 0.1f).height(9.dp)
                             .clip(RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp))
-                            .background(Color(0xFF2A2B33).copy(alpha = 0.7f - depth * 0.2f)),
+                            .softFill(Color(0xFF2A2B33).copy(alpha = 0.7f - depth * 0.2f), RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp)),
                     )
                 }
             }
@@ -468,7 +469,7 @@ private fun AlertCard(item: LockNotificationItem, onClick: () -> Unit) {
                 }
             }
             .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF2A2B33).copy(alpha = 0.82f))
+            .softFill(Color(0xFF2A2B33).copy(alpha = 0.82f), RoundedCornerShape(22.dp))
             .clickable { click() }
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -556,7 +557,7 @@ private fun Picker(
 private fun Pill(label: String, color: Color, onClick: () -> Unit) {
     Text(
         label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-        modifier = Modifier.clip(CircleShape).background(color).clickable(onClick = onClick).padding(horizontal = 22.dp, vertical = 10.dp),
+        modifier = Modifier.clip(CircleShape).softFill(color, CircleShape).clickable(onClick = onClick).padding(horizontal = 22.dp, vertical = 10.dp),
     )
 }
 
@@ -696,7 +697,7 @@ private fun Editor(
                         color = Color.White, fontSize = 10.sp,
                         modifier = Modifier.align(Alignment.TopCenter)
                             .offset { IntOffset(0, (box.bottom + w * 0.11f).roundToInt()) }
-                            .clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))
+                            .clip(CircleShape).softFill(Color.Black.copy(alpha = 0.35f), CircleShape)
                             .clickable { writing = true }.padding(horizontal = 12.dp, vertical = 5.dp),
                     )
                 }
@@ -743,14 +744,14 @@ private fun ClockSheet(style: HyperLockStyle, onChange: (HyperLockStyle) -> Unit
     var font by remember { mutableStateOf(true) }
     Column(
         Modifier.fillMaxWidth().fillMaxHeight(0.46f)
-            .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(Panel)
+            .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).softFill(Panel, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
             // Touches stay on the sheet instead of reaching the preview behind it
             .clickable(remember { MutableInteractionSource() }, indication = null) {}
             .navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Pill("✕", Chip, onClose)
-            Row(Modifier.clip(CircleShape).background(Chip).padding(3.dp)) {
+            Row(Modifier.clip(CircleShape).softFill(Chip, CircleShape).padding(3.dp)) {
                 Pill("Clock", if (!font) Chip else Color.Transparent) { font = false }
                 Pill("Font", if (font) Chip else Color.Transparent) { font = true }
             }
@@ -802,7 +803,7 @@ private fun Choices(labels: List<String>, selected: Int, onPick: (Int) -> Unit) 
         labels.forEachIndexed { i, label ->
             Text(
                 label, color = Color.White, fontSize = 13.sp,
-                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Chip)
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)).softFill(Chip, RoundedCornerShape(14.dp))
                     .border(2.dp, if (i == selected) Accent else Color.Transparent, RoundedCornerShape(14.dp))
                     .clickable { onPick(i) }.padding(horizontal = 16.dp, vertical = 10.dp),
             )
@@ -813,7 +814,7 @@ private fun Choices(labels: List<String>, selected: Int, onPick: (Int) -> Unit) 
 @Composable
 private fun FontChip(index: Int, selected: Boolean, onClick: () -> Unit) {
     Canvas(
-        Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Chip)
+        Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).softFill(Chip, RoundedCornerShape(16.dp))
             .border(2.dp, if (selected) Accent else Color.Transparent, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
     ) {

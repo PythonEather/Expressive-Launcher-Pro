@@ -2,6 +2,11 @@
 
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.softGlassOn
+import com.example.expressivelauncher.ui.components.softColor
+import com.example.expressivelauncher.ui.components.softGlass
+import com.example.expressivelauncher.ui.components.softFill
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.graphics.Bitmap
@@ -415,7 +420,7 @@ fun WidgetPicker(
                                         color = cs.onSurface,
                                         modifier = Modifier.weight(1f).padding(vertical = 4.dp),
                                     )
-                                    if (hyper) IconButton(onClick = { searching = !searching; query = "" }) {
+                                    if (hyper) IconButton(onClick = { searching = !searching; query = "" }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                                         Icon(
                                             if (searching) Icons.Rounded.Close else Icons.Rounded.Search,
                                             stringResource(R.string.widget_search_placeholder),
@@ -429,7 +434,7 @@ fun WidgetPicker(
                                     .fillMaxWidth()
                                     .height(if (glass) 44.dp else 52.dp)
                                     .clip(CircleShape)
-                                    .background(searchBg)
+                                    .softFill(searchBg, CircleShape)
                                     .padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.CenterStart,
                             ) {
@@ -451,7 +456,7 @@ fun WidgetPicker(
                                                 inner()
                                             }
                                             if (query.isNotEmpty()) {
-                                                IconButton(onClick = { query = "" }, modifier = Modifier.size(32.dp)) {
+                                                IconButton(onClick = { query = "" }, modifier = Modifier.size(32.dp).hyperSoftLight(CircleShape, 4.dp)) {
                                                     Icon(Icons.Rounded.Close, null, tint = subFg, modifier = Modifier.size(18.dp))
                                                 }
                                             }
@@ -473,7 +478,7 @@ fun WidgetPicker(
                                         Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(24.dp))
-                                            .background(cs.surfaceContainerHigh)
+                                            .softFill(cs.surfaceContainerHigh, RoundedCornerShape(24.dp))
                                             .clickable {
                                                 haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                                                 selectedGroup = g
@@ -533,7 +538,7 @@ fun WidgetPicker(
                                                 Modifier
                                                     .size(38.dp)
                                                     .clip(RoundedCornerShape(10.dp))
-                                                    .background(searchBg),
+                                                    .softFill(searchBg, RoundedCornerShape(10.dp)),
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 if (g.appIcon != null) {
@@ -561,7 +566,7 @@ fun WidgetPicker(
                                             Modifier
                                                 .fillMaxWidth()
                                                 .clip(itemShape)
-                                                .background(cs.surfaceContainerHigh)
+                                                .softFill(cs.surfaceContainerHigh, itemShape)
                                                 .clickable(
                                                     interactionSource = remember { MutableInteractionSource() },
                                                     indication = ripple(),
@@ -577,7 +582,7 @@ fun WidgetPicker(
                                                 Modifier
                                                     .size(40.dp)
                                                     .clip(CircleShape)
-                                                    .background(cs.surfaceContainerHighest),
+                                                    .softFill(cs.surfaceContainerHighest, CircleShape),
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 if (g.appIcon != null) {
@@ -630,15 +635,15 @@ fun WidgetPicker(
             Box(
                 sheetMod
                     .clip(sheetShape)
-                    .background(sheetBg),
+                    .softFill(sheetBg, sheetShape),
             ) { sheetContent() }
         } else {
             Surface(
                 shape = sheetShape,
-                color = sheetBg,
+                color = softColor(sheetBg),
                 contentColor = cs.onSurface,
-                shadowElevation = 6.dp,
-                modifier = sheetMod,
+                shadowElevation = if (softGlassOn()) 0.dp else 6.dp,
+                modifier = sheetMod.softGlass(sheetShape, sheetBg),
             ) { sheetContent() }
         }
     }
@@ -687,7 +692,7 @@ private fun WidgetGroupDetail(
                     Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f))
+                        .softFill(if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f), CircleShape)
                         .clickable {
                             haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                             onBack()
@@ -703,7 +708,7 @@ private fun WidgetGroupDetail(
                         onBack()
                     },
                     shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(36.dp).hyperSoftLight(CircleShape, 4.dp),
                 ) {
                     Icon(Icons.Rounded.Close, stringResource(R.string.cancel), modifier = Modifier.size(18.dp))
                 }
@@ -760,7 +765,7 @@ private fun WidgetGroupDetail(
                             .heightIn(min = 160.dp, max = 260.dp)
                             .shadow(16.dp, cardShape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))
                             .clip(cardShape)
-                            .background(if (glass) { if (dark) Color(0xFF2C2C2E) else Color.White } else cs.surfaceContainerHigh)
+                            .softFill(if (glass) { if (dark) Color(0xFF2C2C2E) else Color.White } else cs.surfaceContainerHigh, cardShape)
                             .border(0.8.dp, if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.05f), cardShape)
                             .padding(18.dp),
                         contentAlignment = Alignment.Center,
@@ -772,10 +777,11 @@ private fun WidgetGroupDetail(
                 } else {
                     Surface(
                         shape = cardShape,
-                        color = cs.surfaceContainerHigh,
+                        color = softColor(cs.surfaceContainerHigh),
                         modifier = Modifier
                             .fillMaxWidth(0.88f)
-                            .heightIn(min = 160.dp, max = 260.dp),
+                            .heightIn(min = 160.dp, max = 260.dp)
+                            .hyperSoftLight(cardShape),
                     ) {
                         Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
                             preview?.let {
@@ -827,7 +833,7 @@ private fun WidgetGroupDetail(
                     .fillMaxWidth()
                     .height(52.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF007AFF))
+                    .softFill(Color(0xFF007AFF), CircleShape)
                     .clickable {
                         haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                         onPick(currentPair.second)
@@ -856,7 +862,7 @@ private fun WidgetGroupDetail(
                 modifier = Modifier
                     .padding(bottom = 14.dp)
                     .fillMaxWidth()
-                    .heightIn(min = ButtonDefaults.MediumContainerHeight),
+                    .heightIn(min = ButtonDefaults.MediumContainerHeight).hyperSoftLight(CircleShape, 4.dp),
             ) {
                 Icon(Icons.Rounded.Add, null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))

@@ -437,6 +437,15 @@ fun LiquidSurface(
     clearTint: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (softGlassOn()) {
+        Box(
+            modifier.softGlass(shape, color).then(if (blockTouches) Modifier.pointerInput(Unit) { } else Modifier),
+            propagateMinConstraints = true,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
+        }
+        return
+    }
     Box(
         modifier
             .liquidGlass(shape, color, alpha, overBlur, shadow, frosted, tintAlphaOverride = tintAlphaOverride, clearTint = clearTint)
@@ -724,6 +733,17 @@ fun ThemedSurface(
     interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) {
+    if (softGlassOn()) {
+        val touch = if (onClick != null) Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = androidx.compose.material3.ripple(),
+            onClick = onClick,
+        ) else Modifier.pointerInput(Unit) { }
+        Box(modifier.softGlass(shape, color).then(touch), propagateMinConstraints = true) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
+        }
+        return
+    }
     val spec = LocalThemeSpec.current
     val panelBlur = blurPanel && spec.accentChrome && glassEnabled()
     if (spec.glass || panelBlur) {

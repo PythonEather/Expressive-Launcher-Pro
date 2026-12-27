@@ -43,6 +43,7 @@ uniform float2 size;
 uniform float radius;
 uniform float tint;
 uniform float dp;
+uniform float soft;
 
 float sdBox(float2 p, float2 h, float r) {
     float2 q = abs(p) - h + r;
@@ -63,8 +64,8 @@ half4 main(float2 local) {
     float2 e = float2(1.0, 0.0);
     float2 n = float2(sdBox(p + e.xy, h, r) - sdBox(p - e.xy, h, r), sdBox(p + e.yx, h, r) - sdBox(p - e.yx, h, r));
     n = n / max(length(n), 0.0001);
-    float edge = clamp(1.0 + d / (16.0 * dp), 0.0, 1.0);
-    float2 q = local - n * edge * edge * 14.0 * dp;
+    float edge = clamp(1.0 + d / ((16.0 + 8.0 * soft) * dp), 0.0, 1.0);
+    float2 q = local - n * edge * edge * (14.0 + 10.0 * soft) * dp;
     float s = 4.0 * dp;
     float3 c = tap(q) * 0.28 + (tap(q + float2(s, 0.0)) + tap(q - float2(s, 0.0)) + tap(q + float2(0.0, s)) + tap(q - float2(0.0, s))) * 0.18;
     c = mix(float3(dot(c, float3(0.2126, 0.7152, 0.0722))), c, 1.35);
@@ -76,6 +77,10 @@ half4 main(float2 local) {
     float glow = edge * edge * edge;
     c *= 1.0 - 0.14 * edge * edge * (1.0 - top) * (1.0 - rim);
     c += float3(rim * (0.18 + 0.75 * top + 0.5 * back) + glow * (0.22 * top + 0.12 * back));
+    float fall = 1.0 - clamp(local.y / size.y, 0.0, 1.0);
+    c += float3(soft * 0.10 * fall * fall);
+    float bright = smoothstep(0.62, 0.95, dot(c, float3(0.2126, 0.7152, 0.0722)));
+    c *= 1.0 - 0.16 * soft * bright * (1.0 - rim);
     c += float3((grain(local) - 0.5) * 0.028);
     float a = clamp(0.5 - d, 0.0, 1.0);
     return half4(float4(clamp(c, 0.0, 1.0) * a, a));
@@ -92,6 +97,7 @@ fun Modifier.hyperGlass(shape: Shape, tint: Float): Modifier {
     val context = LocalContext.current
     val screen = LocalWindowInfo.current.containerSize
     val strength = LocalSettings.current.blurStrength
+    val soft = if (softGlassOn()) LocalSettings.current.hyperSoftLightStrength else 0f
     LaunchedEffect(screen, strength, WallpaperGlass.key) { WallpaperBlur.ensure(context, screen, strength) }
     var at by remember { mutableStateOf(Offset.Zero) }
     // Below Android 13 the full glass is made once the element has stopped moving
@@ -122,6 +128,7 @@ fun Modifier.hyperGlass(shape: Shape, tint: Float): Modifier {
                     setFloatUniform("radius", radius)
                     setFloatUniform("tint", tint)
                     setFloatUniform("dp", 1.dp.toPx())
+                    setFloatUniform("soft", soft)
                 }
             }.getOrNull() else null
             val main = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { shader = lens ?: picture }
@@ -157,7 +164,7 @@ fun Modifier.hyperGlass(shape: Shape, tint: Float): Modifier {
                     if (Build.VERSION.SDK_INT < 33 && frame != null) {
                         HyperGlassGl.observe()
                         if (rest == here) baked = HyperGlassGl.picture(
-                            HyperGlassGl.Key(frame.image, frame.scale, width, height, here.x, here.y, radius, tint, dp),
+                            HyperGlassGl.Key(frame.image, frame.scale, width, height, here.x, here.y, radius, tint, dp, soft),
                         )
                     }
                     if (baked != null) {

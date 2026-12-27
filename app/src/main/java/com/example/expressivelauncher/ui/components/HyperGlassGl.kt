@@ -22,7 +22,7 @@ import java.nio.ByteOrder
 internal object HyperGlassGl {
     data class Key(
         val source: ImageBitmap, val scale: Float, val width: Int, val height: Int,
-        val x: Float, val y: Float, val radius: Float, val tint: Float, val dp: Float,
+        val x: Float, val y: Float, val radius: Float, val tint: Float, val dp: Float, val soft: Float,
     )
 
     @Volatile private var failed = false
@@ -158,6 +158,7 @@ internal object HyperGlassGl {
         GLES20.glUniform1f(at("radius"), key.radius)
         GLES20.glUniform1f(at("tint"), key.tint)
         GLES20.glUniform1f(at("dp"), key.dp)
+        GLES20.glUniform1f(at("soft"), key.soft)
         GLES20.glEnableVertexAttribArray(0)
         GLES20.glVertexAttribPointer(0, 2, GLES20.GL_FLOAT, false, 0, quad)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -184,6 +185,7 @@ uniform vec2 toUv;
 uniform float radius;
 uniform float tint;
 uniform float dp;
+uniform float soft;
 
 float sdBox(vec2 p, vec2 h, float r) {
     vec2 q = abs(p) - h + r;
@@ -205,8 +207,8 @@ void main() {
     vec2 e = vec2(1.0, 0.0);
     vec2 n = vec2(sdBox(p + e.xy, h, r) - sdBox(p - e.xy, h, r), sdBox(p + e.yx, h, r) - sdBox(p - e.yx, h, r));
     n = n / max(length(n), 0.0001);
-    float edge = clamp(1.0 + d / (16.0 * dp), 0.0, 1.0);
-    vec2 q = local - n * edge * edge * 14.0 * dp;
+    float edge = clamp(1.0 + d / ((16.0 + 8.0 * soft) * dp), 0.0, 1.0);
+    vec2 q = local - n * edge * edge * (14.0 + 10.0 * soft) * dp;
     float s = 4.0 * dp;
     vec3 c = tap(q) * 0.28 + (tap(q + vec2(s, 0.0)) + tap(q - vec2(s, 0.0)) + tap(q + vec2(0.0, s)) + tap(q - vec2(0.0, s))) * 0.18;
     c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.35);
@@ -218,6 +220,10 @@ void main() {
     float glow = edge * edge * edge;
     c *= 1.0 - 0.14 * edge * edge * (1.0 - top) * (1.0 - rim);
     c += vec3(rim * (0.18 + 0.75 * top + 0.5 * back) + glow * (0.22 * top + 0.12 * back));
+    float fall = 1.0 - clamp(local.y / size.y, 0.0, 1.0);
+    c += vec3(soft * 0.10 * fall * fall);
+    float bright = smoothstep(0.62, 0.95, dot(c, vec3(0.2126, 0.7152, 0.0722)));
+    c *= 1.0 - 0.16 * soft * bright * (1.0 - rim);
     c += vec3((grain(local) - 0.5) * 0.028);
     float a = clamp(0.5 - d, 0.0, 1.0);
     gl_FragColor = vec4(clamp(c, 0.0, 1.0) * a, a);

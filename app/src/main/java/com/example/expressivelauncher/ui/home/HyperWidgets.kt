@@ -1,6 +1,8 @@
 package com.example.expressivelauncher.ui.home
 
-import com.example.expressivelauncher.ui.components.hyperTouchLight
+import androidx.compose.material3.AlertDialogDefaults
+import com.example.expressivelauncher.ui.components.softColor
+import com.example.expressivelauncher.ui.components.softGlass
 import com.example.expressivelauncher.ui.components.hyperSoftLight
 import android.Manifest
 import android.app.DatePickerDialog
@@ -253,7 +255,8 @@ private fun timeText(millis: Long, is24: Boolean): String =
 private fun TextDialog(title: String, initial: String, singleLine: Boolean, onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
-        modifier = Modifier.hyperTouchLight(),
+        containerColor = softColor(AlertDialogDefaults.containerColor),
+        modifier = Modifier.softGlass(AlertDialogDefaults.shape, AlertDialogDefaults.containerColor, blur = false),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { OutlinedTextField(text, { text = it }, singleLine = singleLine, modifier = Modifier.fillMaxWidth()) },

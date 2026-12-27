@@ -2,7 +2,11 @@
 
 package com.example.expressivelauncher.ui.drawer
 
-import com.example.expressivelauncher.ui.components.hyperTouchLight
+import androidx.compose.material3.MenuDefaults
+import com.example.expressivelauncher.ui.components.softGlassOn
+import com.example.expressivelauncher.ui.components.softColor
+import com.example.expressivelauncher.ui.components.softGlass
+import com.example.expressivelauncher.ui.components.softFill
 import com.example.expressivelauncher.ui.components.hyperSoftLight
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -417,7 +421,7 @@ fun AppDrawer(
                                 Box(
                                     Modifier
                                         .then(
-                                            if (name == tab) Modifier.clip(CircleShape).background(Color(0xFF1C8CFF))
+                                            if (name == tab) Modifier.clip(CircleShape).softFill(Color(0xFF1C8CFF), CircleShape)
                                             else Modifier.hyperGlass(CircleShape, 0.14f).clip(CircleShape),
                                         )
                                         .hyperSoftLight(CircleShape)
@@ -426,7 +430,7 @@ fun AppDrawer(
                                 ) { Text(name, color = Color.White, style = MaterialTheme.typography.labelLarge) }
                             }
                         }
-                        IconButton(onClick = { drawer.animateTo(0f, spatial); actions.openSettings() }) {
+                        IconButton(onClick = { drawer.animateTo(0f, spatial); actions.openSettings() }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                             Icon(Icons.Rounded.Settings, "Settings", tint = Color.White)
                         }
                     }
@@ -662,7 +666,7 @@ private fun AccentSearchBlock(
             }
             .accentGlow(shape, 0.6f),
     )
-    Column(Modifier.fillMaxWidth().clip(shape).background(ac.panel).padding(8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(shape).softFill(ac.panel, shape).padding(8.dp)) {
         val field: @Composable () -> Unit = {
             SearchField(query, onQuery, focus, overflow, setOverflow, vm, actions, onGo = onGo, accent = true)
         }
@@ -742,7 +746,7 @@ private fun ProfileTabs(work: Boolean, onChange: (Boolean) -> Unit) {
                 shapes = if (i == 0) androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
                 else androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes(),
                 colors = colors,
-                modifier = Modifier.weight(1f).heightIn(min = 40.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 40.dp).hyperSoftLight(CircleShape, 4.dp),
             ) { Text(stringResource(label), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
         }
     }
@@ -767,14 +771,14 @@ private fun PickedBar(count: Int, onAdd: () -> Unit, onClear: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Close, stringResource(R.string.selection_clear)) }
+            IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes(), modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) { Icon(Icons.Rounded.Close, stringResource(R.string.selection_clear)) }
             Text(
                 stringResource(R.string.selection_count, count),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
             )
-            Button(onClick = onAdd, shapes = ButtonDefaults.shapes(), modifier = with(com.example.expressivelauncher.ui.components.GlassControls) { Modifier.control() }) {
+            Button(onClick = onAdd, shapes = ButtonDefaults.shapes(), modifier = with(com.example.expressivelauncher.ui.components.GlassControls) { Modifier.control() }.hyperSoftLight(CircleShape, 4.dp)) {
                 Icon(Icons.Rounded.Home, null, Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.menu_add_home), maxLines = 1)
@@ -804,7 +808,7 @@ private fun PickedIcon(app: AppInfo, size: androidx.compose.ui.unit.Dp) {
             enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
             exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
         ) {
-            Box(Modifier.size(22.dp).clip(CircleShape).background(cs.primary), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(22.dp).clip(CircleShape).softFill(cs.primary, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Check, null, tint = cs.onPrimary, modifier = Modifier.size(14.dp))
             }
         }
@@ -861,7 +865,7 @@ private fun SearchField(
         (if (accent) modifier else modifier.padding(horizontal = 16.dp, vertical = 10.dp)).fillMaxWidth().height(56.dp)
             // Liquid Glass: стеклянная строка поиска поверх уже размытого фона меню (тон и кромка с бликами)
             .clip(CircleShape)
-            .then(if (accent) Modifier.background(ac.field) else Modifier.background(panelColor(cs.surfaceContainerHigh)).glassEdge(CircleShape))
+            .then(if (accent) Modifier.softFill(ac.field, CircleShape) else Modifier.background(panelColor(cs.surfaceContainerHigh)).glassEdge(CircleShape))
             .padding(start = 16.dp, end = if (accent) 6.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (accent) 12.dp else 16.dp),
@@ -888,22 +892,25 @@ private fun SearchField(
             )
         }
         Row(
-            if (accent) Modifier.height(44.dp).clip(CircleShape).background(ac.pill) else Modifier,
+            if (accent) Modifier.height(44.dp).clip(CircleShape).softFill(ac.pill, CircleShape) else Modifier,
             verticalAlignment = Alignment.CenterVertically,
         ) {
         if (accent && query.isEmpty()) {
             IconButton(
                 onClick = { com.example.expressivelauncher.ui.home.SearchLaunch.run(context, com.example.expressivelauncher.ui.home.SearchTool.VOICE) {} },
-                shapes = IconButtonDefaults.shapes(),
+                shapes = IconButtonDefaults.shapes(), modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)
             ) { Icon(Icons.Rounded.Mic, stringResource(R.string.sb_voice), tint = actionTint) }
         }
         Box {
-            IconButton(onClick = { if (query.isNotEmpty()) onQuery("") else setOverflow(true) }, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = { if (query.isNotEmpty()) onQuery("") else setOverflow(true) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                 Crossfade(query.isNotEmpty(), label = "fieldAction") { typing ->
                     Icon(if (typing) Icons.Rounded.Close else Icons.Rounded.MoreVert, stringResource(if (typing) R.string.clear_search else R.string.drawer_options), tint = actionTint)
                 }
             }
-            DropdownMenu(expanded = overflow, onDismissRequest = { setOverflow(false) }, modifier = Modifier.hyperTouchLight(), shape = MaterialTheme.shapes.large) {
+            DropdownMenu(expanded = overflow, onDismissRequest = { setOverflow(false) }, shape = MaterialTheme.shapes.large,
+                                    containerColor = softColor(MenuDefaults.containerColor),
+                                    shadowElevation = if (softGlassOn()) 0.dp else MenuDefaults.ShadowElevation,
+                                    modifier = Modifier.softGlass(MaterialTheme.shapes.large, MenuDefaults.containerColor, blur = false)) {
                 DropdownMenuItem(
                     text = { Text(stringResource(if (settings.drawerStyle == DrawerStyle.GRID) R.string.drawer_as_list else R.string.drawer_as_grid)) },
                     onClick = {
@@ -951,7 +958,7 @@ private fun SearchResults(
             CompositionLocalProvider(LocalContentColor provides cs.onSurface) {
                 AppRow(
                     app, onLaunch, onMenu,
-                    Modifier.background(cs.surfaceContainerHigh, RoundedCornerShape(top, top, bottom, bottom))
+                    Modifier.softFill(cs.surfaceContainerHigh, RoundedCornerShape(top, top, bottom, bottom))
                         .padding(horizontal = 4.dp),
                 )
             }
@@ -1187,7 +1194,7 @@ private fun FastScroller(letters: List<Char>, active: Char?, current: () -> Char
                 // Букв может быть больше, чем помещается по 24dp (латиница и кириллица): строки сжимаются
                 Modifier.weight(1f, fill = false).widthIn(max = 24.dp).heightIn(max = 24.dp).aspectRatio(1f, matchHeightConstraintsFirst = true)
                     .graphicsLayer { scaleX = grow; scaleY = grow; translationX = (grow - 1f) * -32.dp.toPx() }
-                    .clip(CircleShape).background(letterBg),
+                    .clip(CircleShape).softFill(letterBg, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

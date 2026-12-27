@@ -1,5 +1,6 @@
 package com.example.expressivelauncher.ui.home
 
+import com.example.expressivelauncher.ui.components.softFill
 import com.example.expressivelauncher.ui.theme.accentColors
 import android.content.Context
 import android.content.Intent
@@ -292,7 +293,7 @@ fun ToolGlyph(tool: SearchTool, size: Dp = 24.dp, tint: Color? = null, themed: T
 @Composable
 fun EngineMark(engine: com.example.expressivelauncher.data.SearchEngine, modifier: Modifier, themed: ThemedGlyphs? = null) {
     if (engine.name == "Google") { GoogleMark(modifier, themed); return }
-    Box(modifier.clip(CircleShape).background(themed?.deep ?: Color(engine.color)), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(CircleShape).softFill(themed?.deep ?: Color(engine.color), CircleShape), contentAlignment = Alignment.Center) {
         Text(engine.mark, color = themed?.light ?: Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
     }
 }

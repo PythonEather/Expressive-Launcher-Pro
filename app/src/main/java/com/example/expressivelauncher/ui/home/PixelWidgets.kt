@@ -2,7 +2,11 @@
 
 package com.example.expressivelauncher.ui.home
 
-import com.example.expressivelauncher.ui.components.hyperTouchLight
+import androidx.compose.material3.AlertDialogDefaults
+import com.example.expressivelauncher.ui.components.softColor
+import com.example.expressivelauncher.ui.components.softGlass
+import com.example.expressivelauncher.ui.components.softFill
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateFormat
@@ -173,7 +177,7 @@ private fun WeatherWidget(modifier: Modifier) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side = min(maxWidth, maxHeight)
         Box(
-            Modifier.size(side).clip(shape).background(cs.secondaryContainer)
+            Modifier.size(side).clip(shape).softFill(cs.secondaryContainer, shape)
                 .combinedClickable(onClick = { asking = true }, onLongClick = {}),
             contentAlignment = Alignment.Center,
         ) {
@@ -189,7 +193,8 @@ private fun WeatherWidget(modifier: Modifier) {
         }
     }
     if (asking) AlertDialog(
-        modifier = Modifier.hyperTouchLight(),
+        containerColor = softColor(AlertDialogDefaults.containerColor),
+        modifier = Modifier.softGlass(AlertDialogDefaults.shape, AlertDialogDefaults.containerColor, blur = false),
         onDismissRequest = { asking = false },
         title = { Text(weather?.city ?: stringResource(R.string.pw_set_city)) },
         text = {
@@ -255,7 +260,7 @@ private fun BatteryWidget(modifier: Modifier) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side = min(maxWidth, maxHeight)
         Box(
-            Modifier.size(side).clip(shape).background(cs.tertiaryContainer)
+            Modifier.size(side).clip(shape).softFill(cs.tertiaryContainer, shape)
                 .combinedClickable(onClick = { context.open(Intent(Intent.ACTION_POWER_USAGE_SUMMARY)) }, onLongClick = {}),
             contentAlignment = Alignment.Center,
         ) {
@@ -282,12 +287,12 @@ internal fun PixelWidgetChooser(onPick: (String, Int, Int) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         HyperWidgetChooser(onPick)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AssistChip(onClick = { onPick("pixel:clock", 2, 2) }, label = { Text(stringResource(R.string.clock_cookie)) })
-            AssistChip(onClick = { onPick("pixel:weather", 2, 2) }, label = { Text(stringResource(R.string.pw_weather)) })
+            AssistChip(onClick = { onPick("pixel:clock", 2, 2) }, label = { Text(stringResource(R.string.clock_cookie)) }, modifier = Modifier.hyperSoftLight(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), 8.dp))
+            AssistChip(onClick = { onPick("pixel:weather", 2, 2) }, label = { Text(stringResource(R.string.pw_weather)) }, modifier = Modifier.hyperSoftLight(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), 8.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AssistChip(onClick = { onPick("pixel:glance", 4, 1) }, label = { Text(stringResource(R.string.pw_glance)) })
-            AssistChip(onClick = { onPick("pixel:battery", 2, 2) }, label = { Text(stringResource(R.string.pw_battery)) })
+            AssistChip(onClick = { onPick("pixel:glance", 4, 1) }, label = { Text(stringResource(R.string.pw_glance)) }, modifier = Modifier.hyperSoftLight(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), 8.dp))
+            AssistChip(onClick = { onPick("pixel:battery", 2, 2) }, label = { Text(stringResource(R.string.pw_battery)) }, modifier = Modifier.hyperSoftLight(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), 8.dp))
         }
     }
 }

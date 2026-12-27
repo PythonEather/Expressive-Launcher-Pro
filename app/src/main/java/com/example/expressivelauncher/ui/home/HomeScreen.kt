@@ -2,7 +2,10 @@
 
 package com.example.expressivelauncher.ui.home
 
-import com.example.expressivelauncher.ui.components.hyperTouchLight
+import com.example.expressivelauncher.ui.components.softGlassOn
+import com.example.expressivelauncher.ui.components.softColor
+import com.example.expressivelauncher.ui.components.softGlass
+import com.example.expressivelauncher.ui.components.softFill
 import com.example.expressivelauncher.ui.components.hyperSoftLight
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -631,7 +634,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     }
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().hyperTouchLight(muted = { drag.active }).pointerInput(Unit) {
+        Modifier.fillMaxSize().pointerInput(Unit) {
             // Hyper: hold an app in the drawer, move, and it comes to the home screen under the finger
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -1163,7 +1166,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 Modifier
                     .fillMaxSize()
                     .then(
-                        if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && settings.hyperSoftLight) Modifier.hyperDragLight(drag)
+                        if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) Modifier.hyperDragLight(drag)
                         else Modifier
                     )
                     // Размываем только содержимое стола: меню и перетаскиваемый значок лежат выше и остаются чёткими
@@ -1952,7 +1955,7 @@ private fun HomeCell(
                 val volume = if (stretched) {
                     val shape = RoundedCornerShape(LocalThemeSpec.current.uniformCorner ?: 26.dp)
                     Modifier.size(width, height).padding(4.dp)
-                        .background(look?.tileBackground ?: colors.surfaceContainerHigh, shape)
+                        .softFill(look?.tileBackground ?: colors.surfaceContainerHigh, shape)
                         // Как у значков и виджетов: блики только на углах, без светящейся рамки по всему периметру
                         .glassIconEdge(shape)
                 } else Modifier
@@ -1992,7 +1995,7 @@ private fun HomeCell(
                 (if (stretched) Modifier.align(Alignment.TopEnd).padding(6.dp)
                 else Modifier.align(Alignment.Center).offset(x = icon / 2 - 7.dp, y = 7.dp - icon / 2 - labelLift))
                     .size(18.dp).clip(CircleShape)
-                    .background(if (selected) Color(0xFF0A84FF) else Color.Black.copy(alpha = 0.28f))
+                    .softFill(if (selected) Color(0xFF0A84FF) else Color.Black.copy(alpha = 0.28f), CircleShape)
                     .border(1.25.dp, Color.White, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -2010,7 +2013,7 @@ private fun HomeCell(
             if (hyper && item.type == ItemType.WIDGET && !drag.active) {
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp).clip(CircleShape)
-                        .background(Color(0xFFFF453A))
+                        .softFill(Color(0xFFFF453A), CircleShape)
                         .clickable {
                             haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
                             vm.removeItem(item.id)
@@ -2040,7 +2043,7 @@ private fun HomeCell(
         }
         if (selected && !hyper) {
             Box(
-                Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape).background(colors.primary),
+                Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape).softFill(colors.primary, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Rounded.Check, null, tint = colors.onPrimary, modifier = Modifier.size(16.dp))
@@ -2289,7 +2292,7 @@ private fun FolderTile(
             ) { }
         } else {
             // M3 Expressive (без «Размытие везде») и Lite: чистая тональная поверхность папки
-            Box(Modifier.matchParentSize().clip(shape).background(panel))
+            Box(Modifier.matchParentSize().clip(shape).softFill(panel, shape))
         }
         BoxWithConstraints(Modifier.matchParentSize()) {
             val widthPx = constraints.maxWidth.toFloat()
@@ -2374,7 +2377,7 @@ private fun FolderOverflowCell(
     concealed: (String) -> Boolean,
 ) {
     val cells = keys.take(FOLDER_OVERFLOW_MINI)
-    Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 30)).background(background)) {
+    Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 30)).softFill(background, androidx.compose.foundation.shape.RoundedCornerShape(percent = 30))) {
         BoxWithConstraints(Modifier.matchParentSize()) {
             val width = constraints.maxWidth.toFloat()
             val height = constraints.maxHeight.toFloat()
@@ -2701,7 +2704,7 @@ private fun BottomDeck(
         Column(
             deckModifier
                 .clip(shape)
-                .then(if (s.dockBackground) Modifier.background(tint) else Modifier)
+                .then(if (s.dockBackground) Modifier.softFill(tint, shape) else Modifier)
                 // Liquid Glass без размытия (Android ниже 12): полупрозрачная подложка с краем стекла
                 .then(if (s.dockBackground) Modifier.glassEdge(shape) else Modifier),
         ) { content() }
@@ -2764,7 +2767,7 @@ private fun PageIndicator(
                 // Lite: просто точки на обоях, без подложки — как на стоковом Pixel
                 val lite = spec.lite || spec.accentChrome
                 Row(
-                    (if (lite) Modifier else Modifier.clip(CircleShape).background(tint)).padding(horizontal = 6.dp, vertical = 6.dp),
+                    (if (lite) Modifier else Modifier.clip(CircleShape).softFill(tint, CircleShape)).padding(horizontal = 6.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) { dots() }
             }
@@ -2847,10 +2850,10 @@ private fun SelectionBar(
                     color = cs.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes(), modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                 Icon(Icons.Rounded.Delete, stringResource(R.string.selection_remove), tint = cs.error)
             }
-            IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes(), modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                 Icon(Icons.Rounded.Close, stringResource(R.string.selection_clear))
             }
         }
@@ -2895,7 +2898,7 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                     .size(72.dp, 34.dp)
                     .then(
                         if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, if (hot) 0.5f else s.hyperGlassTint)
-                        else Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (hot) 0.45f else 0.16f))
+                        else Modifier.clip(CircleShape).softFill(Color.White.copy(alpha = if (hot) 0.45f else 0.16f), CircleShape)
                             .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
                     ),
                 contentAlignment = Alignment.Center,
@@ -2959,7 +2962,7 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
             ) {
                 Box(
                     Modifier.offset(y = -lift).size(side).clip(RoundedCornerShape(30))
-                        .background(Color.White.copy(alpha = if (folderHint) 0.34f else 0.16f)),
+                        .softFill(Color.White.copy(alpha = if (folderHint) 0.34f else 0.16f), RoundedCornerShape(30)),
                 )
             }
         } else Box(
@@ -2968,7 +2971,7 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                 .size(with(density) { cellTarget.rect.width.toDp() }, with(density) { cellTarget.rect.height.toDp() })
                 .padding(4.dp)
                 .clip(cellShape)
-                .background(hintColor.copy(alpha = if (folderHint) 0.34f else 0.18f))
+                .softFill(hintColor.copy(alpha = if (folderHint) 0.34f else 0.18f), cellShape)
                 .border(2.dp, hintColor.copy(alpha = 0.7f), cellShape),
         )
     }
@@ -3090,7 +3093,7 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                     )
                     Box(
                         Modifier.size(ghostTileW, ghostTileH)
-                            .background(tileLook?.tileBackground ?: colors.surfaceContainerHigh, shape)
+                            .softFill(tileLook?.tileBackground ?: colors.surfaceContainerHigh, shape)
                             .glassIconEdge(shape),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -3109,7 +3112,7 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                     .size(with(density) { (geometry.cellW * item.w).toDp() }, with(density) { (geometry.cellH * item.h).toDp() })
                     .padding(4.dp)
                 if (item.type == ItemType.WIDGET && isBuiltinWidget(item.provider)) BuiltinWidget(item.provider, 0, null, ghost)
-                else Box(ghost.clip(MaterialTheme.shapes.large).background(colors.primaryContainer.copy(alpha = 0.85f)))
+                else Box(ghost.clip(MaterialTheme.shapes.large).softFill(colors.primaryContainer.copy(alpha = 0.85f), MaterialTheme.shapes.large))
             }
         }
         if (drag.multi) {
@@ -3119,7 +3122,7 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                     .offset(x = 6.dp, y = (-6).dp)
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(colors.primary),
+                    .softFill(colors.primary, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -3162,7 +3165,7 @@ private fun EditMinusBadge(onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier
             .size(24.dp)
             .clip(CircleShape)
-            .background(bg)
+            .softFill(bg, CircleShape)
             .border(0.75.dp, borderColor, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -3452,7 +3455,7 @@ private fun HomeEditOverlay(
                         ),
                         modifier = Modifier
                             .size(44.dp)
-                            .onGloballyPositioned { geometry.controls["edit_plus"] = it.boundsInRoot() },
+                            .onGloballyPositioned { geometry.controls["edit_plus"] = it.boundsInRoot() }.hyperSoftLight(CircleShape, 4.dp),
                     ) {
                         Icon(Icons.Rounded.Add, null, modifier = Modifier.size(22.dp))
                     }
@@ -3463,7 +3466,7 @@ private fun HomeEditOverlay(
                             onDone()
                         },
                         shapes = androidx.compose.material3.ButtonDefaults.shapes(),
-                        modifier = Modifier.onGloballyPositioned { geometry.controls["edit_done"] = it.boundsInRoot() },
+                        modifier = Modifier.onGloballyPositioned { geometry.controls["edit_done"] = it.boundsInRoot() }.hyperSoftLight(CircleShape, 4.dp),
                     ) {
                         Text(stringResource(R.string.home_edit_done))
                     }
@@ -3482,13 +3485,14 @@ private fun HomeEditOverlay(
                 ) {
                     Surface(
                         shape = menuShape,
-                        color = menuBg,
+                        color = softColor(menuBg),
                         contentColor = menuFg,
-                        shadowElevation = if (isExpr) 4.dp else 1.dp,
+                        shadowElevation = if (softGlassOn()) 0.dp else if (isExpr) 4.dp else 1.dp,
                         modifier = Modifier
                             .padding(top = 10.dp)
                             .width(244.dp)
-                            .then(if (!isExpr) Modifier.border(1.dp, cs.outlineVariant, menuShape) else Modifier),
+                            .then(if (!isExpr) Modifier.border(1.dp, cs.outlineVariant, menuShape) else Modifier)
+                            .softGlass(menuShape, menuBg),
                     ) {
                         Column(Modifier.padding(vertical = 6.dp, horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             listOf(
