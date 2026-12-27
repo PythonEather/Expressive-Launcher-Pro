@@ -1838,7 +1838,8 @@ private fun HomeCell(
                 },
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 2.dp, top = 2.dp),
             )
-            if (item.type == ItemType.WIDGET || (!item.inDock && (item.type == ItemType.FOLDER || item.type == ItemType.APP))) {
+            val plainApp = item.type == ItemType.APP && item.w == 1 && item.h == 1
+            if (!(hyper && plainApp) && (item.type == ItemType.WIDGET || (!item.inDock && (item.type == ItemType.FOLDER || item.type == ItemType.APP)))) {
                 EditCornerArcHandle(
                     item = item,
                     geometry = geometry,
@@ -2592,11 +2593,25 @@ private fun SelectionBarHost(
     modifier: Modifier,
 ) {
     if (!canShow || drag.active || !selection.active) return
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text(stringResource(R.string.selection_confirm_title, selection.ids.size)) },
+        text = { Text(stringResource(R.string.selection_confirm_text)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { confirm = false; onRemove(selection.ids) }) {
+                Text(stringResource(R.string.drag_remove))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) }
+        },
+    )
     CompositionLocalProvider(LocalBackdrop provides backdrop) {
         SelectionBar(
             count = selection.ids.size,
             onClear = { selection.clear() },
-            onRemove = { onRemove(selection.ids) },
+            onRemove = { confirm = true },
             modifier = modifier,
         )
     }

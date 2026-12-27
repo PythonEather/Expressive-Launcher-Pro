@@ -764,4 +764,6 @@
     <string name="hyper_glass_folders" translatable="false">Frosted glass folders</string>
     <string name="hyper_glass_panels" translatable="false">Frosted glass buttons and previews</string>
     <string name="hyper_glass_tint" translatable="false">Glass whiteness</string>
+    <string name="selection_confirm_title" translatable="false">Remove %d from home screen?</string>
+    <string name="selection_confirm_text" translatable="false">Apps stay installed. Only their place on the home screen is removed.</string>
 </resources>

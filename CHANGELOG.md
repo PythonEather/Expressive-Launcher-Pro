@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta36
+
+- Hyper (Beta): glass with a lit 3D edge, now with the full effect on Android 8.1 to 12 too. Removing several selected items asks first.
+
 ## 1.0beta35
 
 - Hyper (Beta): frosted glass for the dock, folders, buttons and page previews, with switches and a whiteness slider. Long-press opens edit mode directly, and page previews now show app icons.

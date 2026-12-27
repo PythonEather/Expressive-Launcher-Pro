@@ -484,7 +484,15 @@ fun GlassPanel(
             modifier.clip(shape)
                 .background(Color.Black.copy(alpha = 0.16f))
                 .background(Color.White.copy(alpha = frostTint))
-                .border(1.dp, Color.White.copy(alpha = 0.35f), shape),
+                .border(
+                    1.5.dp,
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        0f to Color.White.copy(alpha = 0.9f),
+                        0.4f to Color.White.copy(alpha = 0.12f),
+                        1f to Color.White.copy(alpha = 0.6f),
+                    ),
+                    shape,
+                ),
             propagateMinConstraints = true,
         ) {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides contentColor) { content() }
