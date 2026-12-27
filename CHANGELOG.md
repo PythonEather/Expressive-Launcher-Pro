@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta40
+
+- Hyper (Beta): the long-press app menu is now one compact glass card.
+
 ## 1.0beta39
 
 - Import MTZ themes as icon packs (Add your own theme). Only the icons are used; nothing is applied to the system.

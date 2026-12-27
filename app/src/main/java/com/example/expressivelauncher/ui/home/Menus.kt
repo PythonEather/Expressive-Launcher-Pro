@@ -216,32 +216,38 @@ private class MenuEntry(
  */
 @Composable
 private fun ExpressiveMenu(groups: List<List<MenuEntry>>) {
-    val filled = groups.filter { it.isNotEmpty() }
+    val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
+    // Hyper: one compact glass card. Callers pass (shortcuts, actions, danger); actions such as App info go first
+    val hyper = spec.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
+    val filled = (if (hyper) listOf(listOf(1, 0, 2).flatMap { groups.getOrElse(it) { emptyList() } }) else groups)
+        .filter { it.isNotEmpty() }
     val haptics = LocalHaptics.current
     val cs = MaterialTheme.colorScheme
     val s = LocalSettings.current
-    val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val frosted = spec.accentChrome && s.blurEverywhere && s.blurBackground && LocalFx.current.blur
     val outline = Color.White.copy(alpha = if (cs.surface.luminance() < 0.5f) 0.30f else 0.80f)
     // With blur on, the screen behind an app menu is blurred, so the menu lets it show
     val seeThrough = !spec.glass && s.blurBackground && s.blurStrength > 0f && LocalFx.current.blur && !LocalFx.current.lite
-    Column(Modifier.width(IntrinsicSize.Max).widthIn(min = 200.dp, max = 300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MenuGroupGap)) {
+    Column(Modifier.width(IntrinsicSize.Max).widthIn(min = if (hyper) 184.dp else 200.dp, max = if (hyper) 260.dp else 300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MenuGroupGap)) {
         filled.forEachIndexed { gi, entries ->
+            val shape = if (hyper) HyperMenuShape else menuGroupShape(gi, filled.size)
             // Liquid Glass — стеклянные группы меню; Expressive с «Размытие везде» — размытие прямо на самой панели меню
             ThemedSurface(
-                shape = menuGroupShape(gi, filled.size),
+                shape = shape,
                 color = if (seeThrough) cs.surfaceContainerLow.copy(alpha = s.menuOpacity) else cs.surfaceContainerLow,
                 contentColor = cs.onSurface,
                 shadowElevation = if (frosted || seeThrough) 0.dp else 3.dp,
                 modifier = Modifier.fillMaxWidth()
                     // The glow is a filled shape: under a see-through menu it would tint the whole panel
-                    .then(if (seeThrough) Modifier else Modifier.accentGlow(menuGroupShape(gi, filled.size)))
-                    .then(if (frosted || seeThrough) Modifier.border(1.5.dp, outline, menuGroupShape(gi, filled.size)) else Modifier),
+                    .then(if (seeThrough) Modifier else Modifier.accentGlow(shape))
+                    .then(if (frosted || seeThrough) Modifier.border(1.5.dp, outline, shape) else Modifier),
             ) {
                 Column(Modifier.padding(vertical = 4.dp, horizontal = 4.dp)) {
                     entries.forEachIndexed { i, e ->
                         if (e.custom != null) e.custom.invoke()
-                        else {
+                        else if (hyper) {
+                            HyperMenuRow(e) { haptics.play(HapticKind.CLICK, HapticGroup.TOUCH); e.onClick() }
+                        } else {
                             val tint = if (e.destructive) cs.error else cs.onSurfaceVariant
                             DropdownMenuItem(
                                 text = { Text(e.text) },
@@ -263,6 +269,27 @@ private fun ExpressiveMenu(groups: List<List<MenuEntry>>) {
                 }
             }
         }
+    }
+}
+
+private val HyperMenuShape = RoundedCornerShape(20.dp)
+
+/** A compact Hyper menu row: small icon and label. */
+@Composable
+private fun HyperMenuRow(e: MenuEntry, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val color = if (e.destructive) cs.error else cs.onSurface
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        when {
+            e.image != null -> Image(e.image, null, Modifier.size(20.dp).clip(CircleShape))
+            e.icon != null -> Icon(e.icon, null, Modifier.size(20.dp), tint = color)
+        }
+        Text(e.text, color = color, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
