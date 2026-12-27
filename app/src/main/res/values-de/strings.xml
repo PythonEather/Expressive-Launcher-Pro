@@ -227,7 +227,8 @@
     <string name="lines_two">Zwei</string>
     <string name="icon_themes">Symboldesigns</string>
     <string name="icon_themes_hint">Installierte Pakete und eigene Designs aus Dateien</string>
-    <string name="icon_theme_system">Systemsymbole</string>
+    <string name="icon_theme_system">Pixel-Symbole</string>
+    <string name="icon_theme_oem">Telefonsymbole (OEM)</string>
     <string name="icon_theme_import">Eigenes Design hinzufügen</string>
     <string name="icon_theme_import_hint">ZIP- oder MTZ-Datei mit Symbolen</string>
     <string name="icon_theme_imported">Design hinzugefügt und angewendet</string>

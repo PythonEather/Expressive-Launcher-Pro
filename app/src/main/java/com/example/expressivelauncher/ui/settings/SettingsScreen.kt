@@ -1155,7 +1155,8 @@ private fun IconsPage(vm: LauncherViewModel, actions: HomeActions, openThemes: (
     SettingsSection(stringResource(R.string.icon_themes)) {
         ActionItem(
             Icons.Rounded.Style, stringResource(R.string.icon_themes),
-            themes.firstOrNull { it.id == s.iconTheme }?.name ?: stringResource(R.string.icon_theme_system),
+            themes.firstOrNull { it.id == s.iconTheme }?.name
+                ?: stringResource(if (s.iconTheme == com.example.expressivelauncher.data.ICONS_OEM) R.string.icon_theme_oem else R.string.icon_theme_system),
             openThemes,
         )
     }
@@ -1228,6 +1229,8 @@ private fun IconThemesPage(vm: LauncherViewModel, actions: HomeActions) {
     }
     SettingsSection(stringResource(R.string.icon_themes)) {
         IconThemeCard(null, stringResource(R.string.icon_theme_system), s.iconTheme.isEmpty(), onDelete = null) { select("") }
+        val oem = com.example.expressivelauncher.data.ICONS_OEM
+        IconThemeCard(null, stringResource(R.string.icon_theme_oem), s.iconTheme == oem, onDelete = null) { select(oem) }
         for (t in themes) {
             IconThemeCard(
                 t.id, t.name, s.iconTheme == t.id,

@@ -227,7 +227,8 @@
     <string name="lines_two">Dos</string>
     <string name="icon_themes">Temas de iconos</string>
     <string name="icon_themes_hint">Paquetes instalados y temas propios</string>
-    <string name="icon_theme_system">Iconos del sistema</string>
+    <string name="icon_theme_system">Iconos Pixel</string>
+    <string name="icon_theme_oem">Iconos del teléfono (OEM)</string>
     <string name="icon_theme_import">Añadir tema propio</string>
     <string name="icon_theme_import_hint">Archivo ZIP o MTZ de iconos</string>
     <string name="icon_theme_imported">Tema añadido y aplicado</string>

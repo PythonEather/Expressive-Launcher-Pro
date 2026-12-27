@@ -84,7 +84,7 @@ private val HEX_DIGITS = "0123456789abcdef"
  * и вырезает детали на плашке. v12: на Android 8–12 монохромный слой читается из XML значка. v11: значок, снятый
  * во время обновления приложения, больше не сохраняется.
  */
-const val ICON_CACHE_DIR = "icons_v17"
+const val ICON_CACHE_DIR = "icons_v18"
 
 class AppRepository(
     private val context: Context,
@@ -209,7 +209,7 @@ class AppRepository(
             _apps.value = cachedApps
         }
         // Если системные значки — тема не нужна, значки можно читать с диска мгновенно
-        if (iconThemeId.isEmpty()) iconsReady.complete(Unit)
+        if (iconThemeId.isEmpty() || iconThemeId == ICONS_OEM) iconsReady.complete(Unit)
         // Список приложений не ждёт тем значков: обновляем реальный список в фоне
         scheduleRefresh(0)
         // Сжатие растров не задерживает появление значка. Очередь ограничена по памяти.
@@ -422,7 +422,8 @@ class AppRepository(
                 }
                 return@runCatching disk
             }
-            val sys = systemDrawable(app)
+            // Pixel style reads the art straight from the app, so the phone's own icon styling is not applied
+            val sys = (if (themeId.isEmpty()) originalDrawable(app) else null) ?: systemDrawable(app)
             // Значок, снятый посреди обновления приложения, ненадёжен: система может отдать стандартный значок
             // Android (зелёный «робот»), старую версию или значок без монохромного слоя. Такой результат
             // показываем, но не кэшируем ни в памяти, ни на диске (иначе он остался бы до следующего обновления
@@ -666,6 +667,13 @@ class AppRepository(
         if (normal != null && isDefaultIcon(normal)) return normal
         return info.getIcon(android.util.DisplayMetrics.DENSITY_XXXHIGH) ?: normal
     }
+
+    /** The icon as the app itself ships it, or null if its resources cannot be read. */
+    private fun originalDrawable(app: AppInfo): Drawable? = runCatching {
+        val info = context.packageManager.getActivityInfo(app.component, 0)
+        val res = context.packageManager.getResourcesForApplication(info.applicationInfo)
+        info.iconResource.takeIf { it != 0 }?.let { res.getDrawableForDensity(it, android.util.DisplayMetrics.DENSITY_XXXHIGH, null) }
+    }.getOrNull()
 
     private fun loadThemed(app: AppInfo, sys: Drawable?, loadedTheme: LoadedIconTheme?): AppIcon? {
         val t = loadedTheme ?: return null

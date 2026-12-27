@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta41
+
+- Expressive and Hyper use Pixel style icons by default (each app's original icon, circle shape on new installs). Switch to Phone icons (OEM) in Icon themes.
+
 ## 1.0beta40
 
 - Hyper (Beta): the long-press app menu is now one compact glass card.

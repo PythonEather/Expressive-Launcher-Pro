@@ -6,6 +6,8 @@ import android.provider.MediaStore
 import android.provider.Settings as SysSettings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.expressivelauncher.data.ICONS_OEM
+import com.example.expressivelauncher.data.effectiveIconTheme
 import com.example.expressivelauncher.data.AppInfo
 import com.example.expressivelauncher.data.ClockStyle
 import com.example.expressivelauncher.data.DrawerSort
@@ -69,14 +71,14 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             settings.map { it.clockStyle }.distinctUntilChanged().drop(1).collect { syncClock() }
         }
         viewModelScope.launch {
-            settings.map { it.iconTheme }.distinctUntilChanged().collect(repo::setIconTheme)
+            settings.map { it.effectiveIconTheme }.distinctUntilChanged().collect(repo::setIconTheme)
         }
         // Выбранный набор значков могли удалить: возвращаемся к системным, иначе в списке не будет отмечено ничего
         viewModelScope.launch {
             repo.loaded.first { it }
             iconThemes.collect { list ->
                 val id = settings.value.iconTheme
-                if (id.isNotEmpty() && list.none { it.id == id }) updateSettings { it.copy(iconTheme = "") }
+                if (id.isNotEmpty() && id != ICONS_OEM && list.none { it.id == id }) updateSettings { it.copy(iconTheme = "") }
             }
         }
         // Приложения могли удалить, пока лаунчер не работал: при каждом обновлении списка сверяем с ним раскладку

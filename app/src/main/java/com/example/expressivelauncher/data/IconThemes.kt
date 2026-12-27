@@ -26,6 +26,13 @@ import java.util.zip.ZipInputStream
  * Тема значков. [id]: `pack:<пакет>` — установленный набор (формат ADW/Nova),
  * `file:<папка>` — импортированный пользователем ZIP.
  */
+/** Icons as the phone (OEM) provides them. An empty id means Pixel style: each app's own original art. */
+const val ICONS_OEM = "oem"
+
+/** Lite keeps the phone's icons; Pixel style is the default of the other themes. */
+val Settings.effectiveIconTheme: String
+    get() = if (iconTheme.isEmpty() && style == LauncherStyle.LITE) ICONS_OEM else iconTheme
+
 @Immutable
 data class IconThemeInfo(val id: String, val name: String, val imported: Boolean)
 

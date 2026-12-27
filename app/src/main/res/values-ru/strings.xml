@@ -259,7 +259,8 @@
     <!-- Темы значков и запуск -->
     <string name="icon_themes">Темы значков</string>
     <string name="icon_themes_hint">Установленные наборы и свои темы из файла</string>
-    <string name="icon_theme_system">Системные значки</string>
+    <string name="icon_theme_system">Значки Pixel</string>
+    <string name="icon_theme_oem">Значки телефона (OEM)</string>
     <string name="icon_theme_import">Добавить свою тему</string>
     <string name="icon_theme_import_hint">ZIP или MTZ со значками</string>
     <string name="icon_theme_imported">Тема добавлена и применена</string>

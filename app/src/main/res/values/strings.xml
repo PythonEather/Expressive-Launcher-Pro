@@ -255,7 +255,8 @@
     <!-- Icon themes and launch -->
     <string name="icon_themes">Icon themes</string>
     <string name="icon_themes_hint">Installed packs and your own themes from a file</string>
-    <string name="icon_theme_system">System icons</string>
+    <string name="icon_theme_system">Pixel icons</string>
+    <string name="icon_theme_oem">Phone icons (OEM)</string>
     <string name="icon_theme_import">Add your own theme</string>
     <string name="icon_theme_import_hint">A ZIP or MTZ file with icons</string>
     <string name="icon_theme_imported">Theme added and applied</string>

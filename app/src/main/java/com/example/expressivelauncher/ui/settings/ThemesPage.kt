@@ -434,6 +434,10 @@ fun IconPackPicker(vm: LauncherViewModel) {
     GroupItem(onClick = { select("") }) {
         PackRow(stringResource(R.string.icon_theme_system), s.iconTheme.isEmpty())
     }
+    val oem = com.example.expressivelauncher.data.ICONS_OEM
+    GroupItem(onClick = { select(oem) }) {
+        PackRow(stringResource(R.string.icon_theme_oem), s.iconTheme == oem)
+    }
     for (p in packs) {
         GroupItem(onClick = { select(p.id) }) { PackRow(p.name, s.iconTheme == p.id) }
     }

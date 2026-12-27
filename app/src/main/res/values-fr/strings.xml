@@ -227,7 +227,8 @@
     <string name="lines_two">Deux</string>
     <string name="icon_themes">Thèmes d’icônes</string>
     <string name="icon_themes_hint">Packs installés et thèmes importés</string>
-    <string name="icon_theme_system">Icônes système</string>
+    <string name="icon_theme_system">Icônes Pixel</string>
+    <string name="icon_theme_oem">Icônes du téléphone (OEM)</string>
     <string name="icon_theme_import">Ajouter un thème</string>
     <string name="icon_theme_import_hint">Fichier ZIP ou MTZ d’icônes</string>
     <string name="icon_theme_imported">Thème ajouté et appliqué</string>

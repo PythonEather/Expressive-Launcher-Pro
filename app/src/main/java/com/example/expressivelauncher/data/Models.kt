@@ -265,7 +265,7 @@ data class Settings(
     val customFontName: String = "",
     val customFontRev: Int = 0,
     // Иконки
-    val iconShape: IconShape = IconShape.COOKIE_9,
+    val iconShape: IconShape = IconShape.CIRCLE,
     val iconScale: Float = 1f,
     val themedIcons: Boolean = false,
     val duotoneIcons: Boolean = false, // устарело: объединено с themedIcons, читается только при переносе настроек
