@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta46
+
+- Smoother app drawer with the launcher's own wallpaper and blur on (Android 12 and older): the screen behind it is painted fewer times.
+
 ## 1.0beta45
 
 - Less work when you touch the home screen: a quick tap no longer copies and blurs the desktop, and a long press does it once instead of twice (Android 12 and older with blur on).

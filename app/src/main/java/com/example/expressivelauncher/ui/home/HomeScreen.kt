@@ -687,7 +687,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         // The app drawer gets the blurred wallpaper behind it, faded in by its own progress. Read while drawing only
         // Android 12 phones often have the system window blur switched off: they get the still picture too
         val noWindowBlur = Build.VERSION.SDK_INT < 31 || !actions.crossWindowBlur
-        if (blurOn && fx.blur && Build.VERSION.SDK_INT < 33 && noWindowBlur) {
+        // The launcher's own wallpaper blurs itself (LauncherWallpaper): a second blurred copy here was wasted
+        val ownWallpaper = com.example.expressivelauncher.ui.components.CustomWallpaper.active
+        if (blurOn && fx.blur && Build.VERSION.SDK_INT < 33 && noWindowBlur && !ownWallpaper) {
             Box(
                 Modifier.fillMaxSize().drawBehind {
                     val p = maxOf(drawer.progress * 1.25f, if (inWindowBlur) overlayBlur else 0f).coerceIn(0f, 1f)

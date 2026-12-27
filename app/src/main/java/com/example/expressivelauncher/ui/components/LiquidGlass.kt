@@ -210,6 +210,9 @@ object WallpaperBlur {
         // Before Android 12 the GPU shader blurs; the CPU blur is the fallback
         val gpu = if (android.os.Build.VERSION.SDK_INT < 31) GpuBlur.blur(small, (2f * strength).roundToInt().coerceIn(1, 4)) else null
         if (gpu == null && radius > 0) BoxBlur.blur(small, radius)
+        // The GPU blur returns a new bitmap marked as see-through: keep the opaque mark,
+        // or LauncherWallpaper draws the sharp wallpaper under a picture that hides it
+        if (gpu != null && !small.hasAlpha()) gpu.setHasAlpha(false)
         val result = gpu ?: small
         val ready = result.copy(Bitmap.Config.HARDWARE, false) ?: result
         android.util.Log.i("LiquidGlass", "wallpaper blurred: ${sw}x$sh r=$radius source=${if (drawable != null) "image" else "colors"}")
