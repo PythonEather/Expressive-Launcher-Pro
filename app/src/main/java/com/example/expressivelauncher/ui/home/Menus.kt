@@ -415,16 +415,21 @@ fun ItemMenu(
     }
 
     if (onStack != null && item.type == ItemType.WIDGET && item.stack.isNotEmpty()) {
+        val hyperMenu = settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val shownName = vm.widgets.info(item.widgetId)?.loadLabel(context.packageManager)
+            ?: item.provider.substringAfter(':').substringBefore('@').replaceFirstChar { it.uppercase() }
         val one = buildList {
             if (onConfigureWidget != null && vm.widgets.canReconfigure(item.widgetId)) {
                 add(MenuEntry(stringResource(R.string.menu_reconfigure_widget), Icons.Rounded.Settings) { onConfigureWidget(item.widgetId); onDismiss() })
             }
-            add(MenuEntry("Remove widget", Icons.Rounded.Close) { vm.removeItem(item.id); onDismiss() })
+            if (hyperMenu) add(MenuEntry("Remove \"$shownName\"", Icons.Rounded.Close) { vm.removeFromStack(item.id, 0); onDismiss() })
+            else add(MenuEntry("Remove widget", Icons.Rounded.Close) { vm.removeItem(item.id); onDismiss() })
         }
         val all = buildList {
-            add(MenuEntry("Expand stack", Icons.Rounded.Layers) { onStack(false) })
-            if (!settings.lockLayout) add(MenuEntry("Edit stack", Icons.Rounded.Edit) { onStack(true) })
-            add(MenuEntry("Remove stack", Icons.Rounded.RemoveCircleOutline, destructive = true) { vm.removeStack(item.id); onDismiss() })
+            add(MenuEntry(if (hyperMenu) "View all" else "Expand stack", Icons.Rounded.Layers) { onStack(false) })
+            if (!settings.lockLayout) add(MenuEntry(if (hyperMenu) "Edit group" else "Edit stack", Icons.Rounded.Edit) { onStack(true) })
+            add(MenuEntry(if (hyperMenu) "Remove group" else "Remove stack", Icons.Rounded.RemoveCircleOutline, destructive = true) { vm.removeStack(item.id); onDismiss() })
         }
         ExpressiveMenu(listOf(one, all))
         return
@@ -499,10 +504,11 @@ fun DrawerAppMenu(
     val repo = LocalRepo.current
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val shortcuts = shortcutEntries(app, onShortcut, onDismiss)
+    val noAddEntry = com.example.expressivelauncher.ui.LocalSettings.current.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
 
     if (false) {
         val entries = buildList {
-            if (!alreadyOnHome) add(MenuEntry(stringResource(R.string.menu_add_home), Icons.Rounded.Home) { vm.addApp(app); onAdded() })
+            if (!alreadyOnHome && !noAddEntry) add(MenuEntry(stringResource(R.string.menu_add_home), Icons.Rounded.Home) { vm.addApp(app); onAdded() })
             add(MenuEntry(stringResource(R.string.menu_customize), Icons.Rounded.Tune) { AppCustomize.app = app; onDismiss() })
             add(MenuEntry(stringResource(R.string.menu_hide), Icons.Rounded.VisibilityOff) {
                 vm.updateSettings { it.copy(hiddenApps = it.hiddenApps + app.key) }; onDismiss()
@@ -519,7 +525,7 @@ fun DrawerAppMenu(
 
     val overrides = iconOverrideEntries(app, onChangeIcon, onDismiss)
     val main = buildList {
-        if (!alreadyOnHome) add(MenuEntry(stringResource(R.string.menu_add_home), Icons.Rounded.Home) { vm.addApp(app); onAdded() })
+        if (!alreadyOnHome && !noAddEntry) add(MenuEntry(stringResource(R.string.menu_add_home), Icons.Rounded.Home) { vm.addApp(app); onAdded() })
         add(MenuEntry(stringResource(R.string.menu_select_more), Icons.Rounded.SelectAll) { onDismiss(); onSelect() })
         add(MenuEntry(stringResource(R.string.menu_hide), Icons.Rounded.VisibilityOff) {
             vm.updateSettings { it.copy(hiddenApps = it.hiddenApps + app.key) }; onDismiss()

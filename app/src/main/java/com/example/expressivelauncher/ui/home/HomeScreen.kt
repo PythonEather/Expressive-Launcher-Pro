@@ -628,7 +628,76 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            // Hyper: hold an app in the drawer, move, and it comes to the home screen under the finger
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var item: HomeItem? = null
+                var edgeJob: kotlinx.coroutines.Job? = null
+                try {
+                    while (true) {
+                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        var dragged = item
+                        if (dragged == null) {
+                            if (!c.pressed) break
+                            val held = drawerMenu ?: continue
+                            if (liveSettings.style != com.example.expressivelauncher.data.LauncherStyle.HYPER ||
+                                liveSettings.lockLayout ||
+                                (c.position - down.position).getDistance() <= viewConfiguration.touchSlop * 0.8f
+                            ) continue
+                            dragged = HomeItem(java.util.UUID.randomUUID().toString(), ItemType.APP, pagerState.currentPage, 0, 0, appKey = held.app.key)
+                            item = dragged
+                            drawerMenu = null
+                            drawer.animateTo(0f, spatial)
+                            drag.item = dragged
+                            drag.extra = emptyList()
+                            drag.preview = emptyMap()
+                            haptics.play(HapticKind.CLICK, HapticGroup.DRAG)
+                        }
+                        c.consume()
+                        if (!c.pressed) {
+                            val raw = geometry.dropTarget(c.position, dragged)
+                            if (raw is DropTarget.Cell) {
+                                drag.landing = Landing(dragged.id, c.position)
+                                vm.dropNew(dragged, raw.page, raw.x, raw.y, drag.effective(raw, geometry.items).merge)
+                                haptics.play(HapticKind.DROP, HapticGroup.DRAG)
+                            }
+                            break
+                        }
+                        drag.pointer = c.position
+                        val g = geometry.grid
+                        val edge = when {
+                            !g.contains(c.position) -> 0
+                            c.position.x < g.left + 36.dp.toPx() -> -1
+                            c.position.x > g.right - 36.dp.toPx() -> 1
+                            else -> 0
+                        }
+                        if (edge == 0) {
+                            edgeJob?.cancel()
+                            edgeJob = null
+                        } else if (edgeJob == null) {
+                            edgeJob = scope.launch {
+                                delay(550)
+                                while (true) {
+                                    val next = pagerState.currentPage + edge
+                                    if (next in 0 until pagerState.pageCount) pagerState.animateScrollToPage(next)
+                                    delay(750)
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    edgeJob?.cancel()
+                    if (item != null) {
+                        drag.item = null
+                        drag.extra = emptyList()
+                    }
+                }
+            }
+        },
+    ) {
         androidx.compose.runtime.SideEffect { com.example.expressivelauncher.data.Diagnostics.composed("Home screen body") }
         val screenHeightPx = with(density) { maxHeight.toPx() }
         val screenSize = androidx.compose.ui.geometry.Size(with(density) { maxWidth.toPx() }, screenHeightPx)
@@ -1089,6 +1158,10 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             Column(
                 Modifier
                     .fillMaxSize()
+                    .then(
+                        if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) Modifier.hyperDragLight(drag)
+                        else Modifier
+                    )
                     // Размываем только содержимое стола: меню и перетаскиваемый значок лежат выше и остаются чёткими
                     .then(
                         if (overlayBlurEffects == null) Modifier else Modifier.graphicsLayer {

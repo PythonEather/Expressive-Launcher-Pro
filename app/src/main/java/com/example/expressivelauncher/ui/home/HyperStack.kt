@@ -106,25 +106,29 @@ internal fun HyperStackBox(item: HomeItem, content: @Composable (HomeItem) -> Un
     )
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (hidden) 0f else 1f }) {
         val topKey = "${item.widgetId}|${item.provider}"
+        // Past the half way point the pulled card tucks in behind the next one
+        val behind by remember(item.id) { derivedStateOf { abs(StackPull.value) > 0.65f } }
         listOfNotNull(under, item).forEach { card ->
             val top = card === item
             val own = "${card.widgetId}|${card.provider}"
             // One key per card: the card underneath keeps its content when it becomes the top one
             key(if (!top && own == topKey) "$own#under" else own) {
                 Box(
-                    Modifier.fillMaxSize().graphicsLayer {
+                    Modifier.fillMaxSize().zIndex(if (top && !(pulling && behind)) 1f else 0f).graphicsLayer {
                         val v = if (pulling) StackPull.value else 0f
+                        val p = (abs(v) / 1.3f).coerceIn(0f, 1f)
                         if (top) {
-                            translationY = v * size.height * 1.05f
-                            val k = 1f - 0.07f * abs(v).coerceAtMost(1f)
-                            scaleX = k
-                            scaleY = k
-                            alpha = 1f - ((abs(v) - 0.75f) / 0.5f).coerceIn(0f, 1f)
-                        } else {
-                            val p = abs(v).coerceAtMost(1f)
-                            scaleX = 0.84f + 0.16f * p
+                            // Up and out, then back down behind the deck
+                            val arc = kotlin.math.sin(p * Math.PI.toFloat())
+                            translationY = kotlin.math.sign(v) * arc * size.height * 0.92f
+                            scaleX = 1f - 0.16f * p
                             scaleY = scaleX
-                            alpha = 0.25f + 0.75f * p
+                            rotationX = -kotlin.math.sign(v) * arc * 10f
+                            alpha = 1f - ((p - 0.85f) / 0.15f).coerceIn(0f, 1f)
+                        } else {
+                            scaleX = 0.88f + 0.12f * p
+                            scaleY = scaleX
+                            alpha = (0.4f + p).coerceAtMost(1f)
                         }
                     },
                 ) { content(card) }
@@ -196,7 +200,7 @@ internal fun HyperStackOverlay(
         Box(
             Modifier.fillMaxSize()
                 .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) }
-                .background(Color.Black.copy(alpha = 0.45f)),
+                .background(Color.Black.copy(alpha = 0.14f)),
         )
         Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
             Box(

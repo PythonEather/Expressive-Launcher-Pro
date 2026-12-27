@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0beta48
+
+- Hyper: drag light. Icons and folders near the icon you drag now light up.
+- Hyper: new app drawer with category chips and a floating search bar.
+- Hyper: hold an app in the drawer and drag it straight to the home screen, as many times as you like.
+- Hyper: widget stacks shuffle like a deck of cards, with a new View all menu.
+
 ## 1.0beta47
 
 - Smoother settings scrolling: the settings screen paints its background once instead of three times. It looks the same.

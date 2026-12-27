@@ -2,6 +2,9 @@
 
 package com.example.expressivelauncher.ui.drawer
 
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import com.example.expressivelauncher.ui.components.stillBlur
 import com.example.expressivelauncher.ui.theme.accentColors
 import com.example.expressivelauncher.data.displayLabel
@@ -363,6 +366,76 @@ fun AppDrawer(
     val recentKeys = com.example.expressivelauncher.data.RecentApps.keys
     val suggestions = remember(shownApps, recentKeys) {
         com.example.expressivelauncher.data.RecentApps.suggestions(shownApps, recentKeys, 5)
+    }
+    if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+        CompositionLocalProvider(LocalContentColor provides Color.White, LocalPicked provides picked, LocalDrawerLabel provides Color.White) {
+            Box(
+                Modifier.fillMaxSize()
+                    .graphicsLayer {
+                        val p = drawer.progress.coerceIn(0f, 1f)
+                        translationY = (1f - p) * size.height
+                        alpha = (drawer.progress * 4f).coerceIn(0f, 1f)
+                    }
+                    .background(Color.Black.copy(alpha = 0.18f))
+                    .then(releaseGuard)
+                    .nestedScroll(connection),
+            ) {
+                var tab by remember { mutableStateOf("All") }
+                val groups = remember(shownApps) { hyperGroups(shownApps) }
+                val shown = groups.firstOrNull { it.first == tab }?.second ?: shownApps
+                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            groups.forEach { (name, _) ->
+                                Box(
+                                    Modifier.clip(CircleShape)
+                                        .background(if (name == tab) Color(0xFF1C8CFF) else Color.White.copy(alpha = 0.14f))
+                                        .clickable { tab = name }
+                                        .padding(horizontal = 18.dp, vertical = 8.dp),
+                                ) { Text(name, color = Color.White, style = MaterialTheme.typography.labelLarge) }
+                            }
+                        }
+                        IconButton(onClick = { drawer.animateTo(0f, spatial); actions.openSettings() }) {
+                            Icon(Icons.Rounded.Settings, "Settings", tint = Color.White)
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (query.isNotBlank()) {
+                            SearchResults(results, query, engine.name, launchApp, holdApp, 90.dp) { actions.openUrl(engine.url(query)) }
+                        } else key(tab) {
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(settings.drawerColumns),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 110.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                itemsIndexed(shown, key = { _, app -> app.key }) { _, app -> AppTile(app, launchApp, holdApp) }
+                            }
+                        }
+                    }
+                }
+                // Floating search pill: the list scrolls underneath it
+                Row(
+                    Modifier.align(Alignment.BottomCenter).imePadding().windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = 24.dp, vertical = 14.dp).fillMaxWidth().height(48.dp)
+                        .clip(CircleShape).background(Color(0xCC5A5A62)).padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Search, null, tint = Color.White)
+                    Box(Modifier.weight(1f).padding(start = 10.dp)) {
+                        if (query.isEmpty()) Text("Search for apps", color = Color.White.copy(alpha = 0.8f))
+                        androidx.compose.foundation.text.BasicTextField(
+                            query, { query = it },
+                            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                        )
+                    }
+                }
+            }
+        }
+        return
     }
     Box(
         Modifier
@@ -1166,4 +1239,17 @@ private fun AccentScroller(
             }
         }
     }
+}
+
+/** Category chips of the Hyper drawer. Empty categories are not shown. */
+private fun hyperGroups(apps: List<AppInfo>): List<Pair<String, List<AppInfo>>> {
+    fun of(vararg c: Int) = apps.filter { it.category in c }
+    return listOf(
+        "All" to apps,
+        "Communication" to of(android.content.pm.ApplicationInfo.CATEGORY_SOCIAL),
+        "Photography" to of(android.content.pm.ApplicationInfo.CATEGORY_IMAGE),
+        "Media" to of(android.content.pm.ApplicationInfo.CATEGORY_AUDIO, android.content.pm.ApplicationInfo.CATEGORY_VIDEO),
+        "Tools" to of(android.content.pm.ApplicationInfo.CATEGORY_PRODUCTIVITY),
+        "Games" to of(android.content.pm.ApplicationInfo.CATEGORY_GAME),
+    ).filter { it.second.isNotEmpty() }
 }

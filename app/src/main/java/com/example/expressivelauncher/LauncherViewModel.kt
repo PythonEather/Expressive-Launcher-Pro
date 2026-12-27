@@ -251,6 +251,22 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         return first
     }
 
+    /** An app dragged out of the drawer. The same app can be placed any number of times. */
+    fun dropNew(item: HomeItem, page: Int, x: Int, y: Int, merge: Boolean) {
+        layout.update { it + item.copy(page = page, x = x, y = y) }
+        drop(item.id, page, x, y, merge)
+        val s = settings.value
+        layout.update { list ->
+            val me = list.firstOrNull { it.id == item.id } ?: return@update list
+            val taken = GridLogic.itemAt(list, me.page, me.x, me.y, ignoreId = me.id) != null
+            if (!taken) return@update list
+            // No room where it was dropped: take the next free cell
+            val rest = list.filter { it.id != me.id }
+            val (p, fx, fy) = GridLogic.findFree(rest, s.columns, s.rows, 1, 1, startPage = me.page.coerceAtLeast(0))
+            rest + me.copy(page = p, x = fx, y = fy)
+        }
+    }
+
     /** Переносит или объединяет в папку. [merge] — палец в центре занятой ячейки. */
     fun drop(id: String, page: Int, x: Int, y: Int, merge: Boolean) {
         val s = settings.value
