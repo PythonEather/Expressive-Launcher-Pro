@@ -5,6 +5,7 @@ package com.example.expressivelauncher.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
@@ -32,8 +33,10 @@ import com.example.expressivelauncher.LauncherViewModel
 import com.example.expressivelauncher.R
 import com.example.expressivelauncher.data.AppInfo
 import com.example.expressivelauncher.data.HomeItem
+import com.example.expressivelauncher.data.ItemType
+import com.example.expressivelauncher.ui.components.AppIconImage
+import com.example.expressivelauncher.ui.components.hyperGlass
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private val Frost = Color.White.copy(alpha = 0.2f)
 
@@ -63,17 +66,18 @@ internal fun HyperEditBar(geometry: HomeGeometry, onDone: () -> Unit, onWallpape
 @Composable
 private fun BarButton(icon: ImageVector, label: Int, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(54.dp).clip(CircleShape).background(Frost).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        val s = com.example.expressivelauncher.ui.LocalSettings.current
+        val glass = if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, s.hyperGlassTint) else Modifier.background(Frost, CircleShape)
+        Box(Modifier.size(54.dp).then(glass).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Color.White)
         }
         Text(stringResource(label), color = Color.White, style = MaterialTheme.typography.labelMedium)
     }
 }
 
-/** Small page previews. Tap one, or hold a dragged item over it, to switch pages. */
+/** Small pictures of the pages. Hold a dragged item over one to switch to it. */
 @Composable
-internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, pageCount: Int, pager: PagerState, drag: DragState, bottom: androidx.compose.ui.unit.Dp) {
-    val scope = rememberCoroutineScope()
+internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, appMap: Map<String, AppInfo>, pageCount: Int, pager: PagerState, drag: DragState) {
     val bounds = remember { mutableStateMapOf<Int, androidx.compose.ui.geometry.Rect>() }
     DisposableEffect(Unit) { onDispose { geometry.controls.remove("hyper_pages") } }
     val hovered = if (drag.active) bounds.entries.firstOrNull { it.value.contains(drag.pointer) }?.key else null
@@ -86,24 +90,40 @@ internal fun HyperPageStrip(geometry: HomeGeometry, items: List<HomeItem>, pageC
     val s = com.example.expressivelauncher.ui.LocalSettings.current
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
         Row(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = bottom)
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
                 .onGloballyPositioned { geometry.controls["hyper_pages"] = it.boundsInRoot() },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             for (page in 0 until pageCount) {
-                val current = page == pager.currentPage || page == hovered
-                Column(
-                    Modifier.size(52.dp, 84.dp).clip(RoundedCornerShape(10.dp)).background(Frost)
-                        .border(2.dp, if (current) Color.White else Color.Transparent, RoundedCornerShape(10.dp))
+                val current = page == (hovered ?: pager.currentPage)
+                val shape = RoundedCornerShape(14.dp)
+                Box(
+                    Modifier.size(64.dp, 116.dp)
+                        .then(if (s.hyperGlassPanels) Modifier.hyperGlass(shape, s.hyperGlassTint) else Modifier.clip(shape).background(Frost))
+                        .border(2.dp, if (current) Color.White else Color.Transparent, shape)
                         .onGloballyPositioned { bounds[page] = it.boundsInRoot() }
-                        .clickable { scope.launch { if (page < pager.pageCount) pager.animateScrollToPage(page) } }
                         .padding(5.dp),
                 ) {
-                    val here = items.filter { it.page == page && !it.inDock }
-                    for (y in 0 until s.rows) Row(Modifier.weight(1f).fillMaxWidth()) {
-                        for (x in 0 until s.columns) {
-                            val used = here.any { x >= it.x && x < it.x + it.w && y >= it.y && y < it.y + it.h }
-                            Box(Modifier.weight(1f).fillMaxHeight().padding(1.dp).background(if (used) Color.White else Color.Transparent, RoundedCornerShape(2.dp)))
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val cw = maxWidth / s.columns
+                        val ch = maxHeight / s.rows
+                        val icon = minOf(cw, ch) * 0.86f
+                        for (item in items.filter { it.page == page && !it.inDock }) {
+                            Box(
+                                Modifier.offset(x = cw * item.x, y = ch * item.y).size(cw * item.w, ch * item.h),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val app = appMap[item.appKey]
+                                if (item.type == ItemType.APP && app != null) {
+                                    AppIconImage(app, icon, showBadge = false)
+                                } else {
+                                    Box(
+                                        Modifier.fillMaxSize().padding(1.dp)
+                                            .background(Color.White.copy(alpha = 0.45f), RoundedCornerShape(4.dp)),
+                                    )
+                                }
+                            }
                         }
                     }
                 }

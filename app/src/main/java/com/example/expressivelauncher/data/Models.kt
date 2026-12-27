@@ -257,6 +257,10 @@ data class Settings(
     val showDock: Boolean = true,
     val dockBackground: Boolean = true,
     val pixelLook: Boolean = true, // Pixel-style home and drawer: no dock panel, slim search pill
+    val hyperGlassDock: Boolean = true,
+    val hyperGlassFolders: Boolean = true,
+    val hyperGlassPanels: Boolean = true,
+    val hyperGlassTint: Float = 0.14f,
     val dockOpacity: Float = 0.82f,
     val dockRadius: Int = 36,
     val dockHeight: Int = 84,

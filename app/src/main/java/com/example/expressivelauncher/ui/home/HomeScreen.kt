@@ -170,6 +170,7 @@ import com.example.expressivelauncher.ui.components.liquidPress
 import com.example.expressivelauncher.ui.components.cornerGlints
 import com.example.expressivelauncher.ui.components.LocalBackdrop
 import com.example.expressivelauncher.ui.components.backdropSource
+import com.example.expressivelauncher.ui.components.hyperGlass
 import com.example.expressivelauncher.ui.components.rememberBackdrop
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.widthIn
@@ -903,6 +904,10 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                         } else {
                             haptics.play(HapticKind.HEAVY, HapticGroup.TOUCH)
                             if (target == null) {
+                                if (liveSettings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+                                    editMode = true
+                                    return@awaitEachGesture
+                                }
                                 // В Liquid Glass зажатие пустого места включает режим редактирования iOS 26 («+» и «Готово»);
                                 // если раскладка заблокирована — сразу раскрываем меню «+», чтобы настройки всегда были под рукой.
                                 if (themeSpec.glass) {
@@ -1369,11 +1374,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             }
         }
         if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
-            if (drag.active) HyperPageStrip(
-                geometry, items, pageCount, pagerState, drag,
-                // Outside edit mode the dock stays, so the previews sit above it
-                bottom = if (editMode || !settings.showDock) 16.dp else (settings.dockHeight + 44).dp,
-            )
+            if (editMode && drag.active) HyperPageStrip(geometry, items, appMap, pageCount, pagerState, drag)
             items.firstOrNull { it.id == hyperFolderId }?.let { folder ->
                 HyperFolderSheet(vm, folder, appMap) { hyperFolderId = null }
             }
@@ -2088,7 +2089,9 @@ private fun FolderTile(
     val s = LocalSettings.current
     val accentBlur = spec.accentChrome && s.blurEverywhere && com.example.expressivelauncher.ui.components.glassEnabled()
     Box(modifier) {
-        if (glass) {
+        if (s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && s.hyperGlassFolders) {
+            Box(Modifier.matchParentSize().hyperGlass(shape, s.hyperGlassTint))
+        } else if (glass) {
             com.example.expressivelauncher.ui.components.LiquidSurface(
                 shape, Modifier.matchParentSize(), shadow = false, blockTouches = false,
             ) { }
@@ -2488,6 +2491,13 @@ private fun BottomDeck(
         return
     }
 
+    // Hyper: no tinted panel, only frosted glass (or nothing when it is off)
+    if (s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+        val deck = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth()
+        Box(if (s.hyperGlassDock && s.dockBackground) deck.hyperGlass(shape, s.hyperGlassTint) else deck) { content() }
+        return
+    }
+
     val deckModifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth()
         .then(if (s.dockBackground && com.example.expressivelauncher.data.SwipeTest.dockGlow) Modifier.accentGlow(shape, 0.45f) else Modifier)
     if (glass) {
@@ -2671,9 +2681,12 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
         val hot = target is DropTarget.Action
         Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars).height(60.dp), contentAlignment = Alignment.Center) {
             Box(
-                Modifier.size(112.dp, 44.dp).clip(CircleShape)
-                    .background(Color.White.copy(alpha = if (hot) 0.45f else 0.16f))
-                    .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
+                Modifier.size(112.dp, 44.dp)
+                    .then(
+                        if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, if (hot) 0.5f else s.hyperGlassTint)
+                        else Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (hot) 0.45f else 0.16f))
+                            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
+                    ),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Delete, stringResource(R.string.drag_remove), tint = Color.White) }
         }

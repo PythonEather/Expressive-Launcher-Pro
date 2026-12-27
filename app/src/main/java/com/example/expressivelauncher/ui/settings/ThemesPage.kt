@@ -314,6 +314,20 @@ fun ThemeOptionsSection(vm: LauncherViewModel, spec: ThemeSpec) {
             if (Build.VERSION.SDK_INT < 33) InfoItem(stringResource(R.string.glass_no_blur_old_android))
             if (!spec.glass && s.blurBackground) SeeThroughSliders(s, ::upd)
         }
+        if (spec.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+            ToggleItem(Icons.Rounded.BlurOn, stringResource(R.string.hyper_glass_dock), stringResource(R.string.hyper_glass_dock_hint), s.hyperGlassDock) { v ->
+                upd { it.copy(hyperGlassDock = v) }
+            }
+            ToggleItem(Icons.Rounded.BlurOn, stringResource(R.string.hyper_glass_folders), null, s.hyperGlassFolders) { v ->
+                upd { it.copy(hyperGlassFolders = v) }
+            }
+            ToggleItem(Icons.Rounded.BlurOn, stringResource(R.string.hyper_glass_panels), null, s.hyperGlassPanels) { v ->
+                upd { it.copy(hyperGlassPanels = v) }
+            }
+            SliderItem(Icons.Rounded.Opacity, stringResource(R.string.hyper_glass_tint), s.hyperGlassTint, 0f..0.5f, { "${(it * 100).roundToInt()}%" }) { v ->
+                upd { it.copy(hyperGlassTint = v) }
+            }
+        }
         if (ThemeOption.GLASS_OPACITY in spec.options) {
             SliderItem(
                 Icons.Rounded.BlurOn, stringResource(R.string.glass_fluidity), s.glassFluidity / 1.5f,

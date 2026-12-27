@@ -1,5 +1,6 @@
 package com.example.expressivelauncher.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -474,8 +475,22 @@ fun GlassPanel(
     elevation: Dp = 0.dp,
     @Suppress("UNUSED_PARAMETER") blurRadius: Dp = 26.dp,
     overBlur: Boolean = false,
+    /** Hyper: clear frosted glass with this much white over a desktop that is already blurred. */
+    frostTint: Float? = null,
     content: @Composable () -> Unit,
 ) {
+    if (frostTint != null) {
+        Box(
+            modifier.clip(shape)
+                .background(Color.Black.copy(alpha = 0.16f))
+                .background(Color.White.copy(alpha = frostTint))
+                .border(1.dp, Color.White.copy(alpha = 0.35f), shape),
+            propagateMinConstraints = true,
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides contentColor) { content() }
+        }
+        return
+    }
     val spec = com.example.expressivelauncher.ui.theme.LocalThemeSpec.current
     val s = LocalSettings.current
     val useBlur = spec.glass || (spec.accentChrome && s.blurEverywhere && glassEnabled())

@@ -153,6 +153,10 @@ class SettingsStore(context: Context) {
             dockBackground = prefs.getBoolean("dockBackground", d.dockBackground),
             pixelLook = prefs.getBoolean("pixelLook", d.pixelLook),
             dockOpacity = prefs.getFloat("dockOpacity", d.dockOpacity),
+            hyperGlassDock = prefs.getBoolean("hyperGlassDock", d.hyperGlassDock),
+            hyperGlassFolders = prefs.getBoolean("hyperGlassFolders", d.hyperGlassFolders),
+            hyperGlassPanels = prefs.getBoolean("hyperGlassPanels", d.hyperGlassPanels),
+            hyperGlassTint = prefs.getFloat("hyperGlassTint", d.hyperGlassTint),
             dockRadius = prefs.getInt("dockRadius", d.dockRadius),
             clockStyle = enumOf("clockStyle", d.clockStyle),
             showSearchPill = prefs.getBoolean("showSearchPill", d.showSearchPill),
@@ -308,6 +312,10 @@ class SettingsStore(context: Context) {
             .putBoolean("dockBackground", s.dockBackground)
             .putBoolean("pixelLook", s.pixelLook)
             .putFloat("dockOpacity", s.dockOpacity)
+            .putBoolean("hyperGlassDock", s.hyperGlassDock)
+            .putBoolean("hyperGlassFolders", s.hyperGlassFolders)
+            .putBoolean("hyperGlassPanels", s.hyperGlassPanels)
+            .putFloat("hyperGlassTint", s.hyperGlassTint)
             .putInt("dockRadius", s.dockRadius)
             .putString("clockStyle", s.clockStyle.name)
             .putBoolean("showSearchPill", s.showSearchPill)

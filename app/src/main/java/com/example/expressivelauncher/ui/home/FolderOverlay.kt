@@ -110,7 +110,8 @@ fun FolderOverlay(
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Expressive: папка — насыщенная панель акцента, как док и меню стола; у стекла и Lite свой цвет
     val accent = if (spec.accentChrome) accentColors() else null
-    val fg = accent?.onPanel ?: cs.onSurface
+    val frosted = settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && settings.hyperGlassFolders && settings.blurBackground && LocalFx.current.blur
+    val fg = if (frosted) Color.White else accent?.onPanel ?: cs.onSurface
     val apps = remember(folder.children, appMap) { folder.children.distinct().mapNotNull(appMap::get) }
     val default = stringResource(R.string.folder_default_name)
     var title by remember(folder.id) { mutableStateOf(folder.title) }
@@ -211,6 +212,7 @@ fun FolderOverlay(
                 contentColor = fg,
                 // Стол под папкой уже размыт одним слоем: сквозь стекло видно его, обои не подкладываем
                 overBlur = blur,
+                frostTint = if (frosted) settings.hyperGlassTint else null,
                 modifier = Modifier.padding(20.dp).widthIn(max = if (large) 640.dp else 480.dp).fillMaxWidth()
                     .onGloballyPositioned { target = it.boundsInParent(); panelBounds = it.boundsInRoot() }
                     // The panel itself grows out of the folder tile and changes shape on the way

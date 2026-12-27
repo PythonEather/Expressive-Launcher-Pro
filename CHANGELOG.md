@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta35
+
+- Hyper (Beta): frosted glass for the dock, folders, buttons and page previews, with switches and a whiteness slider. Long-press opens edit mode directly, and page previews now show app icons.
+
 ## 1.0beta34
 
 - Hyper (Beta): no home search bar, dock hidden in edit mode, selection circles, a centred trash button, page previews only while dragging, and a new widget grid.

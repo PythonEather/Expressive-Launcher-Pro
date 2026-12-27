@@ -759,4 +759,9 @@
     <string name="hyper_settings" translatable="false">Settings</string>
     <string name="folder_edit" translatable="false">Edit folder</string>
     <string name="folder_auto_sort" translatable="false">Sort apps automatically</string>
+    <string name="hyper_glass_dock" translatable="false">Frosted glass dock</string>
+    <string name="hyper_glass_dock_hint" translatable="false">Off: icons sit straight on the wallpaper</string>
+    <string name="hyper_glass_folders" translatable="false">Frosted glass folders</string>
+    <string name="hyper_glass_panels" translatable="false">Frosted glass buttons and previews</string>
+    <string name="hyper_glass_tint" translatable="false">Glass whiteness</string>
 </resources>
