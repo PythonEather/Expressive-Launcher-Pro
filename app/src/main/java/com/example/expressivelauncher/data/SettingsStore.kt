@@ -159,6 +159,7 @@ class SettingsStore(context: Context) {
             hyperGlassFolders = prefs.getBoolean("hyperGlassFolders", d.hyperGlassFolders),
             hyperGlassPanels = prefs.getBoolean("hyperGlassPanels", d.hyperGlassPanels),
             hyperSearchPill = prefs.getBoolean("hyperSearchPill", d.hyperSearchPill),
+            hyperGridApplied = prefs.getBoolean("hyperGridApplied", d.hyperGridApplied),
             hyperGlassTint = prefs.getFloat("hyperGlassTint", d.hyperGlassTint),
             dockRadius = prefs.getInt("dockRadius", d.dockRadius),
             clockStyle = enumOf("clockStyle", d.clockStyle),
@@ -321,6 +322,7 @@ class SettingsStore(context: Context) {
             .putBoolean("hyperGlassFolders", s.hyperGlassFolders)
             .putBoolean("hyperGlassPanels", s.hyperGlassPanels)
             .putBoolean("hyperSearchPill", s.hyperSearchPill)
+            .putBoolean("hyperGridApplied", s.hyperGridApplied)
             .putFloat("hyperGlassTint", s.hyperGlassTint)
             .putInt("dockRadius", s.dockRadius)
             .putString("clockStyle", s.clockStyle.name)

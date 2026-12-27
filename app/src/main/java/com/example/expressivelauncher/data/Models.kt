@@ -295,6 +295,8 @@ data class Settings(
     val hyperGlassPanels: Boolean = true,
     val hyperGlassTint: Float = 0.14f,
     val hyperSearchPill: Boolean = true,
+    /** The 4 column grid and 4 slot dock of Hyper were set once; later changes are the user's. */
+    val hyperGridApplied: Boolean = false,
     val dockOpacity: Float = 0.82f,
     val dockRadius: Int = 36,
     val dockHeight: Int = 84,

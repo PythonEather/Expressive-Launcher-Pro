@@ -1968,9 +1968,13 @@ private fun HomeCell(
                 concealed = { key -> portal.concealsFolderApp(item.id, key) },
             )
             ItemType.WIDGET -> {
+                // Hyper: widget edges line up with the icon edges of the same columns
+                val side = if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+                    ((cellW - homeIconSize(cellW, cellH, settings.iconScale, settings.showHomeLabels)) / 2).coerceAtLeast(4.dp)
+                } else 4.dp
                 val card: @Composable (HomeItem) -> Unit = { shown ->
-                    if (isBuiltinWidget(shown.provider)) BuiltinWidget(shown.provider, wakeCount, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
-                    else HomeWidget(shown, vm.widgets, widgetsVisible, Modifier.fillMaxSize().padding(4.dp))
+                    if (isBuiltinWidget(shown.provider)) BuiltinWidget(shown.provider, wakeCount, widgetsVisible, Modifier.fillMaxSize().padding(horizontal = side, vertical = 4.dp))
+                    else HomeWidget(shown, vm.widgets, widgetsVisible, Modifier.fillMaxSize().padding(horizontal = side, vertical = 4.dp))
                 }
                 if (settings.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) HyperStackBox(item, card)
                 else WidgetStackBox(item) { card(item) }

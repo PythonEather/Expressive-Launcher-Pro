@@ -70,6 +70,15 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             if (!existing) syncClock()
             settings.map { it.clockStyle }.distinctUntilChanged().drop(1).collect { syncClock() }
         }
+        // Hyper starts as four columns with four dock icons, once
+        viewModelScope.launch {
+            repo.loaded.first { it }
+            settings.map { it.style == com.example.expressivelauncher.data.LauncherStyle.HYPER && !it.hyperGridApplied }
+                .distinctUntilChanged()
+                .collect { due ->
+                    if (due) updateSettings { it.copy(columns = 4, dockCount = 4, hyperGridApplied = true) }
+                }
+        }
         viewModelScope.launch {
             settings.map { it.effectiveIconTheme }.distinctUntilChanged().collect(repo::setIconTheme)
         }

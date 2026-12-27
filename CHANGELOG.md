@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta51
+
+- Hyper: four column grid and four dock icons. You can still change both in settings.
+- Hyper: widgets line up with the icons around them.
+
 ## 1.0beta50
 
 - Hyper: smoother widget stacks. The top card lifts and fades into the next one, and quick flicks are no longer lost.
