@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0beta39
+
+- Import MTZ themes as icon packs (Add your own theme). Only the icons are used; nothing is applied to the system.
+
 ## 1.0beta38
 
 - Sharper app icons: the largest artwork each app ships is used now.

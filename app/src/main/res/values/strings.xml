@@ -257,7 +257,7 @@
     <string name="icon_themes_hint">Installed packs and your own themes from a file</string>
     <string name="icon_theme_system">System icons</string>
     <string name="icon_theme_import">Add your own theme</string>
-    <string name="icon_theme_import_hint">A ZIP archive with icons</string>
+    <string name="icon_theme_import_hint">A ZIP or MTZ file with icons</string>
     <string name="icon_theme_imported">Theme added and applied</string>
     <string name="icon_theme_failed">No icons found in this file. It must be a ZIP; icon packs distributed as APKs just need installing and will appear here</string>
     <string name="icon_theme_mask">Crop theme icons to shape</string>

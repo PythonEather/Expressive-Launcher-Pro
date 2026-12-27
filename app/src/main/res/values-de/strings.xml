@@ -229,7 +229,7 @@
     <string name="icon_themes_hint">Installierte Pakete und eigene Designs aus Dateien</string>
     <string name="icon_theme_system">Systemsymbole</string>
     <string name="icon_theme_import">Eigenes Design hinzufügen</string>
-    <string name="icon_theme_import_hint">ZIP-Datei mit Symbolen</string>
+    <string name="icon_theme_import_hint">ZIP- oder MTZ-Datei mit Symbolen</string>
     <string name="icon_theme_imported">Design hinzugefügt und angewendet</string>
     <string name="icon_theme_failed">Keine Symbole gefunden. ZIP verwenden oder das Symbolpaket als APK installieren, damit es hier erscheint</string>
     <string name="icon_theme_mask">Symbole auf Form zuschneiden</string>

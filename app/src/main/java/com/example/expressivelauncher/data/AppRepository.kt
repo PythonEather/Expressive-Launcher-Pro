@@ -767,7 +767,10 @@ class AppRepository(
             val layer = createBitmap(s, s)
             m.setBounds(0, 0, s, s)
             m.draw(Canvas(layer))
-            c.drawBitmap(layer, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+            // Icon pack masks are opaque where they cut; MIUI masks are opaque where the icon stays
+            val keeps = android.graphics.Color.alpha(layer.getPixel(s / 2, s / 2)) > 127
+            val mode = if (keeps) PorterDuff.Mode.DST_IN else PorterDuff.Mode.DST_OUT
+            c.drawBitmap(layer, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(mode) })
         }
         t.filter.upon?.let(t::drawable)?.let {
             it.setBounds(0, 0, s, s)

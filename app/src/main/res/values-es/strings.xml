@@ -229,7 +229,7 @@
     <string name="icon_themes_hint">Paquetes instalados y temas propios</string>
     <string name="icon_theme_system">Iconos del sistema</string>
     <string name="icon_theme_import">Añadir tema propio</string>
-    <string name="icon_theme_import_hint">Archivo ZIP de iconos</string>
+    <string name="icon_theme_import_hint">Archivo ZIP o MTZ de iconos</string>
     <string name="icon_theme_imported">Tema añadido y aplicado</string>
     <string name="icon_theme_failed">No hay iconos. Usa un ZIP o instala el APK del paquete para que aparezca aquí</string>
     <string name="icon_theme_mask">Recortar iconos según la forma</string>

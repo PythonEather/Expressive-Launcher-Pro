@@ -137,8 +137,9 @@ private class FileTheme(private val dir: File, private val res: Resources, filte
         }.getOrNull()
     }
 
+    // MTZ themes name some icons after the activity class (dialer vs contacts share one package)
     override fun iconFor(pkg: String, cls: String): Drawable? =
-        super.iconFor(pkg, cls) ?: drawable("$pkg/$cls".replace('/', '_')) ?: drawable(pkg)
+        super.iconFor(pkg, cls) ?: drawable("$pkg/$cls".replace('/', '_')) ?: drawable(cls) ?: drawable(pkg)
 
     override fun allDrawables(): List<String> =
         files.values.map { it.nameWithoutExtension }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
@@ -232,33 +233,42 @@ class IconThemeManager(private val context: Context) {
             dir.mkdirs()
             var total = 0L
             var count = 0
+            fun save(input: InputStream, target: File) {
+                check(++count <= MAX_FILES) { "too many files" }
+                target.outputStream().use { out ->
+                    val buf = ByteArray(16 * 1024)
+                    var entryBytes = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        entryBytes += n
+                        total += n
+                        check(entryBytes <= MAX_FILE_BYTES && total <= MAX_TOTAL_BYTES) { "archive too large" }
+                        out.write(buf, 0, n)
+                    }
+                }
+            }
+            val mtz = isMtz(uri)
             context.contentResolver.openInputStream(uri)?.use { raw ->
                 ZipInputStream(raw.buffered()).use { zip ->
                     while (true) {
                         val entry = zip.nextEntry ?: break
                         if (entry.isDirectory) continue
+                        if (mtz) {
+                            // Strict: only the "icons" entry of an MTZ theme is ever opened or saved
+                            if (entry.name == MTZ_ICONS) readMtzIcons(ZipInputStream(zip), dir, ::save) // not closed: it would close the outer zip
+                            continue
+                        }
                         val base = entry.name.substringAfterLast('/').substringAfterLast('\\')
                         val ext = base.substringAfterLast('.', "").lowercase()
                         val keep = ext in IMAGE_EXT || base.equals(FILTER, true) || base.equals(THEME_JSON, true)
                         if (!keep || base.startsWith(".")) continue
-                        check(++count <= MAX_FILES) { "too many files" }
-                        val target = File(dir, safeName(if (ext in IMAGE_EXT) base else base.lowercase()))
-                        target.outputStream().use { out ->
-                            val buf = ByteArray(16 * 1024)
-                            var entryBytes = 0L
-                            while (true) {
-                                val n = zip.read(buf)
-                                if (n < 0) break
-                                entryBytes += n
-                                total += n
-                                check(entryBytes <= MAX_FILE_BYTES && total <= MAX_TOTAL_BYTES) { "archive too large" }
-                                out.write(buf, 0, n)
-                            }
-                        }
+                        save(zip, File(dir, safeName(if (ext in IMAGE_EXT) base else base.lowercase())))
                     }
                 }
             } ?: error("cannot open")
             check(dir.listFiles().orEmpty().any { it.extension.lowercase() in IMAGE_EXT }) { "no icons" }
+            if (mtz) writeMtzFilter(dir)
             val filterFile = File(dir, FILTER)
             if (filterFile.exists()) filterFile.inputStream().use(::parseStream) // повреждённый XML отклоняем сразу
             val declared = runCatching { JSONObject(File(dir, THEME_JSON).readText()).optString("name") }.getOrNull().orEmpty()
@@ -270,6 +280,53 @@ class IconThemeManager(private val context: Context) {
         }
         refresh()
         return IconThemeInfo("file:${dir.name}", _themes.value.firstOrNull { it.id == "file:${dir.name}" }?.name ?: dir.name, true)
+    }
+
+    /** Looks at entry names only, before anything is written. */
+    private fun isMtz(uri: Uri): Boolean =
+        context.contentResolver.openInputStream(uri)?.use { raw ->
+            ZipInputStream(raw.buffered()).use { zip ->
+                generateSequence { zip.nextEntry }.any { it.name == MTZ_ICONS || it.name == MTZ_INFO }
+            }
+        } ?: false
+
+    /** Takes the static icons from the MTZ "icons" zip; the sharpest density wins. Animated icons are skipped. */
+    private fun readMtzIcons(zip: ZipInputStream, dir: File, save: (InputStream, File) -> Unit) {
+        val best = HashMap<String, Int>()
+        while (true) {
+            val entry = zip.nextEntry ?: break
+            if (entry.isDirectory) continue
+            val path = entry.name
+            val base = path.substringAfterLast('/')
+            val folder = path.substringBeforeLast('/', "")
+            if (base.startsWith(".") || base.substringAfterLast('.', "").lowercase() !in IMAGE_EXT) continue
+            if ("fancy_icons" in path || "animating" in path) continue
+            if (folder.isNotEmpty() && !folder.substringAfterLast('/').startsWith("drawable")) continue
+            val rank = when {
+                "xxxhdpi" in folder -> 4
+                "xxhdpi" in folder -> 3
+                "xhdpi" in folder -> 2
+                else -> 1
+            }
+            val name = safeName(base)
+            if (rank <= (best[name] ?: 0)) continue
+            best[name] = rank
+            save(zip, File(dir, name))
+        }
+    }
+
+    /** MIUI's plate, mask and border for unthemed apps, written as the appfilter.xml the launcher already reads. */
+    private fun writeMtzFilter(dir: File) {
+        fun has(name: String) = File(dir, "$name.png").exists()
+        val back = listOf("icon_pattern", "icon_background").firstOrNull(::has)
+        val xml = buildString {
+            append("<resources>")
+            if (back != null) append("<iconback img1=\"$back\"/><scale factor=\"0.8\"/>")
+            if (has("icon_mask")) append("<iconmask img1=\"icon_mask\"/>")
+            if (has("icon_border")) append("<iconupon img1=\"icon_border\"/>")
+            append("</resources>")
+        }
+        File(dir, FILTER).writeText(xml)
     }
 
     fun delete(id: String) {
@@ -291,6 +348,8 @@ class IconThemeManager(private val context: Context) {
         const val FILTER = "appfilter.xml"
         const val THEME_JSON = "theme.json"
         const val META = ".meta.json"
+        const val MTZ_ICONS = "icons"
+        const val MTZ_INFO = "description.xml"
         const val MAX_FILES = 20_000
         const val MAX_FILE_BYTES = 8L * 1024 * 1024
         const val MAX_TOTAL_BYTES = 400L * 1024 * 1024

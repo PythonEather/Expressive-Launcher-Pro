@@ -261,7 +261,7 @@
     <string name="icon_themes_hint">Установленные наборы и свои темы из файла</string>
     <string name="icon_theme_system">Системные значки</string>
     <string name="icon_theme_import">Добавить свою тему</string>
-    <string name="icon_theme_import_hint">ZIP-архив со значками</string>
+    <string name="icon_theme_import_hint">ZIP или MTZ со значками</string>
     <string name="icon_theme_imported">Тема добавлена и применена</string>
     <string name="icon_theme_failed">В этом файле не нашлось значков. Нужен ZIP; наборы в виде APK просто установите, и они появятся здесь</string>
     <string name="icon_theme_mask">Обрезать значки темы формой</string>

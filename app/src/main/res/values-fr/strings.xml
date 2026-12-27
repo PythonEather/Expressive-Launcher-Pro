@@ -229,7 +229,7 @@
     <string name="icon_themes_hint">Packs installés et thèmes importés</string>
     <string name="icon_theme_system">Icônes système</string>
     <string name="icon_theme_import">Ajouter un thème</string>
-    <string name="icon_theme_import_hint">Fichier ZIP d’icônes</string>
+    <string name="icon_theme_import_hint">Fichier ZIP ou MTZ d’icônes</string>
     <string name="icon_theme_imported">Thème ajouté et appliqué</string>
     <string name="icon_theme_failed">Aucune icône trouvée. Utilisez un ZIP ou installez le pack APK pour le voir ici</string>
     <string name="icon_theme_mask">Découper les icônes selon la forme</string>
