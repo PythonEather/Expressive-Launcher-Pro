@@ -28,11 +28,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalWindowInfo
+import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,7 +56,13 @@ import androidx.core.graphics.drawable.toBitmap
 import com.example.expressivelauncher.R
 import com.example.expressivelauncher.data.AppInfo
 import com.example.expressivelauncher.data.displayLabel
+import com.example.expressivelauncher.ui.LocalSettings
 import com.example.expressivelauncher.ui.components.AppIconImage
+import com.example.expressivelauncher.ui.components.WallpaperBlur
+import com.example.expressivelauncher.ui.components.WallpaperGlass
+import com.example.expressivelauncher.ui.components.softColor
+import com.example.expressivelauncher.ui.components.softFill
+import com.example.expressivelauncher.ui.components.softGlass
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CoroutineScope
@@ -138,6 +150,8 @@ internal fun Modifier.minusOnePull(state: MinusOneState, enabled: () -> Boolean)
         .nestedScroll(connection)
 }
 
+private val Dark = Color(0xFF111113)
+
 private class Feed(val open: Intent, val icon: ImageBitmap?)
 
 private fun findFeed(context: Context, vararg packages: String): Feed? = packages.firstNotNullOfOrNull { name ->
@@ -148,6 +162,30 @@ private fun findFeed(context: Context, vararg packages: String): Feed? = package
 
 private fun Context.open(intent: Intent) {
     runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+/** Blurred wallpaper with a dark veil, standing still while the page slides over it, as in the drawer. */
+@Composable
+private fun Modifier.frostedWall(state: MinusOneState): Modifier {
+    val context = LocalContext.current
+    val screen = LocalWindowInfo.current.containerSize
+    val strength = LocalSettings.current.blurStrength
+    val key = WallpaperGlass.key
+    LaunchedEffect(screen, strength, key) { WallpaperBlur.ensure(context, screen, strength) }
+    return drawBehind {
+        val frame = WallpaperBlur.frame
+        if (frame == null) {
+            drawRect(Dark)
+        } else {
+            val dx = WallpaperBlur.parallax * (frame.wallWidth - screen.width).coerceAtLeast(0f)
+            clipRect {
+                translate((1f - state.progress) * size.width - dx, 0f) {
+                    scale(1f / frame.scale, pivot = Offset.Zero) { drawImage(frame.image) }
+                }
+            }
+            drawRect(Color.Black.copy(alpha = 0.35f))
+        }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -171,8 +209,12 @@ internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: 
         Modifier
             .fillMaxSize()
             .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
-            .graphicsLayer { translationX = -(1f - state.progress) * size.width }
-            .background(Color.Black)
+            // Moved by placement, not by a layer, so the glass pieces learn where they are and take the right colours
+            .layout { measurable, constraints ->
+                val placed = measurable.measure(constraints)
+                layout(placed.width, placed.height) { placed.place(-((1f - state.progress) * placed.width).roundToInt(), 0) }
+            }
+            .frostedWall(state)
             .draggable(
                 rememberDraggableState { state.dragBy(it / width) },
                 Orientation.Horizontal,
@@ -188,7 +230,7 @@ internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: 
             color = Color.White, fontSize = 24.sp,
         )
         Box(
-            Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).background(HyperWidgetBlack)
+            Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).softFill(Dark, CircleShape)
                 .clickable { context.open(Intent("android.search.action.GLOBAL_SEARCH")) }
                 .padding(horizontal = 18.dp),
             contentAlignment = Alignment.CenterStart,
@@ -203,7 +245,7 @@ internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: 
                 if (app != null) Shortcut(app.displayLabel, { onLaunch(app) }, { save(keys - key) }) { AppIconImage(app, 52.dp, showBadge = false) }
             }
             Shortcut(stringResource(R.string.hyper_add_app), { adding = true }) {
-                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(HyperWidgetBlack), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).softFill(Dark, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                     Text("+", color = Color.White, fontSize = 26.sp)
                 }
             }
@@ -222,7 +264,8 @@ internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: 
     }
     if (adding) AlertDialog(
         onDismissRequest = { adding = false },
-        containerColor = HyperWidgetBlack,
+        containerColor = softColor(Dark),
+        modifier = Modifier.softGlass(MaterialTheme.shapes.extraLarge, Dark, blur = false),
         titleContentColor = Color.White,
         title = { Text(stringResource(R.string.hyper_add_app)) },
         text = {
@@ -245,7 +288,7 @@ internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: 
 @Composable
 private fun FeedIcon(feed: Feed) {
     if (feed.icon != null) Image(feed.icon, null, Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)))
-    else Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(HyperWidgetBlack))
+    else Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Dark))
 }
 
 @OptIn(ExperimentalFoundationApi::class)

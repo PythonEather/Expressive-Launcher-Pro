@@ -39,6 +39,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.example.expressivelauncher.R
+import com.example.expressivelauncher.ui.components.hyperSoftLight
+import com.example.expressivelauncher.ui.components.softFill
+import com.example.expressivelauncher.ui.components.softGlass
+import com.example.expressivelauncher.ui.components.softGlassOn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -46,7 +50,7 @@ private val Tile = Color(0xFF151517)
 private val Grey = Color(0xFF98989F)
 private val Link = Color(0xFF3B9BFF)
 
-/** The HyperOS "Add widgets" sheet: solid black, live previews, an Add button under each. */
+/** The HyperOS "Add widgets" sheet: dark glass, live previews, an Add button under each. Solid black with Soft Light off. */
 @Composable
 internal fun HyperWidgetPicker(
     groups: List<WidgetGroup>,
@@ -70,7 +74,7 @@ internal fun HyperWidgetPicker(
     ) {
         Column(
             drag.panel.windowInsetsPadding(WindowInsets.statusBars).padding(top = 24.dp).fillMaxSize()
-                .clip(shape).background(Color.Black)
+                .then(if (softGlassOn()) Modifier.softGlass(shape, Color.Black) else Modifier.clip(shape).background(Color.Black))
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .windowInsetsPadding(WindowInsets.navigationBars).imePadding(),
         ) {
@@ -78,7 +82,7 @@ internal fun HyperWidgetPicker(
                 Box(Modifier.size(36.dp, 4.dp).clip(CircleShape).background(Color(0xFF3A3A3E)))
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { if (group != null) group = null else onDismiss() }) {
+                IconButton(onClick = { if (group != null) group = null else onDismiss() }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                     Icon(if (group != null) Icons.Rounded.ArrowBack else Icons.Rounded.Close, null, tint = Color.White)
                 }
                 Text(
@@ -86,13 +90,13 @@ internal fun HyperWidgetPicker(
                     Modifier.weight(1f), color = Color.White, textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                IconButton(onClick = { searching = !searching; query = ""; group = null }) {
+                IconButton(onClick = { searching = !searching; query = ""; group = null }, modifier = Modifier.hyperSoftLight(CircleShape, 4.dp)) {
                     Icon(Icons.Rounded.Search, stringResource(R.string.widget_search_placeholder), tint = Color.White)
                 }
             }
             if (searching) Box(
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(46.dp)
-                    .clip(CircleShape).background(Tile).padding(horizontal = 18.dp),
+                    .clip(CircleShape).softFill(Tile, CircleShape).padding(horizontal = 18.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (query.isEmpty()) Text(stringResource(R.string.widget_search_placeholder), color = Grey)
@@ -124,7 +128,7 @@ internal fun HyperWidgetPicker(
                         }
                         items(others, key = { "app:" + it.pkg }) { g ->
                             Column(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Tile)
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).softFill(Tile, RoundedCornerShape(22.dp))
                                     .clickable { group = g }.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -150,7 +154,7 @@ private fun Entry(label: String, onAdd: () -> Unit, preview: @Composable () -> U
         preview()
         Text(label, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box(
-            Modifier.clip(CircleShape).background(Tile).clickable(onClick = onAdd).padding(horizontal = 28.dp, vertical = 7.dp),
+            Modifier.clip(CircleShape).softFill(Tile, CircleShape).clickable(onClick = onAdd).padding(horizontal = 28.dp, vertical = 7.dp),
         ) { Text(stringResource(R.string.hyper_add), color = Link) }
     }
 }

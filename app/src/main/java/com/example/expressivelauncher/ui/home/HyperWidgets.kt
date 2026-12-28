@@ -132,15 +132,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/** The solid face of every widget in Hyper. */
-internal val HyperWidgetBlack = Color(0xFF111113)
-
-@Composable
-private fun solid() = LocalSettings.current.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
-
-// White on the black Hyper cards, dark on the frosted cards of the other themes
-private val Ink: Color @Composable get() = if (solid()) Color.White else Color(0xFF17181C)
-private val Faint: Color @Composable get() = if (solid()) Color(0x99FFFFFF) else Color(0x9917181C)
+private val Ink = Color(0xFF17181C)
+private val Faint = Color(0x9917181C)
 private val Blue = Color(0xFF2F7BFF)
 private val Sky = listOf(Color(0xFF3566C8), Color(0xFF8FB8F2))
 private val Violet = listOf(Color(0xFF6258E8), Color(0xFFA9A0F5))
@@ -231,10 +224,7 @@ private fun HwCard(
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.93f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "press")
-    val solid = solid()
-    val back = if (solid) {
-        Modifier.background(HyperWidgetBlack)
-    } else if (fill == null) {
+    val back = if (fill == null) {
         Modifier.hyperGlass(shape, LocalSettings.current.hyperGlassTint).background(Color.White.copy(alpha = 0.55f))
     } else {
         Modifier.background(Brush.verticalGradient(fill))
@@ -243,10 +233,10 @@ private fun HwCard(
     BoxWithConstraints(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).then(back)
             .then(
-                if (solid) Modifier
+                if (softGlassOn()) Modifier
                 else Modifier.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(0.8f), Color.White.copy(0.08f), Color.White.copy(0.4f))), shape),
             )
-            .then(if (solid) Modifier else Modifier.hyperSoftLight(shape))
+            .hyperSoftLight(shape)
             .combinedClickable(interactionSource = touch, indication = null, onClick = onClick, onLongClick = {}),
     ) {
         Scale(min(maxWidth, maxHeight), density).content()
@@ -675,7 +665,7 @@ private fun DateCard(now: Date, is24: Boolean, modifier: Modifier) {
             Text("${d.year}/${d.monthValue}  ${d.weekday()}", color = Ink, fontSize = sp(0.09f))
             Text("${d.dayOfMonth}", color = Ink, fontSize = sp(0.34f), lineHeight = sp(0.38f))
             Spacer(Modifier.weight(1f))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(if (solid()) 0.12f else 0.7f)).padding(8.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(0.7f)).padding(8.dp)) {
                 Text(next?.title ?: if (granted) "Free day" else "Allow calendar", color = Ink, fontSize = sp(0.08f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (next != null) Text(until(next, now, is24), color = Faint, fontSize = sp(0.07f), maxLines = 1)
             }

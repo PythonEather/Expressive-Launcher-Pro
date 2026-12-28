@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0beta58
+
+- Hyper: Soft Light Glass is back on widgets and the edit-mode buttons, with widget colours as before.
+- Hyper: the new widget sheet and -1 screen now use Soft Light Glass too.
+
 ## 1.0beta57
 
 - Hyper: new -1 screen. Swipe right on the first home page for widgets, your own app shortcuts, and buttons that open Discover and App vault.

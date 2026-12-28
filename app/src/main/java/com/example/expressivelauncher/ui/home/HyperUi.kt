@@ -74,8 +74,10 @@ internal fun HyperEditBar(geometry: HomeGeometry, onDone: () -> Unit, onWallpape
 @Composable
 private fun BarButton(glyph: BarGlyph, label: Int, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val s = com.example.expressivelauncher.ui.LocalSettings.current
+        val glass = if (s.hyperGlassPanels) Modifier.hyperGlass(CircleShape, s.hyperGlassTint) else Modifier.softFill(Frost, CircleShape)
         Box(
-            Modifier.size(56.dp).clip(CircleShape).background(Color(0xA61C201E)).clickable(onClick = onClick),
+            Modifier.size(56.dp).then(glass).clip(CircleShape).hyperSoftLight(CircleShape).clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) { BarIcon(glyph) }
         Text(stringResource(label), color = Color.White, style = MaterialTheme.typography.labelMedium)
