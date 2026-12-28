@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.expressivelauncher.LauncherViewModel
 import com.example.expressivelauncher.R
+import com.example.expressivelauncher.ui.LocalSettings
 import com.example.expressivelauncher.data.GestureAccessibilityService
 import com.example.expressivelauncher.data.LockClockFace
 import com.example.expressivelauncher.data.LockCollectionsStore
@@ -99,6 +100,11 @@ internal fun LockScreenPage(vm: LauncherViewModel, actions: HomeActions) {
             stringResource(R.string.lock_preview_test_hint),
             onClick = actions::previewLockScreen,
         )
+        if (LocalSettings.current.style == com.example.expressivelauncher.data.LauncherStyle.HYPER) {
+            ToggleItem(Icons.Rounded.Lock, stringResource(R.string.lock_hyper_glass), stringResource(R.string.lock_hyper_glass_hint), lock.hyperGlass) {
+                update { current -> current.copy(hyperGlass = it) }
+            }
+        }
         ActionItem(Icons.Rounded.Fingerprint, stringResource(R.string.lock_system_security), stringResource(R.string.lock_system_security_hint), onClick = {
             runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
         })

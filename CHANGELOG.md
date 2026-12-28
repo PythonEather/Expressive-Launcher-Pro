@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0beta61
+
+- Hyper lock screen rebuilt after HyperOS 4: long-press it for "My sets" and ready-made looks.
+- New style editor: 16 clock layouts, fonts, size, boldness, effects, colours, signature and wallpaper zoom.
+- Depth effect: the picture's subject can cover the clock.
+- Notifications stack and expand, and the clock shrinks to make room.
+- New wake animations: Rise, Zoom and Fade.
+- Soft Light Glass on the Hyper lock screen, with its own switch in Lock screen settings.
+
 ## 1.0beta60
 
 - Picking several icons and dragging them now gathers them under your finger in a flowing stack.

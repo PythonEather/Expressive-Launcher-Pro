@@ -776,4 +776,6 @@
     <string name="page_ios">iPhone</string>
     <string name="drawer_stays">Оставаться в меню приложений</string>
     <string name="drawer_stays_hint">После выхода из приложения, открытого из меню, вы вернётесь в меню</string>
+    <string name="lock_hyper_glass">Soft Light Glass</string>
+    <string name="lock_hyper_glass_hint">Стекло на кнопках и уведомлениях экрана блокировки Hyper</string>
 </resources>

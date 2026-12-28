@@ -212,6 +212,7 @@ class SettingsStore(context: Context) {
                 clockBlur = prefs.getFloat("lockClockBlur", d.lockScreen.clockBlur).coerceIn(0f, 1f),
                 leftShortcut = enumOf("lockLeftShortcut", d.lockScreen.leftShortcut),
                 rightShortcut = enumOf("lockRightShortcut", d.lockScreen.rightShortcut),
+                hyperGlass = prefs.getBoolean("lockHyperGlass", true),
             ),
             swipeUp = enumOf("swipeUp", d.swipeUp),
             swipeDown = enumOf("swipeDown", d.swipeDown),
@@ -361,6 +362,7 @@ class SettingsStore(context: Context) {
             .putFloat("lockDepth", s.lockScreen.depth)
             .putFloat("lockRoundness", s.lockScreen.roundness)
             .putBoolean("lockDate", s.lockScreen.date)
+            .putBoolean("lockHyperGlass", s.lockScreen.hyperGlass)
             .putBoolean("lockBattery", s.lockScreen.battery)
             .putBoolean("lockAlarm", s.lockScreen.alarm)
             .putBoolean("lockCalendar", s.lockScreen.calendar)

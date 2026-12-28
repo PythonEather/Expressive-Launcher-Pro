@@ -136,6 +136,8 @@ data class LockScreenOptions(
     val clockBlur: Float = 0f,
     val leftShortcut: LockShortcut = LockShortcut.FLASHLIGHT,
     val rightShortcut: LockShortcut = LockShortcut.CAMERA,
+    /** Soft Light Glass on the Hyper theme lock screen. */
+    val hyperGlass: Boolean = true,
 )
 
 enum class GestureAction { NONE, NOTIFICATIONS, DRAWER, LOCK, SETTINGS, SEARCH, RECENTS, ASSISTANT }

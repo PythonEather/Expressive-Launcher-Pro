@@ -14,7 +14,10 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.BatteryManager
 import android.os.Build
+import android.text.format.DateFormat
+import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,75 +33,29 @@ import com.example.expressivelauncher.ui.components.BoxBlur
 import com.example.expressivelauncher.ui.components.BuiltinWallpaper
 import com.example.expressivelauncher.ui.components.GpuBlur
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 
-internal const val EFFECT_SOLID = 0
-internal const val EFFECT_BLEND = 1
-internal const val EFFECT_GLASS = 2
-internal const val EFFECT_OUTLINE = 3
-internal const val EFFECT_OVERLAP = 4
+internal val DateStyleNames = listOf("Fri 14 Aug", "Aug 14, Fri", "Friday", "14/8", "Off")
+private val DatePatterns = listOf("EEE d MMM", "MMM d EEE", "EEEE", "d/M", "")
 
-/** One saved Hyper lock screen. Sizes are fractions of the screen, so previews match the real thing. */
-internal data class HyperLockStyle(
-    val font: Int = 1,
-    val layout: Int = 0,
-    val effect: Int = EFFECT_SOLID,
-    val alpha: Float = 0.95f,
-    val hourColor: Int = -1,
-    val minuteColor: Int = -1,
-    val width: Float = 0.6f,
-    val height: Float = 0.34f,
-    val top: Float = 0.15f,
-    val signature: String = "",
-    /** 0 list, 1 stack, 2 number. */
-    val alerts: Int = 1,
-    /** Empty for the current lock wallpaper, "preset:NAME" or "file:NAME". */
-    val wall: String = "",
-    val zoom: Float = 1f,
-    val panX: Float = 0f,
-    val panY: Float = 0f,
-) {
-    fun toJson(): JSONObject = JSONObject()
-        .put("f", font).put("l", layout).put("e", effect).put("a", alpha.toDouble())
-        .put("hc", hourColor).put("mc", minuteColor)
-        .put("w", width.toDouble()).put("h", height.toDouble()).put("t", top.toDouble())
-        .put("s", signature).put("n", alerts).put("p", wall)
-        .put("z", zoom.toDouble()).put("x", panX.toDouble()).put("y", panY.toDouble())
-
-    companion object {
-        fun from(o: JSONObject) = HyperLockStyle(
-            o.optInt("f", 1), o.optInt("l", 0), o.optInt("e", 0), o.optDouble("a", 0.95).toFloat(),
-            o.optInt("hc", -1), o.optInt("mc", -1),
-            o.optDouble("w", 0.6).toFloat(), o.optDouble("h", 0.34).toFloat(), o.optDouble("t", 0.15).toFloat(),
-            o.optString("s", ""), o.optInt("n", 1), o.optString("p", ""),
-            o.optDouble("z", 1.0).toFloat(), o.optDouble("x", 0.0).toFloat(), o.optDouble("y", 0.0).toFloat(),
-        )
-    }
+internal fun hyperDate(date: Date, style: Int): String {
+    val pattern = DatePatterns.getOrElse(style) { DatePatterns[0] }
+    if (pattern.isEmpty()) return ""
+    return SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), pattern), Locale.getDefault()).format(date)
 }
 
-internal object HyperLockStore {
-    private fun prefs(c: Context) = c.getSharedPreferences("hyper_lock", Context.MODE_PRIVATE)
-
-    fun load(c: Context): Pair<List<HyperLockStyle>, Int> {
-        val saved = runCatching {
-            val array = JSONArray(prefs(c).getString("sets", "[]"))
-            List(array.length()) { HyperLockStyle.from(array.getJSONObject(it)) }
-        }.getOrDefault(emptyList())
-        val sets = saved.ifEmpty { listOf(HyperLockStyle()) }
-        return sets to prefs(c).getInt("active", 0).coerceIn(0, sets.lastIndex)
-    }
-
-    fun save(c: Context, sets: List<HyperLockStyle>, active: Int) {
-        val array = JSONArray()
-        sets.forEach { array.put(it.toJson()) }
-        prefs(c).edit().putString("sets", array.toString()).putInt("active", active).apply()
-        // Photos that no saved screen uses any more
-        val used = sets.map { it.wall.removePrefix("file:") }.toSet()
-        c.filesDir.listFiles()?.filter { it.name.startsWith("hyper_lock_") && it.name !in used }?.forEach { it.delete() }
-    }
+/** Everything the clock may show at [date]; the date line itself depends on the style, see [hyperDate]. */
+internal fun clockTime(context: Context, date: Date, is24: Boolean): ClockTime {
+    fun text(pattern: String) = SimpleDateFormat(pattern, Locale.getDefault()).format(date)
+    val battery = context.getSystemService(BatteryManager::class.java)
+        ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+    return ClockTime(
+        text(if (is24) "HH" else "hh"), text("mm"), "", text("EEEE"), text("MMM"), text("d"), battery,
+    )
 }
 
 private fun decodePhoto(file: File): Bitmap? = runCatching {
@@ -116,14 +73,18 @@ private fun decodePhoto(file: File): Bitmap? = runCatching {
     }
 }.getOrNull()
 
+/** The style gallery shows the same few built-in pictures on many cards, so each is drawn once. */
+private val presetWalls = LruCache<String, Bitmap>(6)
+
 @Composable
 internal fun rememberHyperWall(wall: String, fallback: ImageBitmap?): Bitmap? {
     val context = LocalContext.current
-    val own by produceState<Bitmap?>(null, wall) {
-        value = withContext(Dispatchers.IO) {
+    val own by produceState<Bitmap?>(presetWalls.get(wall), wall) {
+        value = presetWalls.get(wall) ?: withContext(Dispatchers.IO) {
             when {
                 wall.startsWith("preset:") -> BuiltinWallpaper.entries
                     .firstOrNull { it.name == wall.removePrefix("preset:") }?.render(720, 1600)
+                    ?.also { presetWalls.put(wall, it) }
                 wall.startsWith("file:") -> decodePhoto(File(context.filesDir, wall.removePrefix("file:")))
                 else -> null
             }
@@ -149,45 +110,7 @@ internal fun rememberHyperBlur(source: Bitmap?, needed: Boolean): Bitmap? {
     return blurred
 }
 
-internal val HyperClockFonts: List<Typeface> by lazy {
-    listOf(
-        Typeface.create("sans-serif-light", Typeface.NORMAL),
-        Typeface.create("sans-serif-condensed", Typeface.BOLD),
-        Typeface.create("sans-serif-black", Typeface.NORMAL),
-        Typeface.create("serif", Typeface.BOLD),
-        Typeface.create("sans-serif-thin", Typeface.NORMAL),
-        Typeface.create("monospace", Typeface.BOLD),
-    )
-}
-
-/** [text] stretched to fill [box]. The scale comes from zeros, so a "1" is not pulled wide. */
-internal fun hyperDigits(text: String, face: Typeface, box: RectF): Path {
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; textSize = 200f }
-    val zeros = text.map { if (it.isDigit()) '0' else it }.joinToString("")
-    val reference = RectF()
-    Path().also { paint.getTextPath(zeros, 0, zeros.length, 0f, 0f, it) }.computeBounds(reference, true)
-    val path = Path()
-    paint.getTextPath(text, 0, text.length, 0f, 0f, path)
-    val own = RectF()
-    path.computeBounds(own, true)
-    path.transform(
-        Matrix().apply {
-            postTranslate(-own.centerX(), -reference.centerY())
-            postScale(box.width() / reference.width().coerceAtLeast(1f), box.height() / reference.height().coerceAtLeast(1f))
-            postTranslate(box.centerX(), box.centerY())
-        },
-    )
-    return path
-}
-
-internal fun hyperClockBox(style: HyperLockStyle, width: Float, height: Float): RectF {
-    val w = width * style.width
-    val h = height * style.height * if (style.layout == 1) 0.42f else 1f
-    val top = height * style.top
-    return RectF((width - w) / 2f, top, (width + w) / 2f, top + h)
-}
-
-private fun wallMatrix(picture: Bitmap, width: Float, height: Float, style: HyperLockStyle): Matrix {
+internal fun wallMatrix(picture: Bitmap, width: Float, height: Float, style: HyperLockStyle): Matrix {
     val scale = maxOf(width / picture.width, height / picture.height) * style.zoom
     val spareX = (picture.width * scale - width) / 2f
     val spareY = (picture.height * scale - height) / 2f
@@ -200,73 +123,187 @@ private fun wallMatrix(picture: Bitmap, width: Float, height: Float, style: Hype
     }
 }
 
+private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+private fun mix(a: RectF, b: RectF, t: Float) =
+    RectF(mix(a.left, b.left, t), mix(a.top, b.top, t), mix(a.right, b.right, t), mix(a.bottom, b.bottom, t))
+
+/** Keeps the shapes of the last frame: they only change with the minute, the style or the box. */
+private class ArtCache {
+    private var key: Any? = null
+    private var art: ClockArt? = null
+    fun get(style: HyperLockStyle, time: ClockTime, box: RectF, w: Float, h: Float): ClockArt {
+        val next = listOf(
+            style.layout, style.font, style.weight, style.effect == EFFECT_OVERLAP, style.signature,
+            style.hourColor, style.minuteColor, time, box.left, box.top, box.right, box.bottom, w, h,
+        )
+        return art?.takeIf { key == next } ?: buildClockArt(style, time, box, w, h).also {
+            key = next
+            art = it
+        }
+    }
+}
+
 /**
- * Wallpaper, date, clock and signature in one canvas. [enter] runs 0..1 when the screen wakes,
- * [lift] is how far the finger has pushed the clock up, in pixels.
+ * Wallpaper, date, clock and signature in one canvas.
+ * [enter] runs 0..1 when the screen wakes, the way [wake] says. [lift] is how far the finger has pushed the
+ * clock up, in pixels, and [leave] 0..1 the unlock zoom that goes with it. [compact] 0..1 shrinks the clock
+ * into one small line at the top. [floor] is the lowest pixel the clock may reach.
  */
 @Composable
 internal fun HyperLockFace(
     style: HyperLockStyle,
     wall: Bitmap?,
-    hours: String,
-    minutes: String,
+    time: ClockTime,
     date: String,
     modifier: Modifier = Modifier,
+    wake: Int = WAKE_ZOOM,
     enter: () -> Float = { 1f },
     lift: () -> Float = { 0f },
+    compact: () -> Float = { 0f },
+    floor: () -> Float = { Float.MAX_VALUE },
+    leave: () -> Float = { 0f },
 ) {
     val blurred = rememberHyperBlur(wall, style.effect == EFFECT_GLASS)
+    val cutout = rememberHyperCutout(wall, style.depth, style.reach)
     val picturePaint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG) }
+    val cache = remember { ArtCache() }
+    val smallCache = remember { ArtCache() }
     Canvas(modifier) {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
         val t = enter()
+        val shown = t.coerceIn(0f, 1f)
         val up = lift()
+        val morph = compact().coerceIn(0f, 1f)
         drawIntoCanvas { canvas ->
             val c = canvas.nativeCanvas
-            c.drawColor(0xFF101018.toInt())
-            if (wall != null && !wall.isRecycled) {
+            c.drawColor(0xFF000000.toInt())
+            val zoom = 1f + (if (wake == WAKE_ZOOM) 0.1f * (1f - t) else 0f) + 0.08f * leave().coerceIn(0f, 1f)
+            fun picture(bitmap: Bitmap, matrix: Matrix) {
                 c.save()
-                val zoom = 1f + 0.1f * (1f - t)
                 c.scale(zoom, zoom, w / 2f, h / 2f)
-                c.drawBitmap(wall, wallMatrix(wall, w, h, style), picturePaint)
+                picturePaint.alpha = (255 * if (wake == WAKE_ZOOM) 1f else shown).toInt()
+                c.drawBitmap(bitmap, matrix, picturePaint)
                 c.restore()
+                picturePaint.alpha = 255
             }
-            val shade = Paint().apply {
-                shader = LinearGradient(0f, 0f, 0f, h * 0.35f, 0x55000000, 0x00000000, Shader.TileMode.CLAMP)
+            if (wall != null && !wall.isRecycled) picture(wall, wallMatrix(wall, w, h, style))
+            if (cutout == null) {
+                val shade = Paint().apply {
+                    shader = LinearGradient(0f, 0f, 0f, h * 0.35f, 0x55000000, 0x00000000, Shader.TileMode.CLAMP)
+                }
+                c.drawRect(0f, 0f, w, h * 0.35f, shade)
             }
-            c.drawRect(0f, 0f, w, h * 0.35f, shade)
 
-            val fade = (t * 1.3f).coerceIn(0f, 1f) * (1f + up / (h * 0.45f)).coerceIn(0f, 1f)
-            val dy = up * 0.8f - (1f - t) * h * 0.07f
+            val gone = (1f + up / (h * 0.45f)).coerceIn(0f, 1f)
+            // "Rise" starts like an always-on display: the clock is already lit, small and high
+            val fade = (if (wake == WAKE_RISE) 1f else (t * 1.3f).coerceIn(0f, 1f)) * gone
+            val dy = up * 0.8f - (if (wake == WAKE_ZOOM) (1f - t) * h * 0.07f else 0f)
+            val rise = if (wake == WAKE_RISE) 0.45f + 0.55f * t else 1f
+
+            val full = hyperClockBox(style, w, h)
+            if (style.layout != LAYOUT_HEADLINE && style.layout != LAYOUT_COVER) {
+                full.bottom = full.bottom.coerceAtMost(maxOf(floor(), full.top + h * 0.09f))
+            }
+            val small = RectF(w * 0.31f, h * 0.105f, w * 0.69f, h * 0.17f)
+
             c.save()
             c.translate(0f, dy)
-            val box = hyperClockBox(style, w, h)
+            c.scale(rise, rise, w / 2f, h * 0.1f)
             val words = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = android.graphics.Color.WHITE
-                alpha = (235 * fade).toInt()
-                textSize = w * 0.046f
-                textAlign = Paint.Align.CENTER
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setShadowLayer(w * 0.015f, 0f, 0f, 0x55000000)
             }
-            if (date.isNotEmpty()) c.drawText(date, w / 2f, box.top - w * 0.045f, words)
-            if (style.signature.isNotEmpty()) c.drawText(style.signature, w / 2f, box.bottom + w * 0.085f, words)
-
-            val face = HyperClockFonts[style.font.coerceIn(0, HyperClockFonts.lastIndex)]
-            val parts = if (style.layout == 1) {
-                listOf(Triple("$hours:$minutes", box, style.hourColor))
-            } else {
-                val part = if (style.effect == EFFECT_OVERLAP) 0.6f else 0.485f
-                listOf(
-                    Triple(hours, RectF(box.left, box.top, box.right, box.top + box.height() * part), style.hourColor),
-                    Triple(minutes, RectF(box.left, box.bottom - box.height() * part, box.right, box.bottom), style.minuteColor),
-                )
+            fun write(text: String, x: Float, y: Float, size: Float, align: Paint.Align, face: Typeface, color: Int, alpha: Float, spacing: Float = 0f) {
+                words.color = color
+                words.alpha = (255 * (alpha * fade).coerceIn(0f, 1f)).toInt()
+                words.textSize = size
+                words.textAlign = align
+                words.typeface = face
+                words.letterSpacing = spacing
+                c.drawText(text, x, y, words)
             }
-            parts.forEach { (text, area, color) ->
-                val path = hyperDigits(text, face, area)
-                drawDigits(c, path, area, color, style, fade, wall, blurred, w, h, dy)
+            val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+
+            /* Layouts made of one or two plain rows move into the small line; the others cross-fade into it. */
+            val slides = style.layout in listOf(
+                LAYOUT_STACKED, LAYOUT_LINE, LAYOUT_TALL, LAYOUT_SMALL, LAYOUT_OUTLINE_DUO, LAYOUT_OFFSET,
+            )
+            val twoRows = style.layout == LAYOUT_STACKED || style.layout == LAYOUT_OUTLINE_DUO || style.layout == LAYOUT_OFFSET
+            val whole = if (slides) fade else fade * (1f - morph * 1.6f).coerceIn(0f, 1f)
+
+            val box = if (slides && !twoRows) mix(full, small, morph) else full
+            val art = cache.get(style, time, box, w, h)
+            if (whole > 0.004f) {
+                art.shapes.forEachIndexed { i, shape ->
+                    c.save()
+                    var path = shape.path
+                    var area = shape.area
+                    if (slides && twoRows && morph > 0f) {
+                        // Two rows slide apart into "hours : minutes" on one line
+                        val gap = w * 0.022f
+                        val target = if (i == 0) RectF(small.left, small.top, w / 2f - gap, small.bottom)
+                        else RectF(w / 2f + gap, small.top, small.right, small.bottom)
+                        val now = mix(area, target, morph)
+                        val move = Matrix().apply { setRectToRect(area, now, Matrix.ScaleToFit.FILL) }
+                        path = Path().also { shape.path.transform(move, it) }
+                        area = now
+                    } else if (!slides) {
+                        c.translate(0f, (small.top - full.top) * morph)
+                    }
+                    drawDigits(c, path, area, shape.color, shape.outline, style, whole, wall, blurred, w, h, dy)
+                    c.restore()
+                }
+            }
+            if (morph > 0.01f) {
+                if (slides && twoRows) {
+                    val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = style.hourColor
+                        alpha = (255 * style.alpha.coerceIn(0.15f, 1f) * fade * morph).toInt()
+                    }
+                    c.drawCircle(w / 2f, small.top + small.height() * 0.32f, w * 0.008f, dot)
+                    c.drawCircle(w / 2f, small.top + small.height() * 0.68f, w * 0.008f, dot)
+                } else if (!slides) {
+                    val line = smallCache.get(style.copy(layout = LAYOUT_LINE), time, small, w, h)
+                    line.shapes.forEach {
+                        drawDigits(c, it.path, it.area, it.color, false, style, fade * morph, wall, blurred, w, h, dy)
+                    }
+                }
+            }
+            // The subject of the picture goes in front of the big clock
+            if (cutout != null && !cutout.isRecycled && wall != null && morph < 0.99f) {
+                c.restore()
+                c.save()
+                c.scale(zoom, zoom, w / 2f, h / 2f)
+                picturePaint.alpha = (255 * (1f - morph) * gone * if (wake == WAKE_ZOOM) 1f else shown).toInt()
+                val matrix = wallMatrix(wall, w, h, style).apply {
+                    preScale(wall.width.toFloat() / cutout.width, wall.height.toFloat() / cutout.height)
+                }
+                c.drawBitmap(cutout, matrix, picturePaint)
+                picturePaint.alpha = 255
+                c.restore()
+                c.save()
+                c.translate(0f, dy)
+                c.scale(rise, rise, w / 2f, h * 0.1f)
+            }
+            // Words stay in front of everything
+            art.labels.forEach {
+                write(it.text, it.x, it.y, it.size, it.align, it.face, it.color, it.alpha * (1f - morph), it.spacing)
+            }
+            if (date.isNotEmpty()) {
+                val spot = dateSpot(style, box, w)
+                if (spot != null) {
+                    val x = mix(spot.first, w / 2f, morph)
+                    val y = mix(spot.second, small.top - w * 0.045f, morph)
+                    write(date, x, y, w * 0.046f, if (morph > 0.5f) Paint.Align.CENTER else spot.third, medium, -1, 0.92f)
+                } else if (morph > 0.01f) {
+                    write(date, w / 2f, small.top - w * 0.045f, w * 0.046f, Paint.Align.CENTER, medium, -1, 0.92f * morph)
+                }
+            }
+            if (style.signature.isNotEmpty() && !usesSignature(style.layout)) {
+                write(style.signature, w / 2f, full.bottom + w * 0.085f, w * 0.046f, Paint.Align.CENTER, medium, -1, 0.92f * (1f - morph))
             }
             c.restore()
         }
@@ -278,6 +315,7 @@ private fun drawDigits(
     path: Path,
     area: RectF,
     color: Int,
+    outline: Boolean,
     style: HyperLockStyle,
     fade: Float,
     wall: Bitmap?,
@@ -291,6 +329,17 @@ private fun drawDigits(
     fun tint(a: Float) {
         paint.color = color
         paint.alpha = (255 * a.coerceIn(0f, 1f)).toInt()
+    }
+    fun stroke(size: Float) {
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = size
+        paint.strokeJoin = Paint.Join.ROUND
+    }
+    if (outline || style.effect == EFFECT_OUTLINE) {
+        tint(strength)
+        stroke(width * 0.008f)
+        c.drawPath(path, paint)
+        return
     }
     when (style.effect) {
         EFFECT_BLEND -> {
@@ -318,8 +367,7 @@ private fun drawDigits(
             }
             tint(strength * 0.3f)
             c.drawPath(path, paint)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = width * 0.005f
+            stroke(width * 0.005f)
             paint.alpha = (255 * fade).toInt()
             paint.shader = LinearGradient(
                 area.left, area.top, area.right, area.bottom,
@@ -328,15 +376,29 @@ private fun drawDigits(
             )
             c.drawPath(path, paint)
         }
-        EFFECT_OUTLINE -> {
-            tint(strength)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = width * 0.008f
-            paint.strokeJoin = Paint.Join.ROUND
-            c.drawPath(path, paint)
-        }
         EFFECT_OVERLAP -> {
             tint(strength * 0.72f)
+            c.drawPath(path, paint)
+        }
+        EFFECT_GRADIENT -> {
+            // From the clock colour down into a see-through tail; white picks up a cool blue
+            val end = if (color == -1) 0xFF8FB8FF.toInt() else -1
+            paint.shader = LinearGradient(0f, area.top, 0f, area.bottom, color, end, Shader.TileMode.CLAMP)
+            paint.alpha = (255 * strength.coerceIn(0f, 1f)).toInt()
+            c.drawPath(path, paint)
+        }
+        EFFECT_NEON -> {
+            val glow = if (color == -1) 0xFF4FD8FF.toInt() else color
+            tint(strength)
+            paint.color = glow
+            paint.alpha = (255 * strength.coerceIn(0f, 1f)).toInt()
+            stroke(width * 0.009f)
+            paint.setShadowLayer(width * 0.045f, 0f, 0f, glow)
+            c.drawPath(path, paint)
+            paint.clearShadowLayer()
+            paint.color = android.graphics.Color.WHITE
+            paint.alpha = (230 * strength.coerceIn(0f, 1f)).toInt()
+            paint.strokeWidth = width * 0.0035f
             c.drawPath(path, paint)
         }
         else -> {

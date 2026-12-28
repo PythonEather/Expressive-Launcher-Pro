@@ -793,4 +793,6 @@
     <string name="page_ios">iPhone</string>
     <string name="drawer_stays">Stay in app drawer</string>
     <string name="drawer_stays_hint">Leaving an app opened from the drawer brings you back to the drawer</string>
+    <string name="lock_hyper_glass">Soft Light Glass</string>
+    <string name="lock_hyper_glass_hint">Glass on the Hyper lock screen buttons and notifications</string>
 </resources>

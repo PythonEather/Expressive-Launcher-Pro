@@ -167,6 +167,7 @@ object LockCollectionsStore {
         put("clockBlur", options.clockBlur.toDouble())
         put("leftShortcut", options.leftShortcut.name)
         put("rightShortcut", options.rightShortcut.name)
+        put("hyperGlass", options.hyperGlass)
     }
 
     private fun fromJson(o: JSONObject): LockCollectionEntry {
@@ -199,6 +200,7 @@ object LockCollectionsStore {
             clockBlur = o.optDouble("clockBlur", d.clockBlur.toDouble()).toFloat().coerceIn(0f, 1f),
             leftShortcut = enumOf("leftShortcut", d.leftShortcut, LockShortcut.entries.toTypedArray()),
             rightShortcut = enumOf("rightShortcut", d.rightShortcut, LockShortcut.entries.toTypedArray()),
+            hyperGlass = o.optBoolean("hyperGlass", d.hyperGlass),
         )
         return LockCollectionEntry(
             id = o.optString("id", UUID.randomUUID().toString()),

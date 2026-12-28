@@ -740,4 +740,6 @@
     <string name="page_ios">iPhone</string>
     <string name="drawer_stays">Rester dans le tiroir</string>
     <string name="drawer_stays_hint">En quittant une appli ouverte depuis le tiroir, vous y revenez</string>
+    <string name="lock_hyper_glass">Soft Light Glass</string>
+    <string name="lock_hyper_glass_hint">Verre sur les boutons et notifications de l’écran de verrouillage Hyper</string>
 </resources>
