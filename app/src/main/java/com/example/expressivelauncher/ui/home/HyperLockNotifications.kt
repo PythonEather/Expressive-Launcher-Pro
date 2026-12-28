@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.layout
@@ -52,7 +53,7 @@ import kotlinx.coroutines.launch
 
 private val CardShape = RoundedCornerShape(26.dp)
 private val CardPlain = Color(0xD12A2B33)
-private val CardVeil = Color(0x3D000000)
+private val CardVeil = Color(0x1F000000)
 
 private fun appName(context: Context, packageName: String): String = runCatching {
     val pm = context.packageManager
@@ -277,8 +278,8 @@ private fun Card(item: LockNotificationItem, onClick: () -> Unit) {
                 val placed = measurable.measure(constraints)
                 layout(placed.width, (placed.height * shrink.value).roundToInt()) { placed.place(0, 0) }
             }
+            .offset { IntOffset(slide.value.roundToInt(), 0) }
             .graphicsLayer {
-                translationX = slide.value
                 alpha = 1f - (abs(slide.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
             }
             .pointerInput(item.key) {

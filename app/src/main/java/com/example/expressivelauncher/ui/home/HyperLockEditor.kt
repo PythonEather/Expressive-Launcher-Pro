@@ -134,7 +134,7 @@ internal fun HyperEditor(
         } else launchPicker()
     }
 
-    LockGlassScope(draft, fallback, glass) {
+    run {
         Box(Modifier.fillMaxSize().background(Color(0xFF17181C))) {
             Column(Modifier.fillMaxSize().systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(
@@ -148,14 +148,15 @@ internal fun HyperEditor(
                 }
                 Text("Zoom and pan with two fingers", color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp)
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
-                    BoxWithConstraints(
+                    LockGlassScope(draft, fallback, glass) { BoxWithConstraints(
                         Modifier.fillMaxHeight().aspectRatio(ratio, matchHeightConstraintsFirst = true)
                             .graphicsLayer {
                                 scaleX = shrink
                                 scaleY = shrink
                                 transformOrigin = TransformOrigin(0.5f, 0f)
                             }
-                            .clip(RoundedCornerShape(30.dp)),
+                            .clip(RoundedCornerShape(30.dp))
+                            .lockGlassFrame(),
                     ) {
                         val w = constraints.maxWidth.toFloat()
                         val h = constraints.maxHeight.toFloat()
@@ -219,7 +220,7 @@ internal fun HyperEditor(
                                 Color.Black.copy(alpha = 0.35f),
                             ) { writing = true }
                         }
-                    }
+                    } }
                 }
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(14.dp),

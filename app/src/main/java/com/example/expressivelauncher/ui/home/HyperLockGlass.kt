@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,8 +29,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.dp
 import com.example.expressivelauncher.ui.LocalSettings
 
@@ -41,7 +41,10 @@ private class LockGlassSource(
     val style: HyperLockStyle,
     val on: Boolean,
     val strength: Float,
-)
+) {
+    /** Where the wallpaper is drawn; glass samples the part of it that lies under itself. */
+    var frame by mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy())
+}
 
 private val LocalLockGlass = compositionLocalOf { LockGlassSource(null, null, HyperLockStyle(), false, 1f) }
 
@@ -54,8 +57,15 @@ internal fun LockGlassScope(style: HyperLockStyle, fallback: ImageBitmap?, on: B
     CompositionLocalProvider(LocalLockGlass provides source, content = content)
 }
 
+/** Marks the box that draws the wallpaper for the glass inside the current scope. */
+@Composable
+internal fun Modifier.lockGlassFrame(): Modifier {
+    val source = LocalLockGlass.current
+    return onGloballyPositioned { source.frame = it }
+}
+
 private fun richer(lift: Float): ColorMatrixColorFilter {
-    val colors = ColorMatrix().apply { setSaturation(1.9f) }
+    val colors = ColorMatrix().apply { setSaturation(1.3f) }
     val keep = 1f - lift
     val add = 255f * lift
     colors.postConcat(
@@ -73,22 +83,23 @@ private fun richer(lift: Float): ColorMatrixColorFilter {
 
 /** Glass with the switch on: blurred wallpaper, [veil], then a light edge. With it off: a plain [plain] fill. */
 @Composable
-internal fun Modifier.lockGlass(shape: Shape, plain: Color, veil: Color = plain.copy(alpha = plain.alpha * 0.45f)): Modifier {
+internal fun Modifier.lockGlass(shape: Shape, plain: Color, veil: Color = Color.White.copy(alpha = 0.1f)): Modifier {
     val source = LocalLockGlass.current
     if (!source.on) return clip(shape).background(plain, shape)
-    val screen = LocalWindowInfo.current.containerSize
-    var spot by remember { mutableStateOf(Offset.Zero) }
-    return onGloballyPositioned { spot = it.positionInRoot() }.clip(shape).drawWithCache {
+    var mine by remember { mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy()) }
+    return onGloballyPositioned { mine = it }.clip(shape).drawWithCache {
         val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
         val outline = path.asAndroidPath()
         val wall = source.wall
         val blurred = source.blurred
-        val at = spot
+        val frame = source.frame?.takeIf { it.isAttached }
+        val me = mine?.takeIf { it.isAttached }
+        val at = if (frame != null && me != null) frame.localPositionOf(me, Offset.Zero) else null
         fun glass(lift: Float, opacity: Float): Paint? {
-            if (wall == null || blurred == null || wall.isRecycled || blurred.isRecycled) return null
+            if (frame == null || at == null || wall == null || blurred == null || wall.isRecycled || blurred.isRecycled) return null
             val picture = BitmapShader(blurred, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
             picture.setLocalMatrix(
-                wallMatrix(wall, screen.width.toFloat(), screen.height.toFloat(), source.style).apply {
+                wallMatrix(wall, frame.size.width.toFloat(), frame.size.height.toFloat(), source.style).apply {
                     preScale(wall.width.toFloat() / blurred.width, wall.height.toFloat() / blurred.height)
                     postTranslate(-at.x, -at.y)
                 },
@@ -99,7 +110,7 @@ internal fun Modifier.lockGlass(shape: Shape, plain: Color, veil: Color = plain.
                 alpha = (255 * opacity.coerceIn(0f, 1f)).toInt()
             }
         }
-        val face = glass(0.08f, 0.94f)
+        val face = glass(0.1f, 1f)
         // half of the stroke is clipped away: the edge is 1.2 dp on screen
         val edge = glass(0.5f, 0.75f * source.strength)?.apply {
             style = Paint.Style.STROKE
@@ -107,7 +118,8 @@ internal fun Modifier.lockGlass(shape: Shape, plain: Color, veil: Color = plain.
         }
         onDrawWithContent {
             if (face != null) drawIntoCanvas { it.nativeCanvas.drawPath(outline, face) }
-            drawPath(path, veil)
+            // Without a wallpaper behind it, this is an ordinary button
+            drawPath(path, if (face != null) veil else plain)
             drawContent()
             if (edge != null) clipPath(path) { drawIntoCanvas { it.nativeCanvas.drawPath(outline, edge) } }
         }

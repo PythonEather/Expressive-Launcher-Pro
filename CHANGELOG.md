@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta63
+
+- Soft Light Glass on the Hyper lock screen now takes the colours that are really under each button, also while it moves.
+- Lighter, clearer glass with less muddy colour.
+- Gallery "Customize" buttons match their own card; buttons on the grey background are plain.
+
 ## 1.0beta62
 
 - Notifications now fly out of the stack one by one and fold back into it.

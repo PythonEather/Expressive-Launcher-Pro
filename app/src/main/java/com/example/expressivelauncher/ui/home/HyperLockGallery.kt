@@ -88,6 +88,7 @@ internal fun HyperGallery(
     now: Date,
     is24: Boolean,
     showDate: Boolean,
+    glass: Boolean,
     onExit: () -> Unit,
     onApply: (HyperLockStyle, Int?) -> Unit,
     onCustomize: (HyperLockStyle, Int?) -> Unit,
@@ -150,12 +151,12 @@ internal fun HyperGallery(
                 ) { page ->
                     if (page >= if (shelf == 0) sets.size else Shelves[shelf - 1].second.size) return@HorizontalPager
                     val (style, index) = chosen(shelf, page)
-                    SetCard(
+                    LockGlassScope(style, fallback, glass) { SetCard(
                         style, fallback, now, is24, showDate, row, page,
                         onApply = { onApply(style, index) },
                         onDelete = { if (index != null) onDelete(index) },
                         onCustomize = { onCustomize(style, index) },
-                    )
+                    ) }
                 }
             }
         }
@@ -195,6 +196,7 @@ private fun SetCard(
                     alpha = 1f - 0.45f * away
                 }
                 .clip(RoundedCornerShape(28.dp))
+                .lockGlassFrame()
                 .combinedClickable(onClick = onApply, onLongClick = onDelete),
         ) {
             HyperLockFace(style, wall, time, date, Modifier.fillMaxSize())

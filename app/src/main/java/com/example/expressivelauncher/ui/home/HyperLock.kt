@@ -40,6 +40,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -54,6 +55,7 @@ import com.example.expressivelauncher.ui.LocalHaptics
 import com.example.expressivelauncher.ui.components.HapticGroup
 import com.example.expressivelauncher.ui.components.HapticKind
 import java.util.Date
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -97,7 +99,7 @@ internal fun HyperLockScreen(
     }
 
     val current = sets[active.coerceIn(0, sets.lastIndex)]
-    LockGlassScope(current, fallbackWall, options.hyperGlass) {
+    run {
         AnimatedContent(
             targetState = stage,
             transitionSpec = {
@@ -116,7 +118,7 @@ internal fun HyperLockScreen(
             label = "hyperLock",
         ) { shown ->
             when (shown) {
-                HyperStage.View -> LockView(
+                HyperStage.View -> LockGlassScope(current, fallbackWall, options.hyperGlass) { LockView(
                     style = current,
                     fallback = fallbackWall,
                     now = now,
@@ -130,7 +132,7 @@ internal fun HyperLockScreen(
                             go(HyperStage.Pick)
                         }
                     } else null,
-                )
+                ) }
                 HyperStage.Pick -> HyperGallery(
                     sets = sets,
                     active = active,
@@ -138,6 +140,7 @@ internal fun HyperLockScreen(
                     now = now,
                     is24 = is24,
                     showDate = options.date,
+                    glass = options.hyperGlass,
                     onExit = { go(HyperStage.View) },
                     onApply = { style, saved ->
                         if (saved != null) keep(sets, saved) else keep(sets + style, sets.size)
@@ -237,7 +240,7 @@ private fun LockView(
     val crowded = notifications.isNotEmpty() && (expanded || (style.alerts == 0 && notifications.size > 1))
     val compact by animateFloatAsState(if (crowded) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = 220f), label = "clockShrink")
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().lockGlassFrame()) {
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         // A tall clock stops above the notifications
@@ -294,8 +297,9 @@ private fun LockView(
         )
 
         Column(
-            Modifier.fillMaxSize().navigationBarsPadding().graphicsLayer {
-                translationY = lift.value + (1f - enter.value) * 24.dp.toPx()
+            Modifier.fillMaxSize().navigationBarsPadding().offset {
+                IntOffset(0, (lift.value + (1f - enter.value) * 24.dp.toPx()).roundToInt())
+            }.graphicsLayer {
                 alpha = enter.value.coerceIn(0f, 1f) * (1f + lift.value / (height * 0.4f)).coerceIn(0f, 1f)
             },
             verticalArrangement = Arrangement.Bottom,
