@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta64
+
+- Lock screen gallery fills the whole screen, and cards fade out at the edges instead of being cut.
+- Opened notifications look like HyperOS: fold button above the group name. A long list fades at its edges.
+- The folded stack shows a count, folds again when the screen turns off, and a tap on the wallpaper folds it.
+
 ## 1.0beta63
 
 - Soft Light Glass on the Hyper lock screen now takes the colours that are really under each button, also while it moves.

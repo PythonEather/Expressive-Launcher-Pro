@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -12,14 +13,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -139,22 +143,31 @@ internal fun HyperNotifications(
     val title = if (apps.size == 1) appName(context, apps.first()) else "Notifications"
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(max = listHeight)
+            // A long list fades out at its edges instead of being cut
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val edge = 36.dp.toPx()
+                if (open && scroll.canScrollBackward) drawRect(
+                    Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = edge),
+                    size = size.copy(height = edge), blendMode = BlendMode.DstIn,
+                )
+                if (open && scroll.canScrollForward) drawRect(
+                    Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - edge, endY = size.height),
+                    topLeft = Offset(0f, size.height - edge), size = size.copy(height = edge), blendMode = BlendMode.DstIn,
+                )
+            }
             .nestedScroll(pullDown).verticalScroll(scroll, enabled = open),
     ) {
         Layout(
             modifier = Modifier.fillMaxWidth(),
             content = {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "$title (${items.size})", color = Color.White, fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f),
-                    )
-                    if (mode != 0) RoundChip(Icons.Rounded.KeyboardArrowDown, "Show less") { close() }
-                    RoundChip(Icons.Rounded.Close, "Clear all") { LockNotifications.clearAll() }
+                // The fold button sits above the group name, as on HyperOS
+                Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
+                    if (mode != 0) Box(Modifier.align(Alignment.End)) {
+                        RoundChip(Icons.Rounded.KeyboardArrowUp, "Show less") { close() }
+                    }
+                    Text("$title(${items.size})", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (mode == 2) {
@@ -242,7 +255,15 @@ private fun Stack(items: List<LockNotificationItem>, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        SmallAppIcon(items.first().packageName, 44.dp)
+        Box {
+            SmallAppIcon(items.first().packageName, 44.dp)
+            // How many are folded into this card
+            if (items.size > 1) Text(
+                "${items.size}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)
+                    .clip(CircleShape).background(Color(0xFF3482FF)).padding(horizontal = 5.dp),
+            )
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             items.take(3).forEach { item ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

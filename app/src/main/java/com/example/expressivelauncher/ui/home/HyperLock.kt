@@ -210,10 +210,14 @@ private fun LockView(
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) wake++ }
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) { wake++ }
+            override fun onReceive(c: Context, i: Intent) {
+                // Folded while the screen is off, so it never wakes up showing the open list
+                if (i.action == Intent.ACTION_SCREEN_OFF) expanded = false else wake++
+            }
         }
         owner.lifecycle.addObserver(observer)
-        ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
+        val screenChanges = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
+        ContextCompat.registerReceiver(context, receiver, screenChanges, ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose {
             owner.lifecycle.removeObserver(observer)
             context.unregisterReceiver(receiver)
@@ -257,7 +261,10 @@ private fun LockView(
             }
         }
         val gestures = Modifier
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { longPress?.invoke() }) }
+            .pointerInput(Unit) {
+                // A tap on the wallpaper folds an opened stack
+                detectTapGestures(onTap = { expanded = false }, onLongPress = { longPress?.invoke() })
+            }
             .pointerInput(height) {
                 val speed = VelocityTracker()
                 var total = 0f

@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -115,32 +116,31 @@ internal fun HyperGallery(
         if (shelf == 0) sets[page.coerceIn(0, sets.lastIndex)] to page.coerceIn(0, sets.lastIndex)
         else Shelves[shelf - 1].second[page] to null
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF17181C)).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            LockPill("Exit", LockChip, onExit)
-            LockPill("Apply", LockAccent) {
-                val (style, index) = chosen(shelves.currentPage, rows[shelves.currentPage].currentPage)
-                onApply(style, index)
-            }
-        }
+    val back = Color(0xFF17181C)
+    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // The shelves fill the whole screen; the buttons float above them
+    Box(Modifier.fillMaxSize().background(back)) {
         VerticalPager(
             state = shelves,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            // the next shelf peeks in from below
-            contentPadding = PaddingValues(bottom = 76.dp),
+            modifier = Modifier.fillMaxSize(),
+            // the next shelf peeks in from below and runs off the screen
+            contentPadding = PaddingValues(top = status + 72.dp, bottom = 116.dp),
             pageSpacing = 10.dp,
         ) { shelf ->
+            // above zero once the shelf has moved up past the middle
+            fun away() = (shelves.currentPage - shelf) + shelves.currentPageOffsetFraction
             Column(
                 Modifier.fillMaxSize().graphicsLayer {
-                    val away = abs((shelves.currentPage - shelf) + shelves.currentPageOffsetFraction).coerceAtMost(1f)
-                    alpha = 1f - 0.55f * away
+                    val d = away()
+                    alpha = (if (d > 0f) 1f - d else 1f + 0.3f * d).coerceIn(0f, 1f)
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     if (shelf == 0) "My sets" else Shelves[shelf - 1].first,
                     color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp)
+                        .graphicsLayer { alpha = (1f - abs(away())).coerceIn(0f, 1f) },
                 )
                 val row = rows[shelf]
                 HorizontalPager(
@@ -160,10 +160,25 @@ internal fun HyperGallery(
                 }
             }
         }
-        Text(
-            if (shelves.currentPage == 0 && sets.size > 1) "Hold one of your sets to delete it" else "Swipe up and sideways for more",
-            color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp, modifier = Modifier.padding(14.dp),
+        // Soft edges: cards fade away instead of being cut
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(status + 72.dp)
+                .background(Brush.verticalGradient(0f to back, 0.5f to back.copy(alpha = 0.85f), 1f to Color.Transparent)),
         )
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(110.dp)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, back))),
+        )
+        Row(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            LockPill("Exit", LockChip, onExit)
+            LockPill("Apply", LockAccent) {
+                val (style, index) = chosen(shelves.currentPage, rows[shelves.currentPage].currentPage)
+                onApply(style, index)
+            }
+        }
     }
 }
 
