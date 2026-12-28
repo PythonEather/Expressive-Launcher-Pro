@@ -790,4 +790,7 @@
     <string name="hyper_news_off">Off</string>
     <string name="hyper_news_error">News did not load. Tap to retry</string>
     <string name="hyper_memory">Free memory</string>
+    <string name="page_ios">iPhone</string>
+    <string name="drawer_stays">Stay in app drawer</string>
+    <string name="drawer_stays_hint">Leaving an app opened from the drawer brings you back to the drawer</string>
 </resources>

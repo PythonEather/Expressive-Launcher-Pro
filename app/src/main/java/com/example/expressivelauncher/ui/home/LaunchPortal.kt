@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
@@ -180,6 +181,8 @@ class LaunchFlight internal constructor(
     internal val tileCornerPx: Float = 0f,
     /** Цвет плитки: им залита карточка, пока она не превратилась в окно приложения. */
     internal val tileColor: Color? = null,
+    /** A round icon: the card stays round until it is nearly the whole screen. */
+    internal val round: Boolean = false,
 ) {
     internal val anim = Animatable(0f, visibilityThreshold = 0.0005f).apply {
         // Жёсткий предохранитель от «разлёта» пружины при быстрых многократных тапах/разворотах
@@ -285,6 +288,7 @@ class LaunchPortal(private val scope: CoroutineScope) {
         iconPx: Float = 0f,
         tileCornerPx: Float = 0f,
         tileColor: Color? = null,
+        round: Boolean = false,
     ) {
         // Пользователь явно нажал на значок — окно лаунчера на экране, сбрасываем возможный зависший флаг hidden
         hidden = false
@@ -318,7 +322,7 @@ class LaunchPortal(private val scope: CoroutineScope) {
         if (cur != null) sendAway(cur)
         val f = LaunchFlight(
             appKey, source, look, ShapeMorphs.polygon(shape), ShapeMorphs.window(shape), safeFrom, pauses(), launch, endColor,
-            tile = tile, iconPx = iconPx, tileCornerPx = tileCornerPx, tileColor = tileColor,
+            tile = tile, iconPx = iconPx, tileCornerPx = tileCornerPx, tileColor = tileColor, round = round,
         )
         current = f
         runOpen(f, pauses)
@@ -621,6 +625,19 @@ private const val GROW = 0.14f
 /** Сжатие значка на перелёте пружины в конце закрытия (прогресс меньше нуля): отскок. */
 private const val DIP = 2.5f
 
+private val roundIcons = android.util.LruCache<String, Boolean>(128)
+
+/** For icons drawn with their own outline (icon packs, system shapes): is that outline a circle? */
+internal fun looksRound(look: IconLook): Boolean = roundIcons.get(look.cacheKey) ?: runCatching {
+    // Icons live on the GPU: read a small software copy, once per look
+    val copy = look.image.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+    val small = android.graphics.Bitmap.createScaledBitmap(copy, 100, 100, true)
+    fun solid(x: Int, y: Int) = android.graphics.Color.alpha(small.getPixel(x, y)) > 128
+    // A circle leaves all four of these corner points empty and reaches near the middle of each side
+    !solid(11, 11) && !solid(88, 11) && !solid(11, 88) && !solid(88, 88) &&
+        solid(50, 10) && solid(50, 89) && solid(10, 50) && solid(89, 50)
+}.getOrDefault(false).also { roundIcons.put(look.cacheKey, it) }
+
 @Composable
 fun LaunchPortalOverlay(portal: LaunchPortal) {
     val surface = MaterialTheme.colorScheme.surface
@@ -761,6 +778,18 @@ private fun DrawScope.drawFlight(
     dim: Float,
 ) {
     val p = f.progress.coerceIn(0f, 1f)
+    // No icon to fly back to (not on this page, drawer closed): the window fades out where it is
+    if (f.phase == LaunchPhase.Closing && f.mode == AnchorMode.CENTER) {
+        val scale = 0.88f + 0.12f * p
+        val width = size.width * scale
+        val height = size.height * scale
+        val left = (size.width - width) / 2f
+        val top = (size.height - height) / 2f
+        t.path.rewind()
+        t.path.addRoundRect(left, top, left + width, top + height, cornerPx, cornerPx, AndroidPath.Direction.CW)
+        drawPath(t.composePath, f.endColor ?: surface, alpha = smooth(0f, 1f, p) * dim)
+        return
+    }
     val anchor = portal.anchorOf(f, size)
     val look = f.look
     val accent = f.tileColor ?: look?.accent?.takeIf { it != 0 }?.let { Color(it) } ?: fallback
@@ -887,7 +916,11 @@ private fun DrawScope.drawFlight(
         val minSide = min(w, h)
         val base = minSide * ShapeMorphs.WINDOW_CORNER
         val useIosDroplet = style == LaunchAnimStyle.IOS && !f.tile && iosSuction > 0.025f && tSquare > 0.02f
-        if (useIosDroplet) {
+        if (f.round && !f.tile) {
+            // Circle, then capsule, then the screen corners: it never turns into a box on the way
+            val r = lerpF(minSide * 0.5f, cornerPx, smooth(0.35f, 1f, tSquare)).coerceIn(0f, minSide * 0.5f)
+            t.path.addRoundRect(left, top, right, bottom, r, r, AndroidPath.Direction.CW)
+        } else if (useIosDroplet) {
             val r = if (customRatio >= 0f) {
                 val customR = minSide * customRatio
                 lerpF(lerpF(base, customR, smooth(0f, 0.16f, tSquare)), cornerPx, smooth(0.84f, 1f, tSquare))

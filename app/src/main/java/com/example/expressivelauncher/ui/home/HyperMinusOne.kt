@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -196,6 +197,8 @@ private fun Modifier.vaultCard(shape: Shape = RoundedCornerShape(26.dp)): Modifi
     .background(Color.White.copy(alpha = 0.55f))
     .then(if (softGlassOn()) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.35f), shape))
     .hyperSoftLight(shape)
+    // Text and pictures get their own layer: the glass can redraw while sliding without re-recording them
+    .graphicsLayer { }
 
 /** Blurred wallpaper with a light veil, standing still while the page slides over it. */
 @Composable
@@ -226,7 +229,16 @@ private fun Modifier.frostedWall(state: MinusOneState): Modifier {
 @Composable
 internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: (AppInfo) -> Unit) {
     val shown by remember(state) { derivedStateOf { state.progress > 0.001f } }
-    if (!shown) return
+    // Built once while the phone is idle, so the first pull only has to draw it
+    var built by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(1800)
+        built = true
+    }
+    // The news is fetched only after the page has really been looked at
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(shown) { if (shown) opened = true }
+    if (!shown && !built) return
     val context = LocalContext.current
     val visible = remember(state) { derivedStateOf { state.progress > 0.5f } }
     val prefs = remember { context.getSharedPreferences("hyper_minus_one", Context.MODE_PRIVATE) }
@@ -259,7 +271,10 @@ internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: 
             // Moved by placement, not by a layer, so the glass pieces learn where they are and take the right colours
             .layout { measurable, constraints ->
                 val placed = measurable.measure(constraints)
-                layout(placed.width, placed.height) { placed.place(-((1f - state.progress) * placed.width).roundToInt(), 0) }
+                layout(placed.width, placed.height) {
+                    // Not placed while closed: nothing is drawn and no touch lands on it
+                    if (state.progress > 0.001f) placed.place(-((1f - state.progress) * placed.width).roundToInt(), 0)
+                }
             }
             .frostedWall(state)
             .draggable(
@@ -348,7 +363,7 @@ internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: 
                 }
             }
 
-            if (feed.isNotEmpty()) HyperFeed(
+            if (feed.isNotEmpty() && opened) HyperFeed(
                 url = feed,
                 onOpen = { link -> context.open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))) },
                 onDiscover = google?.let { app -> { context.open(app.open) } },

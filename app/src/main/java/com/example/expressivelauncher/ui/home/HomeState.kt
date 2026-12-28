@@ -120,6 +120,9 @@ class DragState {
     var preview by mutableStateOf<Map<String, Pair<Int, Int>>>(emptyMap())
     /** Отпущенный элемент: долетает до клетки из точки, где его отпустили. */
     var landing by mutableStateOf<Landing?>(null)
+    /** The same for a dropped group: every icon flies from where it was in the trail. */
+    var landingGroup by mutableStateOf<Map<String, Landing>>(emptyMap())
+    val trail = GroupTrail()
     val active: Boolean get() = item != null
     val multi: Boolean get() = extra.isNotEmpty()
     val all: List<HomeItem> get() = listOfNotNull(item) + extra

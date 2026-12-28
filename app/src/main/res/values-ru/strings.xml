@@ -773,4 +773,7 @@
     <string name="hyper_news_off">Выкл.</string>
     <string name="hyper_news_error">Новости не загрузились. Нажмите, чтобы повторить</string>
     <string name="hyper_memory">Свободная память</string>
+    <string name="page_ios">iPhone</string>
+    <string name="drawer_stays">Оставаться в меню приложений</string>
+    <string name="drawer_stays_hint">После выхода из приложения, открытого из меню, вы вернётесь в меню</string>
 </resources>

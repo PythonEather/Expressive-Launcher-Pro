@@ -159,6 +159,7 @@ class SettingsStore(context: Context) {
             hyperGlassFolders = prefs.getBoolean("hyperGlassFolders", d.hyperGlassFolders),
             hyperGlassPanels = prefs.getBoolean("hyperGlassPanels", d.hyperGlassPanels),
             hyperSearchPill = prefs.getBoolean("hyperSearchPill", d.hyperSearchPill),
+            drawerStays = prefs.getBoolean("drawerStays", d.drawerStays),
             hyperGridApplied = prefs.getBoolean("hyperGridApplied", d.hyperGridApplied),
             hyperGlassTint = prefs.getFloat("hyperGlassTint", d.hyperGlassTint),
             hyperSoftLight = prefs.getBoolean("hyperSoftLight", d.hyperSoftLight),
@@ -324,6 +325,7 @@ class SettingsStore(context: Context) {
             .putBoolean("hyperGlassFolders", s.hyperGlassFolders)
             .putBoolean("hyperGlassPanels", s.hyperGlassPanels)
             .putBoolean("hyperSearchPill", s.hyperSearchPill)
+            .putBoolean("drawerStays", s.drawerStays)
             .putBoolean("hyperGridApplied", s.hyperGridApplied)
             .putFloat("hyperGlassTint", s.hyperGlassTint)
             .putBoolean("hyperSoftLight", s.hyperSoftLight)

@@ -425,6 +425,7 @@ private val searchIndex = listOf(
     R.string.dock_opacity to SettingsPage.HOME_SCREEN, R.string.dock_radius to SettingsPage.HOME_SCREEN, R.string.clock to SettingsPage.HOME_SCREEN,
     R.string.search_pill to SettingsPage.HOME_SCREEN, R.string.sb_customize to SettingsPage.SEARCH_BAR, R.string.home_menu_style to SettingsPage.HOME_SCREEN, R.string.lock_layout to SettingsPage.HOME_SCREEN, R.string.wallpaper_dim to SettingsPage.HOME_SCREEN,
     R.string.haptics to SettingsPage.HAPTICS, R.string.haptic_strength to SettingsPage.HAPTICS, R.string.close_anim to SettingsPage.MOTION, R.string.drawer_style to SettingsPage.DRAWER, R.string.sort to SettingsPage.DRAWER, R.string.drawer_work_tabs to SettingsPage.DRAWER,
+    R.string.drawer_stays to SettingsPage.DRAWER,
     R.string.fast_scroller to SettingsPage.DRAWER, R.string.set_hidden to SettingsPage.DRAWER, R.string.search_position to SettingsPage.DRAWER,
     R.string.search_engine to SettingsPage.DRAWER, R.string.blur to SettingsPage.MOTION, R.string.opacity to SettingsPage.DRAWER,
     R.string.lock_screen_title to SettingsPage.LOCK_SCREEN,
@@ -847,6 +848,7 @@ private fun MotionPage(
                 PageTransition.SLIDE to stringResource(R.string.page_slide),
                 PageTransition.CUBE to stringResource(R.string.page_cube),
                 PageTransition.FADE to stringResource(R.string.page_fade),
+                PageTransition.IOS to stringResource(R.string.page_ios),
             ),
             s.pageTransition,
         ) { v -> upd { it.copy(pageTransition = v) } }
@@ -1376,6 +1378,7 @@ private fun DrawerPage(vm: LauncherViewModel, openHidden: () -> Unit) {
         ) { v -> upd { it.copy(drawerSort = v) } }
         if (s.drawerSort == DrawerSort.ALPHABETICAL) ToggleItem(Icons.Rounded.Swipe, stringResource(R.string.fast_scroller), null, s.fastScroller) { v -> upd { it.copy(fastScroller = v) } }
         if (!spec.lite) ToggleItem(Icons.Rounded.Work, stringResource(R.string.drawer_work_tabs), stringResource(R.string.drawer_work_tabs_hint), s.showWorkTabs) { v -> upd { it.copy(showWorkTabs = v) } }
+        ToggleItem(Icons.Rounded.Apps, stringResource(R.string.drawer_stays), stringResource(R.string.drawer_stays_hint), s.drawerStays) { v -> upd { it.copy(drawerStays = v) } }
         ActionItem(Icons.Rounded.VisibilityOff, stringResource(R.string.set_hidden), pluralStringResource(R.plurals.hidden_count, s.hiddenApps.size, s.hiddenApps.size), openHidden)
     }
     SettingsSection(stringResource(R.string.search)) {

@@ -737,4 +737,7 @@
     <string name="hyper_news_off">Desactivado</string>
     <string name="hyper_news_error">No se cargaron las noticias. Toca para reintentar</string>
     <string name="hyper_memory">Memoria libre</string>
+    <string name="page_ios">iPhone</string>
+    <string name="drawer_stays">Seguir en el cajón</string>
+    <string name="drawer_stays_hint">Al salir de una app abierta desde el cajón, vuelves al cajón</string>
 </resources>

@@ -737,4 +737,7 @@
     <string name="hyper_news_off">Désactivé</string>
     <string name="hyper_news_error">Actus non chargées. Touchez pour réessayer</string>
     <string name="hyper_memory">Mémoire libre</string>
+    <string name="page_ios">iPhone</string>
+    <string name="drawer_stays">Rester dans le tiroir</string>
+    <string name="drawer_stays_hint">En quittant une appli ouverte depuis le tiroir, vous y revenez</string>
 </resources>

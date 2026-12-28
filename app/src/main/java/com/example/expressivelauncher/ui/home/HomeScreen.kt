@@ -419,7 +419,10 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         }
     }
 
+    // The app on screen was opened from the app drawer: leaving it can bring the drawer back
+    val openedFromDrawer = remember { booleanArrayOf(false) }
     fun launch(app: AppInfo, bounds: androidx.compose.ui.geometry.Rect?, source: LaunchSource = LaunchSource.Free) {
+        openedFromDrawer[0] = source == LaunchSource.Free && drawer.progress > 0.5f
         haptics.play(HapticKind.CLICK, HapticGroup.TOUCH)
         val view = hostView
         val w = view?.width ?: 0
@@ -471,6 +474,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
             // Вызывается, когда карточка-портал почти заполнила экран; окно приложения проявится поверх неё
             launch = { start(usePortal = true) },
             tile = tileApp,
+            round = if (look != null && !look.clip) looksRound(look)
+            else (com.example.expressivelauncher.data.AppStyles.of(app.key)?.shape ?: settings.iconShape) ==
+                com.example.expressivelauncher.data.IconShape.CIRCLE,
             iconPx = if (tileApp && homeItem != null) iconPxFor(homeItem, geometry, density, settings) else from.width,
             tileCornerPx = tileCorner,
             tileColor = look?.tileBackground,
@@ -484,6 +490,7 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         actions.resumeHook = {
             val fromHome = pendingHomeClose[0]
             pendingHomeClose[0] = false
+            openedFromDrawer[0] = false
             portal.onResumed(actions.pauseCount, keepFree = !fromHome)
             drawer.settleIfInterrupted(liveSpatial)
         }
@@ -511,8 +518,10 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                 // Возврат из приложения жестом «Домой»: onNewIntent приходит ДО onResume, пока окно ещё скрыто.
                 // Не запускаем portal.close() впустую за кадром — пусть полная анимация закрытия начнётся
                 // ровно на первом видимом кадре в resumeHook! А шторку тихо закрываем сразу.
-                pendingHomeClose[0] = true
-                if (drawer.progress > 0f || drawer.isDragging || drawer.isTargetOpen) {
+                val stayInDrawer = openedFromDrawer[0] && liveSettings.drawerStays
+                openedFromDrawer[0] = false
+                pendingHomeClose[0] = !stayInDrawer
+                if (!stayInDrawer && (drawer.progress > 0f || drawer.isDragging || drawer.isTargetOpen)) {
                     drawer.snapClosed()
                 }
             }
@@ -617,6 +626,9 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
     }
     LaunchedEffect(drag.landing) {
         if (drag.landing != null) { delay(400); drag.landing = null }
+    }
+    LaunchedEffect(drag.landingGroup) {
+        if (drag.landingGroup.isNotEmpty()) { delay(400); drag.landingGroup = emptyMap() }
     }
 
     LaunchedEffect(Unit) {
@@ -1090,6 +1102,11 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                                         if (!drag.multi && !(t is DropTarget.Action && t.action == DragAction.REMOVE)) {
                                             drag.landing = Landing(dragTarget.id, c.position)
                                         }
+                                        if (drag.multi && !(t is DropTarget.Action && t.action == DragAction.REMOVE)) {
+                                            drag.landingGroup = drag.all.mapNotNull { m ->
+                                                drag.trail.position(m.id)?.let { m.id to Landing(m.id, it) }
+                                            }.toMap()
+                                        }
                                         when (t) {
                                             is DropTarget.Cell ->
                                                 if (drag.multi) vm.dropMany(groupIds, t.page, t.x, t.y)
@@ -1224,11 +1241,21 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
                     val cellW = maxWidth / settings.columns
                     val cellH = maxHeight / settings.rows
                     val byPage = remember(items) { items.filter { !it.inDock }.groupBy { it.page } }
-                    val transition = if (fx.lite) PageTransition.SLIDE else settings.pageTransition
+                    // The iPhone one is as cheap as a plain slide, so Lite keeps it
+                    val transition = if (fx.lite && settings.pageTransition != PageTransition.IOS) PageTransition.SLIDE else settings.pageTransition
+                    val iosPages = transition == PageTransition.IOS
                     HorizontalPager(
                         state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize()
+                            .then(if (iosPages) Modifier.rubberBandPages(pullFromStart = !hyperStyle) else Modifier),
                         key = { it },
+                        // A short swipe turns the page and the spring lands fast; the default one feels heavy
+                        flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
+                            state = pagerState,
+                            snapAnimationSpec = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = if (iosPages) 550f else 900f),
+                            snapPositionalThreshold = 0.25f,
+                        ),
+                        overscrollEffect = if (iosPages) null else androidx.compose.foundation.rememberOverscrollEffect(),
                         userScrollEnabled = !drag.active,
                         // Соседняя страница остаётся в композиции: при перелистывании её виджеты и значки уже готовы
                         beyondViewportPageCount = if (fx.lite) 0 else 1,
@@ -1627,7 +1654,15 @@ fun HomeScreen(vm: LauncherViewModel, actions: HomeActions, showDesktopPlugin: B
         // Меню держим в композиции: его первое построение на старте жеста давало заметный рывок.
         // Закрытое меню не рисуется (прозрачно и за пределами экрана) и не получает касаний.
         val appsLoaded by repo.loaded.collectAsState()
-        if (appsLoaded || apps.isNotEmpty()) {
+        // The app menu is the heaviest thing to build: not in the first frames, or at once if it is asked for
+        var drawerBuilt by remember { mutableStateOf(false) }
+        val drawerWanted by remember { derivedStateOf { drawer.progress > 0f || drawer.isTargetOpen } }
+        LaunchedEffect(Unit) {
+            delay(700)
+            drawerBuilt = true
+        }
+        LaunchedEffect(drawerWanted) { if (drawerWanted) drawerBuilt = true }
+        if ((appsLoaded || apps.isNotEmpty()) && (drawerBuilt || drawerWanted)) {
             AppDrawer(
                 vm = vm,
                 drawer = drawer,
@@ -1903,7 +1938,7 @@ private fun HomeCell(
     // не перекомпоновывают страницу целиком
     val selected by remember(item) { derivedStateOf { selection.contains(item.id) } }
     val pressed by remember(item) { derivedStateOf { pressedState.id == item.id } }
-    val landing by remember(item.id) { derivedStateOf { drag.landing?.takeIf { it.id == item.id } } }
+    val landing by remember(item.id) { derivedStateOf { drag.landing?.takeIf { it.id == item.id } ?: drag.landingGroup[item.id] } }
     // Позиция меняется, когда соседи расступаются: клетка перерисовывается, только если сдвинулась она сама
     val slot by remember(item) { derivedStateOf { drag.preview[item.id] ?: (item.x to item.y) } }
     val (x, y) = slot
@@ -2146,7 +2181,7 @@ private const val OVERLAY_BLUR_LEVELS = 16
 /** Как уходит страница при перелистывании; [offset] положителен у страницы слева от текущей. */
 private fun androidx.compose.ui.graphics.GraphicsLayerScope.applyPageTransition(transition: PageTransition, offset: Float, amount: Float) {
     when (transition) {
-        PageTransition.SLIDE -> Unit
+        PageTransition.SLIDE, PageTransition.IOS -> Unit
         PageTransition.DEPTH -> {
             val scale = 1f - 0.1f * amount
             scaleX = scale
@@ -2488,7 +2523,7 @@ private fun BottomDeck(
                             // Состояния читаются только своей ячейкой дока: нажатие одной не перекомпоновывает остальные
                             val pressed by remember(item.id) { derivedStateOf { pressedState.id == item.id } }
                             val selected by remember(item.id) { derivedStateOf { selection.contains(item.id) } }
-                            val landing by remember(item.id) { derivedStateOf { drag.landing?.takeIf { it.id == item.id } } }
+                            val landing by remember(item.id) { derivedStateOf { drag.landing?.takeIf { it.id == item.id } ?: drag.landingGroup[item.id] } }
                             val slot by remember(item) { derivedStateOf { drag.preview[item.id]?.first ?: item.x } }
                             val morph by animateFloatAsState(if (pressed) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "pressMorph")
                             val parity = if (item.x % 2 == 0) 1f else -1f
@@ -3029,6 +3064,12 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
         )
     }
 
+    // Several icons travel as a trail instead of one ghost
+    if (drag.multi && item.type != ItemType.WIDGET && item.type != ItemType.CLOCK) {
+        GroupDragStack(drag, geometry, appMap)
+        return
+    }
+
     // Призрак под пальцем
     val ghostSize = if (item.type == ItemType.WIDGET || item.type == ItemType.CLOCK) null else 64.dp
     val ghostPx = with(density) { (ghostSize ?: 0.dp).toPx() }
@@ -3081,18 +3122,6 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                 alpha = 0.95f
             },
     ) {
-        if (drag.multi && ghostSize != null) drag.extra.take(3).forEachIndexed { i, other ->
-            appMap[other.appKey]?.let { app ->
-                Box(
-                    Modifier.graphicsLayer {
-                        translationX = (i + 1) * 11.dp.toPx()
-                        translationY = (i + 1) * -7.dp.toPx()
-                        rotationZ = (i + 1) * 8f
-                        alpha = 0.9f
-                    },
-                ) { AppIconImage(app, ghostSize * s.iconScale) }
-            }
-        }
         when (item.type) {
             ItemType.APP -> appMap[item.appKey]?.let { app ->
                 if (stretched && ghostTileW != null && ghostTileH != null) {
@@ -3125,21 +3154,79 @@ private fun DragLayer(drag: DragState, geometry: HomeGeometry, items: List<HomeI
                 else Box(ghost.clip(MaterialTheme.shapes.large).softFill(colors.primaryContainer.copy(alpha = 0.85f), MaterialTheme.shapes.large))
             }
         }
-        if (drag.multi) {
+    }
+}
+
+/** A picked group in flight: the icon under the finger in front, the others trailing it. */
+@Composable
+private fun GroupDragStack(drag: DragState, geometry: HomeGeometry, appMap: Map<String, AppInfo>) {
+    val head = drag.item ?: return
+    val s = LocalSettings.current
+    val density = LocalDensity.current
+    val colors = MaterialTheme.colorScheme
+    val hyper = s.style == com.example.expressivelauncher.data.LauncherStyle.HYPER
+    val members = drag.all.take(GroupTrail.SHOWN)
+    val side = with(density) { iconPxFor(head, geometry, density, s).toDp() }.coerceIn(44.dp, 72.dp)
+    val half = with(density) { side.toPx() } / 2f
+    val lift = Offset(0f, half * 0.6f)
+    val gap = with(density) { 4.dp.toPx() }
+    val trail = drag.trail
+
+    for (member in members) {
+        trail.add(member.id) {
+            // Read without subscribing: the finger moves every frame and must not recompose this
+            androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
+                val onScreen = member.id != head.id && (member.inDock || member.page == geometry.page)
+                if (onScreen) homeLaunchBounds(member, geometry, density, s).center else drag.pointer - lift
+            }
+        }
+    }
+    DisposableEffect(trail) { onDispose { trail.reset() } }
+    LaunchedEffect(trail) {
+        var last = 0L
+        while (true) androidx.compose.runtime.withFrameNanos { now ->
+            val seconds = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0f, 1f / 30f)
+            last = now
+            trail.step(drag.all.map { it.id }, drag.pointer - lift, gap, seconds)
+        }
+    }
+
+    // Last one first, so the icon under the finger is drawn on top
+    for (i in members.indices.reversed()) {
+        val member = members[i]
+        key(member.id) {
             Box(
                 Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 6.dp, y = (-6).dp)
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .softFill(colors.primary, CircleShape),
+                    .offset {
+                        trail.frame
+                        val p = trail.position(member.id) ?: drag.pointer
+                        IntOffset((p.x - half).roundToInt(), (p.y - half).roundToInt())
+                    }
+                    .size(side)
+                    .graphicsLayer {
+                        val k = 1f + 0.08f * trail.gathered
+                        scaleX = k
+                        scaleY = k
+                        alpha = 1f + (GroupTrail.depthAlpha(i) - 1f) * trail.gathered
+                    },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    group.size.toString(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onPrimary,
-                )
+                if (member.type == ItemType.FOLDER) FolderCell(member, appMap, side, side, showLabel = false, side = side)
+                else appMap[member.appKey]?.let { AppIconImage(it, side, showBadge = false) }
+                if (i == 0) {
+                    val badge = if (hyper) Color.White else colors.primary
+                    Box(
+                        Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-7).dp).size(22.dp)
+                            .clip(CircleShape).background(badge, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            drag.all.size.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (hyper) Color(0xFF0A84FF) else colors.onPrimary,
+                        )
+                    }
+                }
             }
         }
     }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0beta60
+
+- Picking several icons and dragging them now gathers them under your finger in a flowing stack.
+- Page swipes turn faster, and there is a new iPhone page transition (Settings, Motion).
+- Round icons stay round while an app opens and closes.
+- When there is no icon to return to, the app window fades out smoothly.
+- Leaving an app opened from the app drawer brings you back to the drawer. You can switch this off in the drawer settings.
+- Smoother start and a smoother first swipe to the -1 screen.
+
 ## 1.0beta59
 
 - Hyper -1 screen: new HyperOS App vault layout with a search bar, app card, stacked widgets and a picture news feed.

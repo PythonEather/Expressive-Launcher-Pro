@@ -142,7 +142,7 @@ enum class GestureAction { NONE, NOTIFICATIONS, DRAWER, LOCK, SETTINGS, SEARCH, 
 enum class ClockStyle { BIG, COMPACT, OFF, COOKIE }
 enum class ClockAlign { START, CENTER, END }
 enum class MotionStyle { EXPRESSIVE, STANDARD }
-enum class PageTransition { DEPTH, SLIDE, CUBE, FADE }
+enum class PageTransition { DEPTH, SLIDE, CUBE, FADE, IOS }
 
 /** Стиль меню долгого нажатия на рабочий стол. */
 enum class HomeMenuStyle { EXPRESSIVE, LAWNCHAIR }
@@ -298,6 +298,8 @@ data class Settings(
     val hyperSoftLight: Boolean = true,
     val hyperSoftLightStrength: Float = 1f,
     val hyperSearchPill: Boolean = true,
+    /** Leaving an app opened from the app drawer returns to the drawer. */
+    val drawerStays: Boolean = true,
     /** The 4 column grid and 4 slot dock of Hyper were set once; later changes are the user's. */
     val hyperGridApplied: Boolean = false,
     val dockOpacity: Float = 0.82f,

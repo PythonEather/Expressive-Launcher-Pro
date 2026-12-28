@@ -737,4 +737,7 @@
     <string name="hyper_news_off">Aus</string>
     <string name="hyper_news_error">News nicht geladen. Zum Wiederholen tippen</string>
     <string name="hyper_memory">Freier Speicher</string>
+    <string name="page_ios">iPhone</string>
+    <string name="drawer_stays">In der App-Übersicht bleiben</string>
+    <string name="drawer_stays_hint">Nach einer dort geöffneten App landest du wieder in der App-Übersicht</string>
 </resources>
