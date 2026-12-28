@@ -1,24 +1,14 @@
 package com.example.expressivelauncher.ui.home
 
 import android.content.Context
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -47,12 +36,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.example.expressivelauncher.data.LockNotificationItem
 import com.example.expressivelauncher.data.LockNotifications
 import kotlin.math.abs
-import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 private val CardShape = RoundedCornerShape(26.dp)
@@ -102,31 +97,123 @@ internal fun HyperNotifications(
     listHeight: Dp,
     onOpen: (LockNotificationItem) -> Unit,
 ) {
-    AnimatedContent(
-        targetState = mode == 0 || expanded,
-        transitionSpec = {
-            val origin = TransformOrigin(0.5f, 1f)
-            (fadeIn(tween(180)) + slideInVertically(spring(dampingRatio = 0.82f, stiffness = 340f)) { it / 5 } +
-                scaleIn(spring(dampingRatio = 0.8f, stiffness = 340f), 0.93f, origin)) togetherWith
-                (fadeOut(tween(110)) + scaleOut(tween(150), 0.95f, origin)) using SizeTransform(clip = false)
-        },
-        contentAlignment = Alignment.BottomCenter,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-        label = "hyperAlerts",
-    ) { open ->
-        when {
-            items.isEmpty() -> Spacer(Modifier.fillMaxWidth())
-            open -> OpenList(items, mode, listHeight, { onExpanded(false) }, onOpen)
-            mode == 2 -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(
-                    if (items.size == 1) "1 notification" else "${items.size} notifications",
-                    color = Color.White, fontSize = 13.sp,
-                    modifier = Modifier.lockGlass(CircleShape, Color(0x80000000))
-                        .clickable { onExpanded(true) }.padding(horizontal = 18.dp, vertical = 9.dp),
-                )
+    if (items.isEmpty()) return
+    val context = LocalContext.current
+    val open = mode == 0 || expanded || (items.size == 1 && mode != 2)
+    // 0 is the folded stack, 1 is the list. Every card travels between the two.
+    val progress = animateFloatAsState(
+        if (open) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 230f), label = "stackOpen",
+    )
+    // A new arrival makes the stack bounce
+    val bump = remember { Animatable(1f) }
+    LaunchedEffect(items.first().key) {
+        bump.snapTo(0.9f)
+        bump.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 350f))
+    }
+    val scroll = rememberScrollState()
+    LaunchedEffect(open) { if (!open) scroll.animateScrollTo(0) }
+    val close by rememberUpdatedState({ onExpanded(false) })
+    val threshold = with(LocalDensity.current) { 56.dp.toPx() }
+    // Pulling the list down past its top folds it again
+    val pullDown = remember(mode) {
+        object : NestedScrollConnection {
+            var pulled = 0f
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (mode != 0 && source == NestedScrollSource.UserInput && available.y > 0f) {
+                    pulled += available.y
+                    if (pulled > threshold) {
+                        pulled = 0f
+                        close()
+                    }
+                } else if (consumed.y != 0f) pulled = 0f
+                return Offset.Zero
             }
-            items.size == 1 -> Card(items.first()) { onOpen(items.first()) }
-            else -> Stack(items) { onExpanded(true) }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                pulled = 0f
+                return Velocity.Zero
+            }
+        }
+    }
+    val apps = items.map { it.packageName }.distinct()
+    val title = if (apps.size == 1) appName(context, apps.first()) else "Notifications"
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(max = listHeight)
+            .nestedScroll(pullDown).verticalScroll(scroll, enabled = open),
+    ) {
+        Layout(
+            modifier = Modifier.fillMaxWidth(),
+            content = {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "$title (${items.size})", color = Color.White, fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f),
+                    )
+                    if (mode != 0) RoundChip(Icons.Rounded.KeyboardArrowDown, "Show less") { close() }
+                    RoundChip(Icons.Rounded.Close, "Clear all") { LockNotifications.clearAll() }
+                }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    if (mode == 2) {
+                        Text(
+                            if (items.size == 1) "1 notification" else "${items.size} notifications",
+                            color = Color.White, fontSize = 13.sp,
+                            modifier = Modifier.lockGlass(CircleShape, Color(0x80000000))
+                                .clickable { onExpanded(true) }.padding(horizontal = 18.dp, vertical = 9.dp),
+                        )
+                    } else {
+                        Stack(items) { onExpanded(true) }
+                    }
+                }
+                items.forEach { item ->
+                    key(item.key) { Card(item) { onOpen(item) } }
+                }
+            },
+        ) { measurables, constraints ->
+            val width = constraints.maxWidth
+            val loose = Constraints(minWidth = width, maxWidth = width)
+            val header = measurables[0].measure(loose)
+            val summary = measurables[1].measure(loose)
+            val cards = measurables.drop(2).map { it.measure(loose) }
+            val gap = 8.dp.roundToPx()
+            val single = items.size == 1 && mode != 2
+            val tops = IntArray(cards.size)
+            var bottom = if (single) 0 else header.height + gap
+            cards.forEachIndexed { i, card ->
+                tops[i] = bottom
+                bottom += card.height + gap
+            }
+            val full = (bottom - gap).coerceAtLeast(0)
+            val now = progress.value
+            val height = (summary.height + (full - summary.height) * now.coerceIn(0f, 1f)).roundToInt().coerceAtLeast(0)
+            layout(width, height) {
+                // Where the folded stack sits inside the visible part
+                val home = scroll.value + minOf(height, listHeight.roundToPx()) - summary.height
+                if (!single && now > 0.5f) {
+                    header.placeWithLayer(0, 0) { alpha = ((now - 0.5f) * 2f).coerceIn(0f, 1f) }
+                }
+                if (now > 0.001f) cards.forEachIndexed { i, card ->
+                    // Each card leaves a moment after the one above it
+                    val wait = if (single) 0f else minOf(i, 5) * 0.08f
+                    val q = ((now - wait) / (1f - wait)).coerceAtLeast(0f)
+                    val from = home + 8.dp.roundToPx() + minOf(i, 2) * 18.dp.roundToPx()
+                    val y = (from + (tops[i] - from) * q).roundToInt()
+                    card.placeWithLayer(0, y, zIndex = -i.toFloat()) {
+                        alpha = (q * 1.8f).coerceIn(0f, 1f)
+                        scaleX = 0.9f + 0.1f * q.coerceAtMost(1.05f)
+                        scaleY = scaleX
+                    }
+                }
+                if (now < 0.45f) {
+                    summary.placeWithLayer(0, home, zIndex = 1f) {
+                        alpha = (1f - now * 2.4f).coerceIn(0f, 1f)
+                        scaleX = bump.value
+                        scaleY = bump.value
+                    }
+                }
+            }
         }
     }
 }
@@ -171,86 +258,6 @@ private fun Stack(items: List<LockNotificationItem>, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun OpenList(
-    items: List<LockNotificationItem>,
-    mode: Int,
-    listHeight: Dp,
-    onClose: () -> Unit,
-    onOpen: (LockNotificationItem) -> Unit,
-) {
-    val context = LocalContext.current
-    val close by rememberUpdatedState(onClose)
-    val threshold = with(LocalDensity.current) { 56.dp.toPx() }
-    // Pulling the list down past its top closes it
-    val pullDown = remember(mode) {
-        object : NestedScrollConnection {
-            var pulled = 0f
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (mode != 0 && source == NestedScrollSource.UserInput && available.y > 0f) {
-                    pulled += available.y
-                    if (pulled > threshold) {
-                        pulled = 0f
-                        close()
-                    }
-                } else if (consumed.y != 0f) pulled = 0f
-                return Offset.Zero
-            }
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                pulled = 0f
-                return Velocity.Zero
-            }
-        }
-    }
-    // Only the cards there at opening time fly in; ones scrolled to later are simply there
-    var fresh by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        delay(450)
-        fresh = false
-    }
-    val groups = items.groupBy { it.packageName }.values.toList()
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        ) {
-            if (mode != 0) RoundChip(Icons.Rounded.KeyboardArrowDown, "Show less") { close() }
-            RoundChip(Icons.Rounded.Close, "Clear all") { LockNotifications.clearAll() }
-        }
-        LazyColumn(
-            Modifier.fillMaxWidth().heightIn(max = listHeight).nestedScroll(pullDown),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            groups.forEach { group ->
-                if (group.size > 1) item(key = "header:" + group.first().packageName) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).animateItem(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "${appName(context, group.first().packageName)} (${group.size})",
-                            color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f),
-                        )
-                        RoundChip(Icons.Rounded.Close, "Clear this app") { group.forEach { LockNotifications.dismiss(it.key) } }
-                    }
-                }
-                itemsIndexed(group, key = { _, it -> it.key }) { index, item ->
-                    val appear = remember { Animatable(if (fresh) 0f else 1f) }
-                    LaunchedEffect(Unit) {
-                        if (appear.value < 1f) {
-                            delay(index.coerceAtMost(6) * 24L)
-                            appear.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 380f))
-                        }
-                    }
-                    Box(
-                        Modifier.animateItem().graphicsLayer {
-                            translationY = (1f - appear.value) * 36.dp.toPx()
-                            alpha = appear.value.coerceIn(0f, 1f)
-                        },
-                    ) { Card(item) { onOpen(item) } }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun RoundChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(
         Modifier.size(32.dp).lockGlass(CircleShape, Color(0x80000000)).clickable(onClick = onClick),
@@ -262,9 +269,14 @@ private fun RoundChip(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
 private fun Card(item: LockNotificationItem, onClick: () -> Unit) {
     val scope = rememberCoroutineScope()
     val slide = remember { Animatable(0f) }
+    val shrink = remember { Animatable(1f) }
     val click by rememberUpdatedState(onClick)
     Row(
         Modifier.fillMaxWidth()
+            .layout { measurable, constraints ->
+                val placed = measurable.measure(constraints)
+                layout(placed.width, (placed.height * shrink.value).roundToInt()) { placed.place(0, 0) }
+            }
             .graphicsLayer {
                 translationX = slide.value
                 alpha = 1f - (abs(slide.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
@@ -277,6 +289,7 @@ private fun Card(item: LockNotificationItem, onClick: () -> Unit) {
                         scope.launch {
                             if (abs(total) > size.width * 0.35f) {
                                 slide.animateTo(if (total > 0) size.width.toFloat() else -size.width.toFloat(), tween(160))
+                                shrink.animateTo(0f, tween(180))
                                 LockNotifications.dismiss(item.key)
                             } else {
                                 slide.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = 380f))

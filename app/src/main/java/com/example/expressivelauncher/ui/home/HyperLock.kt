@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.expressivelauncher.data.LockNotifications
 import com.example.expressivelauncher.data.LockScreenOptions
 import com.example.expressivelauncher.data.LockShortcut
+import com.example.expressivelauncher.data.Permissions
 import com.example.expressivelauncher.ui.LocalHaptics
 import com.example.expressivelauncher.ui.components.HapticGroup
 import com.example.expressivelauncher.ui.components.HapticKind
@@ -294,7 +295,7 @@ private fun LockView(
 
         Column(
             Modifier.fillMaxSize().navigationBarsPadding().graphicsLayer {
-                translationY = lift.value + (1f - enter.value) * 90.dp.toPx()
+                translationY = lift.value + (1f - enter.value) * 24.dp.toPx()
                 alpha = enter.value.coerceIn(0f, 1f) * (1f + lift.value / (height * 0.4f)).coerceIn(0f, 1f)
             },
             verticalArrangement = Arrangement.Bottom,
@@ -303,6 +304,15 @@ private fun LockView(
                 Modifier.fillMaxWidth().onSizeChanged { stackHeight = it.height },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                if (!Permissions.hasNotificationAccess(context)) {
+                    Text(
+                        "Notification access is off. Turn it on in Lock screen settings.",
+                        color = Color.White, fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                            .lockGlass(CircleShape, Color.Black.copy(alpha = 0.45f))
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
                 HyperNotifications(
                     items = notifications,
                     mode = style.alerts,

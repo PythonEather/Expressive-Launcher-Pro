@@ -259,7 +259,7 @@ internal fun buildClockArt(style: HyperLockStyle, time: ClockTime, box: RectF, w
             val hour = hanNumber(h24.toIntOrNull() ?: 0) + "時"
             val minute = time.minutes.toIntOrNull() ?: 0
             val rest = if (minute == 0) "整" else (if (minute < 10) "零" else "") + hanNumber(minute) + "分"
-            val cell = minOf(bh / maxOf(hour.length, rest.length), bw * 0.46f)
+            val cell = minOf(bh / maxOf(hour.length.toFloat(), rest.length + 0.5f), bw * 0.46f)
             val serif = Typeface.create("serif", Typeface.NORMAL)
             // Read right to left: the hour first
             fun column(text: String, x: Float, y: Float, color: Int) = text.forEachIndexed { i, c ->

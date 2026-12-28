@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0beta62
+
+- Notifications now fly out of the stack one by one and fold back into it.
+- Swiped notifications close their gap smoothly.
+- The lock screen buttons no longer start half off the screen when waking.
+- Fixed the Hanzi clock running into the signature.
+- Ready-made Hyper looks now use your own lock wallpaper instead of the soft colour backgrounds.
+- The Hyper lock screen now tells you when notification access is off.
+
 ## 1.0beta61
 
 - Hyper lock screen rebuilt after HyperOS 4: long-press it for "My sets" and ready-made looks.

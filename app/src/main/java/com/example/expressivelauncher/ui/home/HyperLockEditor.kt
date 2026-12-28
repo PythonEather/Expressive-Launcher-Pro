@@ -212,7 +212,7 @@ internal fun HyperEditor(
                         }
                         Box(
                             Modifier.align(Alignment.TopCenter)
-                                .offset { IntOffset(0, (box.bottom + w * 0.11f).roundToInt()) },
+                                .offset { IntOffset(0, (box.bottom + w * 0.125f).roundToInt()) },
                         ) {
                             LockPill(
                                 if (draft.signature.isEmpty()) "Tap to enter signature" else "Edit signature",
