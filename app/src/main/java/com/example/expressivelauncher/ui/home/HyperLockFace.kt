@@ -164,7 +164,6 @@ internal fun HyperLockFace(
     floor: () -> Float = { Float.MAX_VALUE },
     leave: () -> Float = { 0f },
 ) {
-    val blurred = rememberHyperBlur(wall, style.effect == EFFECT_GLASS)
     val cutout = rememberHyperCutout(wall, style.depth, style.reach)
     val picturePaint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG) }
     val cache = remember { ArtCache() }
@@ -253,7 +252,7 @@ internal fun HyperLockFace(
                     } else if (!slides) {
                         c.translate(0f, (small.top - full.top) * morph)
                     }
-                    drawDigits(c, path, area, shape.color, shape.outline, style, whole, wall, blurred, w, h, dy)
+                    drawDigits(c, path, area, shape.color, shape.outline, style, whole, wall, w, h, dy)
                     c.restore()
                 }
             }
@@ -268,7 +267,7 @@ internal fun HyperLockFace(
                 } else if (!slides) {
                     val line = smallCache.get(style.copy(layout = LAYOUT_LINE), time, small, w, h)
                     line.shapes.forEach {
-                        drawDigits(c, it.path, it.area, it.color, false, style, fade * morph, wall, blurred, w, h, dy)
+                        drawDigits(c, it.path, it.area, it.color, false, style, fade * morph, wall, w, h, dy)
                     }
                 }
             }
@@ -319,7 +318,6 @@ private fun drawDigits(
     style: HyperLockStyle,
     fade: Float,
     wall: Bitmap?,
-    blurred: Bitmap?,
     width: Float,
     height: Float,
     dy: Float,
@@ -351,27 +349,20 @@ private fun drawDigits(
             c.drawPath(path, paint)
         }
         EFFECT_GLASS -> {
-            if (wall != null && blurred != null && !blurred.isRecycled) {
-                val shader = BitmapShader(blurred, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-                shader.setLocalMatrix(
-                    wallMatrix(wall, width, height, style).apply {
-                        preScale(wall.width.toFloat() / blurred.width, wall.height.toFloat() / blurred.height)
-                        // The glass shows the wallpaper right behind it, also while the clock moves
-                        postTranslate(0f, -dy)
-                    },
-                )
-                paint.shader = shader
-                paint.alpha = (255 * fade).toInt()
-                c.drawPath(path, paint)
-                paint.shader = null
-            }
-            tint(strength * 0.3f)
+            // Clear glass: the sharp wallpaper shows through a pale fill, no blurred copy
+            val rgb = color and 0x00FFFFFF
+            val body = (0.35f + 0.65f * style.alpha.coerceIn(0.15f, 1f)) * fade
+            fun pale(part: Float) = ((255 * (body * part).coerceIn(0f, 1f)).toInt() shl 24) or rgb
+            paint.shader = LinearGradient(
+                0f, area.top, 0f, area.bottom,
+                intArrayOf(pale(1f), pale(0.72f), pale(0.88f)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP,
+            )
             c.drawPath(path, paint)
-            stroke(width * 0.005f)
+            stroke(width * 0.004f)
             paint.alpha = (255 * fade).toInt()
             paint.shader = LinearGradient(
                 area.left, area.top, area.right, area.bottom,
-                intArrayOf(0xF0FFFFFF.toInt(), 0x30FFFFFF, 0x30FFFFFF, 0xB0FFFFFF.toInt()),
+                intArrayOf(0xF0FFFFFF.toInt(), 0x60FFFFFF, 0x60FFFFFF, 0xC0FFFFFF.toInt()),
                 floatArrayOf(0f, 0.35f, 0.65f, 1f), Shader.TileMode.CLAMP,
             )
             c.drawPath(path, paint)

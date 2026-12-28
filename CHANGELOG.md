@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta65
+
+- Notifications slide on top of each other into one stack and fan out of it again. A long list piles up at the bottom.
+- Clear glass clock: the wallpaper behind the digits stays sharp.
+- Plain torch and camera icons like HyperOS, with no circles and no fingerprint button. Smaller count badge.
+
 ## 1.0beta64
 
 - Lock screen gallery fills the whole screen, and cards fade out at the edges instead of being cut.

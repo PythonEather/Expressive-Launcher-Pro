@@ -26,7 +26,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -73,9 +75,9 @@ private fun rememberAppIcon(packageName: String): ImageBitmap? {
 }
 
 @Composable
-private fun SmallAppIcon(packageName: String, size: Dp) {
+private fun SmallAppIcon(packageName: String, size: Dp, shape: Shape = RoundedCornerShape(size * 0.28f)) {
     val icon = rememberAppIcon(packageName)
-    if (icon != null) Image(icon, null, Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)))
+    if (icon != null) Image(icon, null, Modifier.size(size).clip(shape))
     else Spacer(Modifier.size(size))
 }
 
@@ -105,9 +107,9 @@ internal fun HyperNotifications(
     if (items.isEmpty()) return
     val context = LocalContext.current
     val open = mode == 0 || expanded || (items.size == 1 && mode != 2)
-    // 0 is the folded stack, 1 is the list. Every card travels between the two.
+    // 0 is the folded stack, 1 is the list. Every card slides between the two, piling on the others.
     val progress = animateFloatAsState(
-        if (open) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 230f), label = "stackOpen",
+        if (open) 1f else 0f, spring(dampingRatio = 0.82f, stiffness = 170f), label = "stackOpen",
     )
     // A new arrival makes the stack bounce
     val bump = remember { Animatable(1f) }
@@ -151,10 +153,6 @@ internal fun HyperNotifications(
                 if (open && scroll.canScrollBackward) drawRect(
                     Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = edge),
                     size = size.copy(height = edge), blendMode = BlendMode.DstIn,
-                )
-                if (open && scroll.canScrollForward) drawRect(
-                    Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - edge, endY = size.height),
-                    topLeft = Offset(0f, size.height - edge), size = size.copy(height = edge), blendMode = BlendMode.DstIn,
                 )
             }
             .nestedScroll(pullDown).verticalScroll(scroll, enabled = open),
@@ -200,29 +198,44 @@ internal fun HyperNotifications(
                 bottom += card.height + gap
             }
             val full = (bottom - gap).coerceAtLeast(0)
-            val now = progress.value
-            val height = (summary.height + (full - summary.height) * now.coerceIn(0f, 1f)).roundToInt().coerceAtLeast(0)
+            val now = progress.value.coerceAtLeast(0f)
+            val part = now.coerceAtMost(1f)
+            val height = (summary.height + (full - summary.height) * part).roundToInt().coerceAtLeast(0)
             layout(width, height) {
-                // Where the folded stack sits inside the visible part
-                val home = scroll.value + minOf(height, listHeight.roundToPx()) - summary.height
-                if (!single && now > 0.5f) {
-                    header.placeWithLayer(0, 0) { alpha = ((now - 0.5f) * 2f).coerceIn(0f, 1f) }
+                val window = listHeight.roundToPx()
+                val step = 10.dp.roundToPx()
+                // The bottom of the visible part, now and once fully open
+                val edge = scroll.value + minOf(height, window)
+                val openEdge = scroll.value + minOf(full, window)
+                val home = edge - summary.height
+                if (!single && part > 0.5f) {
+                    header.placeWithLayer(0, 0) { alpha = ((part - 0.5f) * 2f).coerceIn(0f, 1f) }
                 }
                 if (now > 0.001f) cards.forEachIndexed { i, card ->
-                    // Each card leaves a moment after the one above it
-                    val wait = if (single) 0f else minOf(i, 5) * 0.08f
-                    val q = ((now - wait) / (1f - wait)).coerceAtLeast(0f)
-                    val from = home + 8.dp.roundToPx() + minOf(i, 2) * 18.dp.roundToPx()
-                    val y = (from + (tops[i] - from) * q).roundToInt()
-                    card.placeWithLayer(0, y, zIndex = -i.toFloat()) {
-                        alpha = (q * 1.8f).coerceIn(0f, 1f)
-                        scaleX = 0.9f + 0.1f * q.coerceAtMost(1.05f)
+                    // Folded: one deck, each lower card peeking out under the one above it
+                    val folded = if (single) 0 else minOf(i, 2)
+                    val foldedUp = if (single) card.height else card.height + (2 - folded) * step
+                    // Open: cards that do not fit pile up at the bottom edge until scrolled into view
+                    var openY = tops[i].toFloat()
+                    var buried = 0f
+                    val limit = openEdge - card.height - 2 * step
+                    if (full > window && openY > limit) {
+                        buried = (openY - limit) / (card.height + gap)
+                        openY = limit + minOf(buried, 2f) * step
+                    }
+                    val up = foldedUp + (openEdge - openY - foldedUp) * now
+                    val depth = folded + (buried - folded) * part
+                    card.placeWithLayer(0, (edge - up).roundToInt(), zIndex = -i.toFloat()) {
+                        transformOrigin = TransformOrigin(0.5f, 1f)
+                        scaleX = 1f - 0.05f * depth.coerceIn(0f, 2f)
                         scaleY = scaleX
+                        alpha = (part / 0.06f).coerceIn(0f, 1f) * (3f - depth).coerceIn(0f, 1f)
                     }
                 }
-                if (now < 0.45f) {
+                // The one-card summary only takes over once the cards are already piled
+                if (now < 0.2f) {
                     summary.placeWithLayer(0, home, zIndex = 1f) {
-                        alpha = (1f - now * 2.4f).coerceIn(0f, 1f)
+                        alpha = (1f - part * 5f).coerceIn(0f, 1f)
                         scaleX = bump.value
                         scaleY = bump.value
                     }
@@ -258,16 +271,18 @@ private fun Stack(items: List<LockNotificationItem>, onOpen: () -> Unit) {
         Box {
             SmallAppIcon(items.first().packageName, 44.dp)
             // How many are folded into this card
-            if (items.size > 1) Text(
-                "${items.size}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)
-                    .clip(CircleShape).background(Color(0xFF3482FF)).padding(horizontal = 5.dp),
-            )
+            if (items.size > 1) Box(
+                Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp)
+                    .size(17.dp).clip(CircleShape).background(Color.White),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("${items.size}", color = Color(0xFF26272C), fontSize = 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             items.take(3).forEach { item ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SmallAppIcon(item.packageName, 13.dp)
+                    SmallAppIcon(item.packageName, 15.dp, CircleShape)
                     Text(
                         "${item.title}  ${item.text}".trim(), color = Color.White, fontSize = 13.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -282,7 +297,7 @@ private fun Stack(items: List<LockNotificationItem>, onOpen: () -> Unit) {
 @Composable
 private fun RoundChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(32.dp).lockGlass(CircleShape, Color(0x80000000)).clickable(onClick = onClick),
+        Modifier.size(46.dp, 30.dp).lockGlass(CircleShape, Color(0x80000000)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, label, tint = Color.White, modifier = Modifier.size(18.dp)) }
 }

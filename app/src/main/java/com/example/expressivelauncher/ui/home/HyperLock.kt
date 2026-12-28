@@ -347,9 +347,7 @@ private fun LockView(
                     Shortcut(options.leftShortcut, torch) {
                         executeLockShortcut(options.leftShortcut, context, scope, torch, { torch = it }, ::open)
                     }
-                    if (options.unlockStyle.hasButton) {
-                        RoundButton(false, ::open) { Icon(Icons.Rounded.Fingerprint, "Unlock", tint = Color.White, modifier = Modifier.size(30.dp)) }
-                    } else {
+                    if (!options.unlockStyle.hasButton) {
                         Text("Swipe up to unlock", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
                     }
                     Shortcut(options.rightShortcut, torch) {
@@ -366,7 +364,8 @@ private fun RoundButton(lit: Boolean, onClick: () -> Unit, content: @Composable 
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 1.22f else 1f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "lockButton")
-    val fill = if (lit) Modifier.clip(CircleShape).background(Color.White) else Modifier.lockGlass(CircleShape, Color.Black.copy(alpha = 0.34f))
+    // Plain glyphs like HyperOS; only a lit torch gets a disc
+    val fill = if (lit) Modifier.clip(CircleShape).background(Color.White) else Modifier
     Box(
         Modifier.size(54.dp).graphicsLayer { scaleX = scale; scaleY = scale }.then(fill)
             .clickable(press, indication = null, onClick = onClick),
@@ -381,5 +380,5 @@ private fun Shortcut(shortcut: LockShortcut, torch: Boolean, onClick: () -> Unit
         return
     }
     val lit = shortcut == LockShortcut.FLASHLIGHT && torch
-    RoundButton(lit, onClick) { Icon(shortcut.icon(), null, tint = if (lit) Color.Black else Color.White) }
+    RoundButton(lit, onClick) { Icon(shortcut.icon(), null, tint = if (lit) Color.Black else Color.White, modifier = Modifier.size(30.dp)) }
 }
