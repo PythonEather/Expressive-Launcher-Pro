@@ -783,4 +783,11 @@
     <string name="hyper_app_vault">App vault</string>
     <string name="hyper_add_app">Add app</string>
     <string name="hyper_search">Search</string>
+    <string name="hyper_vault_edit">Edit widgets</string>
+    <string name="hyper_vault_done">Done</string>
+    <string name="hyper_news">For you</string>
+    <string name="hyper_news_source">News source</string>
+    <string name="hyper_news_off">Off</string>
+    <string name="hyper_news_error">News did not load. Tap to retry</string>
+    <string name="hyper_memory">Free memory</string>
 </resources>

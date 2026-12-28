@@ -730,4 +730,11 @@
     <string name="hyper_app_vault">App-Tresor</string>
     <string name="hyper_add_app">App hinzufügen</string>
     <string name="hyper_search">Suchen</string>
+    <string name="hyper_vault_edit">Widgets bearbeiten</string>
+    <string name="hyper_vault_done">Fertig</string>
+    <string name="hyper_news">Für dich</string>
+    <string name="hyper_news_source">Nachrichtenquelle</string>
+    <string name="hyper_news_off">Aus</string>
+    <string name="hyper_news_error">News nicht geladen. Zum Wiederholen tippen</string>
+    <string name="hyper_memory">Freier Speicher</string>
 </resources>

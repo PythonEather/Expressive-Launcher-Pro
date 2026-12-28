@@ -730,4 +730,11 @@
     <string name="hyper_app_vault">App vault</string>
     <string name="hyper_add_app">Añadir app</string>
     <string name="hyper_search">Buscar</string>
+    <string name="hyper_vault_edit">Editar widgets</string>
+    <string name="hyper_vault_done">Listo</string>
+    <string name="hyper_news">Para ti</string>
+    <string name="hyper_news_source">Fuente de noticias</string>
+    <string name="hyper_news_off">Desactivado</string>
+    <string name="hyper_news_error">No se cargaron las noticias. Toca para reintentar</string>
+    <string name="hyper_memory">Memoria libre</string>
 </resources>

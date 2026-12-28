@@ -1,27 +1,38 @@
 package com.example.expressivelauncher.ui.home
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -29,26 +40,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalWindowInfo
-import kotlin.math.roundToInt
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,13 +74,16 @@ import com.example.expressivelauncher.ui.LocalSettings
 import com.example.expressivelauncher.ui.components.AppIconImage
 import com.example.expressivelauncher.ui.components.WallpaperBlur
 import com.example.expressivelauncher.ui.components.WallpaperGlass
+import com.example.expressivelauncher.ui.components.hyperGlass
+import com.example.expressivelauncher.ui.components.hyperSoftLight
 import com.example.expressivelauncher.ui.components.softColor
-import com.example.expressivelauncher.ui.components.softFill
 import com.example.expressivelauncher.ui.components.softGlass
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import com.example.expressivelauncher.ui.components.softGlassOn
+import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** How far the -1 screen is pulled in: 0 hidden, 1 fully open. */
@@ -150,7 +167,14 @@ internal fun Modifier.minusOnePull(state: MinusOneState, enabled: () -> Boolean)
         .nestedScroll(connection)
 }
 
-private val Dark = Color(0xFF111113)
+internal val VaultInk = Color(0xFF17181C)
+
+private const val DEFAULT_FEED = "https://feeds.bbci.co.uk/news/rss.xml"
+private val FEEDS = listOf(
+    "BBC News" to DEFAULT_FEED,
+    "BBC Technology" to "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    "BBC Sport" to "https://feeds.bbci.co.uk/sport/rss.xml",
+)
 
 private class Feed(val open: Intent, val icon: ImageBitmap?)
 
@@ -164,7 +188,16 @@ private fun Context.open(intent: Intent) {
     runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-/** Blurred wallpaper with a dark veil, standing still while the page slides over it, as in the drawer. */
+/** The same frosted white, Soft Light face as the Hyper widgets. */
+@Composable
+private fun Modifier.vaultCard(shape: Shape = RoundedCornerShape(26.dp)): Modifier = this
+    .clip(shape)
+    .hyperGlass(shape, LocalSettings.current.hyperGlassTint)
+    .background(Color.White.copy(alpha = 0.55f))
+    .then(if (softGlassOn()) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.35f), shape))
+    .hyperSoftLight(shape)
+
+/** Blurred wallpaper with a light veil, standing still while the page slides over it. */
 @Composable
 private fun Modifier.frostedWall(state: MinusOneState): Modifier {
     val context = LocalContext.current
@@ -175,7 +208,7 @@ private fun Modifier.frostedWall(state: MinusOneState): Modifier {
     return drawBehind {
         val frame = WallpaperBlur.frame
         if (frame == null) {
-            drawRect(Dark)
+            drawRect(Color(0xFF2A2B33))
         } else {
             val dx = WallpaperBlur.parallax * (frame.wallWidth - screen.width).coerceAtLeast(0f)
             clipRect {
@@ -183,11 +216,12 @@ private fun Modifier.frostedWall(state: MinusOneState): Modifier {
                     scale(1f / frame.scale, pivot = Offset.Zero) { drawImage(frame.image) }
                 }
             }
-            drawRect(Color.Black.copy(alpha = 0.35f))
+            drawRect(Color.Black.copy(alpha = 0.18f))
         }
     }
 }
 
+/** The -1 screen, laid out like the HyperOS App vault. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: (AppInfo) -> Unit) {
@@ -196,16 +230,29 @@ internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: 
     val context = LocalContext.current
     val visible = remember(state) { derivedStateOf { state.progress > 0.5f } }
     val prefs = remember { context.getSharedPreferences("hyper_minus_one", Context.MODE_PRIVATE) }
-    var keys by remember { mutableStateOf(prefs.getString("apps", "").orEmpty().split('\n').filter { it.isNotEmpty() }) }
+    fun stored(name: String, fallback: String) =
+        prefs.getString(name, fallback).orEmpty().split('\n').filter { it.isNotEmpty() }
+    var keys by remember { mutableStateOf(stored("apps", "")) }
+    var widgets by remember { mutableStateOf(stored("widgets", "music\nevents")) }
+    var feed by remember { mutableStateOf(prefs.getString("feed", DEFAULT_FEED).orEmpty()) }
     var adding by remember { mutableStateOf(false) }
-    fun save(list: List<String>) {
+    var picking by remember { mutableStateOf(false) }
+    var choosingFeed by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    fun saveApps(list: List<String>) {
         keys = list
         prefs.edit().putString("apps", list.joinToString("\n")).apply()
     }
-    val discover = remember { findFeed(context, "com.google.android.googlequicksearchbox") }
-    val vault = remember { findFeed(context, "com.mi.globalminusscreen", "com.mi.android.globalminusscreen", "com.miui.personalassistant") }
+    fun saveWidgets(list: List<String>) {
+        widgets = list
+        prefs.edit().putString("widgets", list.joinToString("\n")).apply()
+    }
+    val google = remember { findFeed(context, "com.google.android.googlequicksearchbox") }
+    val xiaomi = remember { findFeed(context, "com.mi.globalminusscreen", "com.mi.android.globalminusscreen", "com.miui.personalassistant") }
     var width by remember { mutableFloatStateOf(1f) }
-    Column(
+
+    Box(
         Modifier
             .fillMaxSize()
             .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
@@ -219,87 +266,248 @@ internal fun HyperMinusOne(state: MinusOneState, apps: List<AppInfo>, onLaunch: 
                 rememberDraggableState { state.dragBy(it / width) },
                 Orientation.Horizontal,
                 onDragStopped = { state.settle(it / width) },
-            )
-            .windowInsetsPadding(WindowInsets.systemBars)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            ),
     ) {
-        Text(
-            remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d")) },
-            color = Color.White, fontSize = 24.sp,
-        )
-        Box(
-            Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).softFill(Dark, CircleShape)
-                .clickable { context.open(Intent("android.search.action.GLOBAL_SEARCH")) }
-                .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) { Text(stringResource(R.string.hyper_search), color = Color.White.copy(alpha = 0.6f)) }
-
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            discover?.let { feed -> Shortcut(stringResource(R.string.hyper_discover), { context.open(feed.open) }) { FeedIcon(feed) } }
-            vault?.let { feed -> Shortcut(stringResource(R.string.hyper_app_vault), { context.open(feed.open) }) { FeedIcon(feed) } }
-            keys.forEach { key ->
-                val app = apps.firstOrNull { it.key == key }
-                // Hold to remove
-                if (app != null) Shortcut(app.displayLabel, { onLaunch(app) }, { save(keys - key) }) { AppIconImage(app, 52.dp, showBadge = false) }
-            }
-            Shortcut(stringResource(R.string.hyper_add_app), { adding = true }) {
-                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).softFill(Dark, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                    Text("+", color = Color.White, fontSize = 26.sp)
+        Column(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)
+                .verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    Modifier.weight(1f).height(44.dp).vaultCard(CircleShape)
+                        .clickable { context.open(Intent("android.search.action.GLOBAL_SEARCH")) }
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    google?.icon?.let { Image(it, null, Modifier.size(22.dp).clip(CircleShape)) }
+                    Text(stringResource(R.string.hyper_search), color = VaultInk.copy(alpha = 0.55f))
+                }
+                if (editing) Box(
+                    Modifier.height(44.dp).vaultCard(CircleShape).clickable { editing = false }.padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(stringResource(R.string.hyper_vault_done), color = VaultInk, fontWeight = FontWeight.Bold) }
+                else {
+                    Box(Modifier.size(44.dp).vaultCard(CircleShape).clickable { picking = true }, contentAlignment = Alignment.Center) {
+                        AddWidgetsGlyph()
+                    }
+                    Box {
+                        Box(Modifier.size(44.dp).vaultCard(CircleShape).clickable { menu = true }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.MoreVert, null, tint = VaultInk)
+                        }
+                        DropdownMenu(
+                            expanded = menu,
+                            onDismissRequest = { menu = false },
+                            containerColor = softColor(MaterialTheme.colorScheme.surfaceContainer),
+                            modifier = Modifier.softGlass(RoundedCornerShape(4.dp), MaterialTheme.colorScheme.surfaceContainer, blur = false),
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.hyper_vault_edit)) },
+                                onClick = { menu = false; editing = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.hyper_news_source)) },
+                                onClick = { menu = false; choosingFeed = true },
+                            )
+                            if (xiaomi != null) DropdownMenuItem(
+                                text = { Text(stringResource(R.string.hyper_app_vault)) },
+                                onClick = { menu = false; context.open(xiaomi.open) },
+                            )
+                        }
+                    }
                 }
             }
+
+            // Up to five apps in one card; hold to remove
+            Row(
+                Modifier.fillMaxWidth().vaultCard().padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val chosen = keys.mapNotNull { key -> apps.firstOrNull { it.key == key } }.take(5)
+                chosen.forEach { app ->
+                    Box(Modifier.combinedClickable(onClick = { onLaunch(app) }, onLongClick = { saveApps(keys - app.key) })) {
+                        AppIconImage(app, 48.dp, showBadge = false)
+                    }
+                }
+                if (chosen.size < 5) Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.10f))
+                        .clickable { adding = true },
+                    contentAlignment = Alignment.Center,
+                ) { Text("+", color = VaultInk, fontSize = 26.sp) }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                WidgetStack(2, Modifier.weight(1f).aspectRatio(1f)) { page ->
+                    BuiltinWidget(if (page == 0) "hyper:clock@vault" else "hyper:date@vault", 0, visible, Modifier.fillMaxSize())
+                }
+                WidgetStack(2, Modifier.weight(1f).aspectRatio(1f)) { page ->
+                    if (page == 0) MemoryCard(visible, Modifier.fillMaxSize())
+                    else BuiltinWidget("hyper:steps@vault", 0, visible, Modifier.fillMaxSize())
+                }
+            }
+
+            if (feed.isNotEmpty()) HyperFeed(
+                url = feed,
+                onOpen = { link -> context.open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))) },
+                onDiscover = google?.let { app -> { context.open(app.open) } },
+                modifier = Modifier.fillMaxWidth().vaultCard(),
+            )
+
+            AddedWidgets(widgets, visible, editing) { saveWidgets(widgets - it) }
         }
 
-        val card: @Composable (String, Modifier) -> Unit = { kind, modifier ->
-            BuiltinWidget("hyper:$kind@vault", 0, visible, modifier)
-        }
-        card("forecast", Modifier.fillMaxWidth().aspectRatio(2f))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            card("date", Modifier.weight(1f).aspectRatio(1f))
-            card("steps", Modifier.weight(1f).aspectRatio(1f))
-        }
-        card("events", Modifier.fillMaxWidth().aspectRatio(2f))
-        card("music", Modifier.fillMaxWidth().aspectRatio(2f))
+        if (picking) HyperWidgetPicker(
+            groups = emptyList(),
+            onDismiss = { picking = false },
+            onPickPixel = { provider, _, _ ->
+                val kind = provider.removePrefix("hyper:")
+                if (kind !in widgets) saveWidgets(widgets + kind)
+                picking = false
+            },
+            onPick = {},
+        )
     }
+
     if (adding) AlertDialog(
         onDismissRequest = { adding = false },
-        containerColor = softColor(Dark),
-        modifier = Modifier.softGlass(MaterialTheme.shapes.extraLarge, Dark, blur = false),
-        titleContentColor = Color.White,
+        containerColor = softColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier.softGlass(MaterialTheme.shapes.extraLarge, MaterialTheme.colorScheme.surfaceContainerHigh, blur = false),
         title = { Text(stringResource(R.string.hyper_add_app)) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 items(apps.filter { it.key !in keys }, key = { it.key }) { app ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { save(keys + app.key); adding = false }.padding(vertical = 8.dp),
+                        Modifier.fillMaxWidth().clickable { saveApps(keys.filter { k -> apps.any { it.key == k } } + app.key); adding = false }
+                            .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         AppIconImage(app, 36.dp, showBadge = false)
-                        Text(app.displayLabel, Modifier.padding(start = 12.dp), color = Color.White)
+                        Text(app.displayLabel, Modifier.padding(start = 12.dp))
                     }
                 }
             }
         },
         confirmButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel)) } },
     )
+
+    if (choosingFeed) {
+        var custom by remember { mutableStateOf(if (FEEDS.any { it.second == feed }) "" else feed) }
+        fun choose(url: String) {
+            feed = url
+            prefs.edit().putString("feed", url).apply()
+            choosingFeed = false
+        }
+        val options = FEEDS + (stringResource(R.string.hyper_news_off) to "")
+        AlertDialog(
+            onDismissRequest = { choosingFeed = false },
+            containerColor = softColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+            modifier = Modifier.softGlass(MaterialTheme.shapes.extraLarge, MaterialTheme.colorScheme.surfaceContainerHigh, blur = false),
+            title = { Text(stringResource(R.string.hyper_news_source)) },
+            text = {
+                Column {
+                    options.forEach { (name, url) ->
+                        Text(
+                            if (url == feed) "$name  \u2713" else name,
+                            Modifier.fillMaxWidth().clickable { choose(url) }.padding(vertical = 12.dp),
+                        )
+                    }
+                    OutlinedTextField(custom, { custom = it }, singleLine = true, label = { Text("RSS https://") })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { if (custom.trim().startsWith("https://")) choose(custom.trim()) }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { choosingFeed = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
+/** Widgets on top of each other: swipe up or down to change, dots at the side. */
 @Composable
-private fun FeedIcon(feed: Feed) {
-    if (feed.icon != null) Image(feed.icon, null, Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)))
-    else Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Dark))
+private fun WidgetStack(count: Int, modifier: Modifier, page: @Composable (Int) -> Unit) {
+    val pager = rememberPagerState { count }
+    Box(modifier) {
+        VerticalPager(pager, Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)), pageSpacing = 8.dp) { page(it) }
+        Column(
+            Modifier.align(Alignment.CenterEnd).padding(end = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            repeat(count) { i ->
+                Box(Modifier.size(4.dp).clip(CircleShape).background(VaultInk.copy(alpha = if (i == pager.currentPage) 0.7f else 0.25f)))
+            }
+        }
+    }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** How much RAM is free right now. */
 @Composable
-private fun Shortcut(label: String, onClick: () -> Unit, onHold: () -> Unit = {}, icon: @Composable () -> Unit) {
+private fun MemoryCard(visible: State<Boolean>, modifier: Modifier) {
+    val context = LocalContext.current
+    val memory by produceState(0L to 1L, visible.value) {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        do {
+            val info = ActivityManager.MemoryInfo()
+            manager.getMemoryInfo(info)
+            value = info.availMem to info.totalMem.coerceAtLeast(1L)
+            delay(3000)
+        } while (visible.value)
+    }
+    val (free, total) = memory
     Column(
-        Modifier.width(72.dp).combinedClickable(onClick = onClick, onLongClick = onHold).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier.vaultCard().clickable { context.open(Intent(Settings.ACTION_APPLICATION_SETTINGS)) }.padding(18.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        icon()
-        Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(String.format(Locale.getDefault(), "%.2f GB", free / 1_073_741_824f), color = VaultInk, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.hyper_memory), color = VaultInk.copy(alpha = 0.6f))
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.10f))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth((1f - free.toFloat() / total).coerceIn(0f, 1f)).background(Color(0xFF3482FF)))
+        }
+    }
+}
+
+/** The widgets the person added: small ones two to a row, wide ones on their own. */
+@Composable
+private fun AddedWidgets(ids: List<String>, visible: State<Boolean>, editing: Boolean, onRemove: (String) -> Unit) {
+    val kinds = ids.mapNotNull { id -> KINDS.firstOrNull { it.id == id } }
+    val rows = mutableListOf<List<Kind>>()
+    kinds.forEach { k ->
+        val last = rows.lastOrNull()
+        if (k.w < 4 && last != null && last.size == 1 && last[0].w < 4) rows[rows.lastIndex] = last + k
+        else rows.add(listOf(k))
+    }
+    rows.forEach { row ->
+        key(row.joinToString { it.id }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                row.forEach { k ->
+                    Box(Modifier.weight(1f).aspectRatio(k.w.toFloat() / k.h)) {
+                        BuiltinWidget("hyper:${k.id}@vault", 0, visible, Modifier.fillMaxSize())
+                        if (editing) Box(
+                            Modifier.align(Alignment.TopEnd).size(28.dp).clip(CircleShape).background(Color(0xFFF2554D))
+                                .clickable { onRemove(k.id) },
+                            contentAlignment = Alignment.Center,
+                        ) { Box(Modifier.size(12.dp, 2.dp).background(Color.White)) }
+                    }
+                }
+                if (row.size == 1 && row[0].w < 4) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Three small squares and a plus: add widgets. */
+@Composable
+private fun AddWidgetsGlyph() {
+    Canvas(Modifier.size(20.dp)) {
+        val s = size.minDimension
+        val line = s * 0.09f
+        fun square(x: Float, y: Float) =
+            drawRoundRect(VaultInk, Offset(s * x, s * y), Size(s * 0.32f, s * 0.32f), CornerRadius(s * 0.1f), style = Stroke(line))
+        square(0.07f, 0.07f)
+        square(0.61f, 0.07f)
+        square(0.07f, 0.61f)
+        drawLine(VaultInk, Offset(s * 0.77f, s * 0.58f), Offset(s * 0.77f, s * 0.96f), line, StrokeCap.Round)
+        drawLine(VaultInk, Offset(s * 0.58f, s * 0.77f), Offset(s * 0.96f, s * 0.77f), line, StrokeCap.Round)
     }
 }

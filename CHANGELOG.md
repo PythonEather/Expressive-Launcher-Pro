@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0beta59
+
+- Hyper -1 screen: new HyperOS App vault layout with a search bar, app card, stacked widgets and a picture news feed.
+- Hyper -1 screen: add widgets with the grid button, remove them with Edit widgets in the menu.
+- The news feed reads BBC News by default. Change the source or turn it off in the menu.
+
 ## 1.0beta58
 
 - Hyper: Soft Light Glass is back on widgets and the edit-mode buttons, with widget colours as before.

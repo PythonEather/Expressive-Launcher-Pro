@@ -766,4 +766,11 @@
     <string name="hyper_app_vault">App vault</string>
     <string name="hyper_add_app">Добавить приложение</string>
     <string name="hyper_search">Поиск</string>
+    <string name="hyper_vault_edit">Изменить виджеты</string>
+    <string name="hyper_vault_done">Готово</string>
+    <string name="hyper_news">Для вас</string>
+    <string name="hyper_news_source">Источник новостей</string>
+    <string name="hyper_news_off">Выкл.</string>
+    <string name="hyper_news_error">Новости не загрузились. Нажмите, чтобы повторить</string>
+    <string name="hyper_memory">Свободная память</string>
 </resources>
